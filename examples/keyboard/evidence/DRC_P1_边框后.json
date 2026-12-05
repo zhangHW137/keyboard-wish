@@ -1,0 +1,70 @@
+{
+ "gate_boolean": false,
+ "total": 1,
+ "by_type": {
+  "warn": 1
+ },
+ "by_rule": {
+  "CHECKFLOATPIN": 1
+ },
+ "hard_errors": 0,
+ "unallowed_warnings": 0,
+ "allowed_warnings": 1,
+ "partially_allowed": 0,
+ "pass": true,
+ "violations": [
+  {
+   "type": "warn",
+   "rule": "CHECKFLOATPIN",
+   "targets": [
+    "J1.B8",
+    "J1.A8",
+    "U2.4",
+    "U1.9",
+    "U1.11",
+    "U1.12",
+    "U1.15",
+    "U1.16",
+    "U1.17",
+    "U1.18",
+    "U1.19",
+    "U1.20",
+    "U1.21",
+    "U1.22",
+    "U1.23",
+    "U1.27",
+    "U1.28",
+    "U1.29",
+    "U1.30",
+    "U1.31",
+    "U1.36",
+    "U1.37"
+   ],
+   "allowed": [
+    "J1.B8",
+    "J1.A8",
+    "U2.4",
+    "U1.9",
+    "U1.11",
+    "U1.12",
+    "U1.15",
+    "U1.16",
+    "U1.17",
+    "U1.18",
+    "U1.19",
+    "U1.20",
+    "U1.21",
+    "U1.22",
+    "U1.23",
+    "U1.27",
+    "U1.28",
+    "U1.29",
+    "U1.30",
+    "U1.31",
+    "U1.36",
+    "U1.37"
+   ],
+   "fully_allowed": true
+  }
+ ]
+}

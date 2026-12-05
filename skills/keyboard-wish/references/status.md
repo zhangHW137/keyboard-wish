@@ -10,7 +10,7 @@
 | ②b 贴片库存核实 | **已实现** | `smt_stock.py`、`data/samples/`、`library-rules.md` 第 8–9 节 | 自检 3/3（有货/无货/验证页真实样本）；整张 BOM 11 颗两库核实完成，9 颗贴片有货、2 颗用户自购 |
 | ③ 规格书核对 | **已实现** | `footprint_check.py` | 屏幕封装 12 焊盘/0.7mm/0.5×4.0mm 与规格书一致 |
 | ③b 机械核对 | **已实现** | `mx5pin_check.py`、`mechanical-rules.md`、`data/mx_switch_5pin_holes.json` | 自检正反例通过；对库封装实测判缺 3 孔 |
-| ④ 原理图 | **已实现** | `zone_layout.py`、`check_netlist.py`、`js/rebuild_sch.js`、`read_sch.py`、`symbol_geometry.py`、`wire_sch.py`、`verify_sch.py`、`sch_drc.py`、`render_sch.py`、`schematic-rules.md` | 会计键盘 P1：**6 功能区**、64 颗 / 51 网络 / 176 引脚；几何校验 0 差异；**官方 DRC 通过**（error 0、未豁免 warn 0，仅 1 条已豁免的未用 GPIO 悬空）；PNG 已渲染留档 |
+| ④ 原理图 | **已实现** | `check_netlist.py`（含 `--io-map`）、`zone_layout.py`、`rebuild_sch.py`、`read_sch.py`、`symbol_geometry.py`、`wire_sch.py`、`decorate_sch.py`、`verify_sch.py`、`sch_drc.py`、`render_sch.py`、`schematic-rules.md` | 会计键盘 P1：**6 功能分区（蓝色虚线边框 + 标题）**、64 颗 / 51 网络 / 176 引脚；网表自检（IO 名核对）通过；几何校验 0 差异；**官方 DRC 通过**（error 0、未豁免 warn 0，22 个预期悬空脚全部在版本化豁免清单内）；整页 + 局部 PNG 已渲染留档 |
 | ⑤ PCB | 待开发 | — | — |
 | ⑥ DRC | 待开发 | — | — |
 | ⑦ 导出 | 待开发 | — | — |

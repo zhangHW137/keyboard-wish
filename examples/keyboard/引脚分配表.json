@@ -1,0 +1,22 @@
+{
+ "_note": "主控 GPIO 分配（IO 名 -> 网络）。check_netlist.py --io-map 用它核对网表引脚号；PCB 阶段引脚表（A10）从它出。来源：需求书 v0.6 §5、BOM 定案 d4ccefd。禁用 IO9–14/IO35–37（S3 禁用/保留脚）。",
+ "U1": {
+  "IO1": "ROW0",
+  "IO2": "ROW1",
+  "IO41": "ROW2",
+  "IO42": "ROW3",
+  "IO4": "COL0",
+  "IO5": "COL1",
+  "IO6": "COL2",
+  "IO7": "COL3",
+  "IO15": "COL4",
+  "IO17": "COL5",
+  "IO19": "USB_DN_MCU",
+  "IO20": "USB_DP_MCU",
+  "IO39": "LCD_SCL",
+  "IO40": "LCD_SDA",
+  "IO48": "LCD_CS",
+  "IO47": "LCD_DC",
+  "IO45": "LCD_RST"
+ }
+}

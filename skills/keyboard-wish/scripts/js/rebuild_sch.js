@@ -1,11 +1,15 @@
-// 重建原理图页：清空导线与器件（保留图框）→ 按放置清单重放 → 写区块标题。
+// 重建原理图页（只做 Source 操作）：清空导线与器件（保留图框）→ 按放置清单重放。
 // 用途：分区布局调整 / 器件被 update 变成空壳后的完整重放。
 // 为什么不「移动」：sch_SourcePrimitiveComponent.update({primitiveId,x,y}) 返回 ok:true，
 // 但会把 component.uuid / footprint.uuid 清空，所有属性丢失，DRC 报 MISSDEVICE / MISSFOOTPRINT。
-// 参数：__CLI__.args = {projectId, schematicName, pageName, items:[...], titles:[{text,x,y}]}
+//
+// 本脚本【不碰】区块标题与边框：那两样要用旧图元 API 带样式创建，且不能与 Source 写入同脚本
+// （Source 写入触发画布重建会把旧图元 API 建的对象整体丢弃）。顺序：
+//   rebuild_sch.js → wire_sch → decorate_sch.js（标题+边框）
+// 参数：__CLI__.args = {projectId, schematicName, pageName, items:[...]}
 const a = __CLI__.args;
 const id = {projectId:a.projectId, schematicName:a.schematicName, pageName:a.pageName};
-const out = {removedWires:0, removedParts:0, placed:0, failed:[], titles:0, titleFailed:[]};
+const out = {removedWires:0, removedParts:0, placed:0, failed:[]};
 
 // 1) 导线
 const ws = await eda.sch_PrimitiveWire.getAll();
@@ -29,14 +33,6 @@ for (const it of a.items) {
     if (!r || r.ok === false) out.failed.push({step:"add", designator:it.designator, error:JSON.stringify(r && r.error).slice(0,150)});
     else out.placed++;
   } catch (e) { out.failed.push({step:"add", designator:it.designator, error:String(e && e.message || e).slice(0,150)}); }
-}
-// 4) 区块标题
-for (const t of (a.titles||[])) {
-  try {
-    const r = await eda.sch_SourcePrimitiveText.add({...id, text:t.text, x:t.x, y:t.y, rotation:0});
-    if (!r || r.ok === false) out.titleFailed.push({text:t.text, error:JSON.stringify(r && r.error).slice(0,150)});
-    else out.titles++;
-  } catch (e) { out.titleFailed.push({text:t.text, error:String(e && e.message || e).slice(0,150)}); }
 }
 try { await eda.sch_Document.waitForAllDocsConsistent(); } catch (e) {}
 return out;

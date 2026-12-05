@@ -12,13 +12,14 @@
   "COL2": "U1.6",
   "COL3": "U1.7",
   "COL4": "U1.8",
-  "COL5": "U1.11",
+  "COL5": "U1.10",
   "SCL": "U1.32",
   "SDA": "U1.33",
   "CS": "U1.25",
   "DC": "U1.24",
   "RST": "U1.26"
  },
+ "_pin_plan_note": "U1 = ESP32-S3-WROOM-1，引脚号是模块物理脚序（1–41），不是 IO 序号。IO 名 ↔ 脚号：IO17=10、IO18=11、IO19=13、IO20=14、IO47=24、IO48=25。COL5 曾误写 U1.11（IO18），由 DRC CHECKFLOATPIN 抓出（IO17 悬空、IO18 不悬空）；用 check_netlist.py --io-map 以 IO 名校验。",
  "nets": [
   {
    "net": "GND",
@@ -231,7 +232,7 @@
     "SW15.1",
     "SW25.1",
     "SW35.1",
-    "U1.11"
+    "U1.10"
    ]
   },
   {

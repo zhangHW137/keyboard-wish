@@ -29,13 +29,13 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 | ②b 贴片库存核实 | **EDA 库 ≠ 贴片库**，每颗料两库分别查。贴片库用搜索页 `search?q=<编号>`，唯一判据是「加入购物车」是否可点；无货的料换编号或列「用户自购」 | 浏览器（宽窗口）+ `scripts/smt_stock.py --snapshot` | 两库 BOM 表 |
 | ③ 规格书核对 | 读原厂规格书，核对封装焊盘与引脚定义 | `scripts/footprint_check.py` | 核对记录（通过/不符） |
 | ③b 机械核对 | 机械件（轴体、连接器）除焊盘外还要核对**定位孔、固定脚孔**。库里的 MX 轴封装普遍只有 2 个引脚孔，5 针轴插不进去 | `scripts/mx5pin_check.py`、`data/mx_switch_5pin_holes.json` | 缺孔清单（坐标、孔径、NPTH） |
-| ④ 原理图 | 分区规划（包围盒断言）→ 放置 → 读回引脚 → 取 side → 短引线 + 网络标号 → 几何校验 → **DRC** → 渲染留档 | `zone_layout.py`、`js/rebuild_sch.js`、`read_sch.py`、`symbol_geometry.py`、`wire_sch.py`、`verify_sch.py`、`sch_drc.py`、`js/render_sch.js` | 分区原理图页 + 校验报告 + DRC 报告 + PNG |
+| ④ 原理图 | 网表自检（含 IO 名核对）→ 分区规划（包围盒/标题带/区块间距断言）→ 重建 → 读回引脚 → 取 side → 短引线 + 网络标号 → 标题+边框装饰 → 几何校验 → **DRC** → 渲染留档 | `check_netlist.py`、`zone_layout.py`、`rebuild_sch.py`、`read_sch.py`、`symbol_geometry.py`、`wire_sch.py`、`decorate_sch.py`、`verify_sch.py`、`sch_drc.py`、`render_sch.py` | 分区原理图页 + 校验报告 + DRC 报告 + PNG |
 | ⑤ PCB | 布局、布线、覆铜、丝印；补机械孔 | 同上 | PCB 页 |
 | ⑥ DRC | 运行设计规则检查，错误清零 | `pcb_Drc.check(true, false, true)` 返回违规项 | DRC 报告 |
 | ⑦ 导出 | Gerber、BOM | `doc api --search export` | 制造文件 |
 | ⑧ 引脚表 | 从工程读取实际网表，生成引脚分配表 | （待开发） | `引脚分配表.md` |
 
-**当前实现进度**：①②②b③③b④ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 169 引脚上通过）；⑤–⑧ 待开发，见 `references/status.md`。
+**当前实现进度**：①②②b③③b④ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 51 网络 / 176 引脚 / 6 功能分区上通过，DRC error 0）；⑤–⑧ 待开发，见 `references/status.md`。
 ## 2. 必读规则（踩过坑总结）
 
 - **库检索规则** → `references/library-rules.md`
@@ -72,7 +72,11 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
   - **几何校验 + DRC 都过才算完成**：几何校验查不出「整颗器件漏进网表」（C5、R2/R3、BCR401U 的 VS 脚都是 DRC `CHECKFLOATPIN` 抓出来的）
   - **`update` 会把器件变空壳**（返回 ok 但 uuid 清空）→ 不要用它移动，删了重放
   - 网络表要有完备性断言（每个非 NC 引脚必须在网表中）；NC 脚不接地、CE 脚不漏接、受电设备 CC 要下拉
-  - 一页多于 ~10 颗就分区：`zone_layout.py` 做包围盒断言，标题放区块外侧；锚点落 10 栅格
+  - **网表里的引脚号要用 IO 名核对**：模块物理脚序 ≠ IO 序号（S3 的 IO17 是脚 10、IO18 是脚 11）。几何校验只查「网表指定的脚上有没有线」，脚号本身错了它照样通过——COL5 曾接到 IO18，只有 DRC 报「IO17 悬空」才暴露。`check_netlist.py --io-map 引脚分配表.json`
+  - **DRC 豁免必须整条全命中才放行**：DRC 把 22 个悬空脚打包成一条，旧逻辑「命中一个就整条放」会把真漏接一起掩盖。豁免清单版本化（`悬空豁免_P1.json`），网表阶段和 DRC 阶段用同一份
+  - 一页多于 ~10 颗就分区：`zone_layout.py` 做包围盒 / 标题带 / 区块间距三条断言；锚点落 10 栅格
+  - **Source API 不带样式，装饰要用旧图元 API 且单独跑**：`sch_SourcePrimitiveRectangle.add` 建的矩形 `color/fillColor` 为 null 且渲染不可见；旧图元 API 建的标题/边框与 Source 写入同脚本会被画布重建丢弃。顺序：rebuild → wire → `decorate_sch.py`
+  - 重建脚本必须清自己建的**全部**图元（导线、器件、标题、边框）：第一版不清标题，每重建一次叠一层，5 轮后糊成一团渲染里完全看不见
 - **机械件封装规则** → `references/mechanical-rules.md`
   - **库里有封装 ≠ 能装实物**。`getGeometry` 只返回焊盘，不返回非金属化孔；要数孔，不能只看器件名里有「MX」
   - 5 针 MX 轴要在库封装上补 3 个 NPTH：中心 Ø4.0、两固定脚 Ø1.7
@@ -115,27 +119,31 @@ python $S/mx5pin_check.py examples/keyboard/evidence/轴体_封装几何_SW-TH_M
 python $S/mx5pin_check.py --selftest
 
 # ④ 原理图（会话须 --headless false 打开 .eprj3；S=会话 ID，身份三段取自放置清单/网表）
-#   1) 放置器件：args = {projectId, schematicName, pageName, items:[{libraryUuid, name, symbolUuid, x, y, designator}]}
-lceda-pro invoke --session $S --code-file skills/keyboard-wish/scripts/js/place_parts.js --args "$(cat 放置清单_P1.json)"
-#   2) 读回器件与引脚绝对坐标（pins[].x/y 已是图纸坐标）
+#   顺序铁律：Source 写入（放器件/拉线）全部做完并落稳 → 再用旧图元 API 装饰（标题/边框）。
+#   同一脚本里混用，Source 写入触发的画布重建会把旧图元 API 建的图元整体丢弃（即时读数 ok，结束后为 0）。
+#   1) 网表自检：唯一性 + 完备性 + CC 下拉 + 【IO 名核对】。在放任何器件之前跑，拦网表本身的错。
+#      豁免清单与 IO 表都是版本化文件，不要每次手敲 --allow-float-ref
+python $S/check_netlist.py examples/keyboard/网表_P1_v1.json --geometry 符号几何_P1.json \
+    --allow-float-from examples/keyboard/悬空豁免_P1.json --io-map examples/keyboard/引脚分配表.json
+#   2) 分区规划（包围盒 / 标题带 / 区块间距 三条断言）→ 重建（清导线+器件，按清单重放）
+python $S/zone_layout.py --geometry 符号几何_P1.json --placement-meta 放置清单_P1.json --out 放置清单_P1.json --titles-out 区块标题_P1.json
+python $S/rebuild_sch.py --session $S --placement 放置清单_P1.json --out examples/keyboard/evidence/重建_P1_返回.json
+#   3) 读回器件与引脚绝对坐标；导出符号几何（side 是拉线方向的权威依据）
 python $S/read_sch.py --session $S --designators-from examples/keyboard/放置清单_P1.json --out 器件读回_P1.json
-#   3) 导出符号几何（side 是拉线方向的权威依据）
 python $S/symbol_geometry.py --session $S --placement examples/keyboard/放置清单_P1.json --out 符号几何_P1.json
-#   3b) 网表自检（唯一性 + 完备性 + CC 下拉；比 DRC 早一步拦住漏接）
-python $S/check_netlist.py examples/keyboard/网表_P1_v1.json --geometry 符号几何_P1.json --allow-float U2.4 --allow-float-ref "U1:9,10,12"
 #   4) 布线：先 dry-run（含重叠断言），再实跑
 python $S/wire_sch.py 器件读回_P1.json 符号几何_P1.json examples/keyboard/网表_P1_v1.json --session $S --dry-run
 python $S/wire_sch.py 器件读回_P1.json 符号几何_P1.json examples/keyboard/网表_P1_v1.json --session $S
-#   5) 校验：读编辑器实际导线，逐引脚对照网表（几何法）
+#   5) 装饰：区块标题 + 虚线边框（旧图元 API，必须在 Source 写入之后单独跑；幂等，先清后建，带回读核对）
+python $S/decorate_sch.py --session $S --titles 区块标题_P1.json --placement 放置清单_P1.json --out examples/keyboard/evidence/装饰_P1_返回.json
+#   6) 几何校验：读编辑器实际导线，逐引脚对照网表
 python $S/verify_sch.py examples/keyboard/网表_P1_v1.json --session $S --out examples/keyboard/布线校验_P1.json
-#   6) DRC（官方 SCH_Drc，先等画布落稳；--allow 豁免预期悬空的未用 GPIO）
-python $S/sch_drc.py --netlist examples/keyboard/网表_P1_v1.json --session $S --out examples/keyboard/evidence/DRC_P1.json --allow "CHECKFLOATPIN:U1.9,U1.10"
-#   7) 渲染留档（不依赖屏幕）
+#   7) DRC（官方 SCH_Drc，先等画布落稳）。豁免语义：一条违规【所有】目标都在清单内才放行
+python $S/sch_drc.py --netlist examples/keyboard/网表_P1_v1.json --session $S --allow-float-from examples/keyboard/悬空豁免_P1.json --out examples/keyboard/evidence/DRC_P1.json
+#   8) 渲染留档（整页 + 局部放大各一张；整页看分区，局部看可读性）
 python $S/render_sch.py --netlist examples/keyboard/网表_P1_v1.json --session $S --out examples/keyboard/evidence/原理图_P1.png
-
-# ④ 分区重排（当布局要改、或有器件被 update 变空壳时）：规划 → 重建 → 从 2) 起重跑
-python $S/zone_layout.py --geometry 符号几何_P1.json --placement-meta 放置清单_P1.json --out 放置清单_P1.json --titles-out 区块标题_P1.json
-python $S/rebuild_sch.py --session $S --placement 放置清单_P1.json --titles 区块标题_P1.json
+python $S/render_sch.py --netlist examples/keyboard/网表_P1_v1.json --session $S --out 局部.png --min-x 20 --min-y 620 --max-x 440 --max-y 815 --width 1600
+# 完成标准：check_netlist + verify_sch + sch_drc 三者都 exit 0，且渲染图上区块边框、标题、器件、标号互不遮挡
 ```
 
 退出码约定：`0` 通过；`1` 核对不符或未检索到；`2` 调用失败（含库条目不存在）。
@@ -163,5 +171,6 @@ python $S/rebuild_sch.py --session $S --placement 放置清单_P1.json --titles 
 - 原厂数据表常**不含孔位图**（MX2A 数据表 5 页无图）；孔位须另找来源并交叉验证，首件实物试插
 - 原理图网表仍需人工复核；CLI 会话里 `sch_Net.getAllNets` 返回空，接线正确性靠几何校验 + DRC 两条腿
 - 后台 CLI 会话 `getCurrentRenderedAreaImage()` 返回 `{}`，截图留档用 `sch_Document.renderRegion`（`render_sch.py`）
-- 分区目前只画标题文字，不画区块边框矩形；区块边界在 `放置清单.json` 的 `zones[].bbox` 里
+- 分区标题/边框用旧图元 API（`sch_PrimitiveText/Rectangle.create`），须在 Source 写入之后单独跑（`decorate_sch.py`），不能和 `rebuild_sch` 混在一个脚本
+- 原理图仍有可读性瑕疵：器件自身的属性文字（电阻值、引脚名）会压在符号或引线上，这是符号库的属性位置决定的，本 Skill 暂无脚本调整
 - `place_parts.js` 放置清单目前是手写坐标（锚点无自动布局）；相邻两脚器件锚点间距须 ≥ 60，否则引脚交叉

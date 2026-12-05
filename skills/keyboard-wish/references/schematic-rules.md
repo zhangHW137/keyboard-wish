@@ -130,9 +130,62 @@ const violations = await eda.sch_Drc.check(true, false, true);   // 2) 位置参
 
 - 一页 64 颗不分区、不加说明，人无法读图。分区是数据：每个区块有 `title`、`note`、`bbox`，器件按功能归入
 - 放置前断言：器件 `fullBBox` 彼此不重叠、落在所属区块内、不出图框、不压右下标题栏（A4 1170×825）
-- 标题放区块上边沿**之外**（`y2+8` 标题、`y2+18` 说明），放在区块内会压到器件；顶部两区放到图框边内侧
+- **标题放区块边框内侧顶部**（标题 `y2-10`、说明 `y2-22`），不放外侧上方：区块上下两行排，上一行的底边框就在下一行 bbox 上方 10–20 处，放外侧会压到上一个区块的边框线（第一版 ⑥ 的标题压在 ④ 的底边上）
+- **字形高度 ≠ fontSize**：`fontSize 11` 的中文实际向上伸约 16。左下对齐时 `y2-6` 字顶到 `y2+10`，越过边框线 `y2+5` 被虚线切半个字；`y2-10` 才刚好。靠渲染放大看，不要靠算
+- **标题带断言**（`TITLE_BAND=26`）：器件 `fullBBox` 顶 ≤ `y2-26`。第一版没这条，J1/U1/SW0x 顶进了标题带，标题和器件重叠
+- **区块间距断言**：两个 bbox 在一个方向上的间隙 ≥ 15（边框各外扩 5，两框净空 ≥ 5）。矩阵区和背光区曾只隔 10，两条虚线贴死
 - 矩阵列距 **≥ 70**：相邻二极管引脚相距 `列距−40`，两侧各拉 10 引线不相接；列距 60 时 `wire_sch.py` 自检拦截
-- 重建流程 = 清导线 → 清 `componentType==="part"` 的器件（图框 `sheet` 保留）→ `waitForAllDocsConsistent` → 重放 → 写标题
+- 重建流程（`rebuild_sch.js`，只做 Source 操作）= 清导线 → 清 `componentType==="part"` 的器件（图框 `sheet` 保留）→ `waitForAllDocsConsistent` → 重放。**不碰标题和边框**，那是 `decorate_sch.js` 的事（见第 10 节）
+- **写文件之前算完所有输出字段**：`rect` 曾在 `write_text` 之后才加进 `zones`，输出文件里永远没有它，下游 `KeyError: 'rect'`
+
+## 10. 分区装饰：标题 + 边框（`decorate_sch.py`，2026-12-05 补）
+
+**两套 API，各有不能做的事：**
+
+| | Source API `sch_SourcePrimitive*` | 旧图元 API `sch_Primitive*` |
+|---|---|---|
+| 样式 | **故意不提供**（文档原话：「描边与填充样式不出现在参数中，由内部按现有规则决定」） | `create` 全参数：颜色、填充、线宽、线型、字号、粗体 |
+| 实测效果 | `Rectangle.add` 建出的矩形 `color/fillColor/lineWidth` 全为 `null`，**渲染不可见**；`Text.add` 的 `fontSize/bold` 为 `null`，默认小字整页渲染不可读 | 边框、加粗标题都正常渲染 |
+| 写入目标 | 工程 Source 数据（磁盘） | 画布对象 |
+| 会话要求 | 不需要前端打开图页 | 需要 `--headless false`（图页已打开） |
+
+**顺序铁律**：Source 写入（放器件、拉线）→ `waitForAllDocsConsistent` → 旧图元 API 装饰。**不能同脚本**：Source 写入触发画布重建，会把旧图元 API 刚建的矩形/文字整体丢弃。实测 `rebuild_sch.js` 内即时读数「边框 6、标题 12」，脚本结束后 `getAll` 为 0、磁盘 `.esch2` 里一个都没有。
+
+**旧图元 API 签名（实测 4.1.126）：**
+
+```js
+// 矩形：(x, y) 是左上角，y 【不翻转】——传进去的值原样成为 topLeftY
+// zone_layout 的 rect 是左下角，包装脚本换算 topLeftY = y + height
+// lineType 1 = 虚线（有意：与器件符号的实线边框区分）；fillStyle "None" = 无填充
+eda.sch_PrimitiveRectangle.create(topLeftX, topLeftY, w, h, 圆角, 旋转, 边色, 填充, 线宽, 线型, 填充样式, 绑定页Uuid)
+// 文字：fontSize 单位与画布相同（10mil）；alignMode 3 = 左下对齐，(x, y) 即文字左下角
+eda.sch_PrimitiveText.create(x, y, content, 旋转, 颜色, 字体, 字号, 粗, 斜, 下划线, 对齐)
+// 删除：接受 ID 数组
+eda.sch_PrimitiveText.delete([id, ...]); eda.sch_PrimitiveRectangle.delete([id, ...])
+```
+
+**清理按内容特征识别，不靠上次返回的 ID**（ID 文件会丢、会过期）：标题以 ①–⑩ 开头；说明文字不带圆圈数字，只能按「内容与本次待建清单相同」识别。**第一版清理只用圆圈正则**，说明文字永远删不掉；更早的 rebuild 根本不清标题——每重建一次叠一层，5 轮后 12 条标题糊成一团，渲染里完全看不见，而每一步的返回值都是「成功」。
+
+**回读核对**：建完后 `waitForAllDocsConsistent` 再 `getAll`，按内容精确匹配数一遍，数量不符即失败。回读也要按内容——用圆圈正则数会把 6 条说明漏掉，误报「12 建成 6」。
+
+## 11. 网表引脚号要用 IO 名核对（`check_netlist.py --io-map`，2026-12-05 补）
+
+**事例**：网表 `COL5: U1.11`，但 ESP32-S3-WROOM-1 符号的脚 11 是 **IO18**，IO17 是脚 10。模块的引脚号是**物理脚序**，不是 IO 序号。几何校验、网表唯一性、完备性全部通过（脚 11 上确实有 COL5 的线，IO18 也没别处用），只有 DRC `CHECKFLOATPIN` 报「IO17 悬空」——而且这还被豁免逻辑整条掩盖了（见第 12 节）。
+
+**规则**：
+- 引脚分配表（`引脚分配表.json`，`{designator: {IO名: 网络}}`）是需求的机器可读版本，网表、PCB 引脚表（A10）都从它出
+- `check_netlist.py --io-map` 正反两向查：① 表里每个 IO，网表里该网络接的脚号必须是这个 IO 的脚；② 器件上每个已接的信号网络都必须在表里有条目（防表漏项）。报错直接给修正值：「IO 表 U1.IO17 应接 COL5，但网表里 COL5 接在 U1.11(IO18)；应为 U1.10」
+- 网表的 `pin_plan` 注释块也要同步，它和 `nets` 矛盾会误导 PCB 阶段
+
+## 12. DRC 豁免：整条全命中才放行（`sch_drc.py`，2026-12-05 纠正）
+
+**DRC 把同类违规打包成一条**：22 个悬空脚只在一条 `CHECKFLOATPIN` 里，`targets` 是 22 个。
+
+旧逻辑：`allowed_hits` 非空（命中**一个**豁免对象）就整条放行。于是 `--allow "CHECKFLOATPIN:U1.9,U1.10"` 把 22 个脚全放了——其中 IO17 真悬空（COL5 接错脚）也看不见。**豁免被放大了 11 倍。**
+
+新逻辑：一条违规**所有**目标都在豁免清单内才 `fully_allowed`；命中一部分 = 仍有未预期的违规，整条算未豁免，并把未豁免的脚单独列出来。用旧数据回放：旧语义放行 = True，新语义放行 = False 且精确指出 `U1.10` 未豁免。
+
+**豁免清单版本化**（`悬空豁免_P1.json`：`[{ref, pins, why}]`），`check_netlist.py` 与 `sch_drc.py` 用**同一份**，保证网表阶段放行的和 DRC 阶段放行的是同一组脚。已用的脚不能留在清单里：IO17 接了 COL5 后必须从 U1 的豁免列表删掉，否则下次 COL5 被改坏，完备性断言会放过它。
 
 ## 9. 渲染图面（证据留档）
 

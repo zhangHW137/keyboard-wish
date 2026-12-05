@@ -1,8 +1,6 @@
 {
- "removedWires": 0,
+ "removedWires": 176,
  "removedParts": 64,
  "placed": 64,
- "failed": [],
- "titles": 12,
- "titleFailed": []
+ "failed": []
 }

@@ -1,0 +1,22 @@
+{
+ "removedTitles": 12,
+ "removedRects": 6,
+ "titles": 12,
+ "titleFailed": [],
+ "rects": 6,
+ "rectFailed": [],
+ "rectIds": [
+  "9f853d5cada1541f",
+  "13658b64d9cd4397",
+  "e8d6de6b61b1728a",
+  "58b1a7ad76fc2bff",
+  "b08a85a593e2c930",
+  "f7aafc8d9bc42c37"
+ ],
+ "verify": {
+  "titles": 12,
+  "titlesExpected": 12,
+  "rects": 6,
+  "rectsExpected": 6
+ }
+}
