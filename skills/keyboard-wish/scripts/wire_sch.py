@@ -98,15 +98,19 @@ def build(comps, geometry, nets, stub_max=STUB_MAX):
     # left/right 引线沿水平方向延伸，同一水平线(y 相同)上的引脚互为邻居；
     # top/bottom 引线沿竖直方向延伸，同一垂直线(x 相同)上的互为邻居。
     # 长度 = min(stub_max, 同轴最近邻间距 / 2)。这样主控的 10 间距只约束主控自己，不会拖累全图。
+    # 键必须带方向前缀（"h"/"v"）：否则水平线 y=680 与垂直线 x=680 会撞键，
+    # 把毫不相干的两个引脚当成邻居，引线被压到 2、末端落在非栅格点（DRC NETOBJECTONGRID）。
     lines = {}
     for net, d, pn, side, px, py in plan:
-        key = py if side in ("left", "right") else px
-        lines.setdefault(key, []).append(px if side in ("left", "right") else py)
+        horiz = side in ("left", "right")
+        key = ("h" if horiz else "v", py if horiz else px)
+        lines.setdefault(key, []).append(px if horiz else py)
     nbr = {k: _min_gap(v) / 2 for k, v in lines.items()}
 
     wires, labels = [], []
     for net, d, pn, side, px, py in plan:
-        key = py if side in ("left", "right") else px
+        horiz = side in ("left", "right")
+        key = ("h" if horiz else "v", py if horiz else px)
         n = int(max(2, math.floor(min(stub_max, nbr[key]))))
         vx, vy = VEC[side]
         ex, ey = px + vx * n, py + vy * n

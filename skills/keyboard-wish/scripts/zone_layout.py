@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""原理图分区规划器：按功能把器件分到若干区块，生成放置清单与区块标题。
+
+为什么需要它：
+  一页里 64 颗器件不分区、不加说明，评审和人读图都无法辨认；
+  手排坐标还会把器件排出图框（DRC 规则 OBJECTOUTSIDESHEET）。
+  本脚本把「分区」变成数据：每个区块有名称、说明、范围，器件按功能归入区块，
+  并在放置前用符号包围盒断言「器件彼此不重叠、不越出图框」。
+
+区块坐标：原理图 Y 轴向上，图框左下角为原点。A4 图框 1170×825，右下角约 300×80 是标题栏。
+
+用法：
+  python zone_layout.py --geometry 符号几何.json --out 放置清单.json [--titles 标题.json]
+      符号几何.json 用 symbol_geometry.py 对「任一含全部 designator 的旧清单」导出；
+      本脚本只复用其中的 bodyBBox/fullBBox/pins，不依赖旧坐标。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+SHEET_W, SHEET_H = 1170, 825
+TITLE_W, TITLE_H = 320, 90  # 右下角标题栏（保守取大）
+
+
+def zone_plan() -> dict:
+    """区块定义与器件归属。坐标为区块左上角（Y 向上，因此 top 是区块最大 y）。"""
+    items = []
+
+    def put(d, x, y, zone):
+        items.append({"designator": d, "x": x, "y": y, "zone": zone})
+
+    # ① USB-C 接口（左上）。J1 符号高 130（引脚间距 10 × 16 脚）
+    put("J1", 90, 715, "usb")
+    put("R5", 190, 765, "usb"); put("R6", 190, 745, "usb")      # CC1/CC2 下拉
+    put("R2", 190, 710, "usb"); put("R3", 190, 690, "usb")      # D+/D- 串阻
+
+    # ② 电源（右上）
+    put("U2", 560, 730, "power")                                 # LDO ME6211C33
+    put("C1", 470, 700, "power"); put("C2", 470, 680, "power")  # VBUS 去耦 / LDO 输入
+    put("C3", 650, 700, "power"); put("C5", 650, 680, "power")  # LDO 输出 / 3V3 储能
+    put("R1", 470, 650, "power"); put("C4", 650, 650, "power")  # EN 上拉 / EN RC
+
+    # ③ 主控（左中）。U1 符号高 275、宽 170
+    put("U1", 220, 440, "mcu")
+
+    # ④ 背光恒流（右中）
+    put("U3", 600, 470, "backlight")
+    put("R4", 720, 460, "backlight")
+
+    # ⑤ 屏幕（左下）。LCD1 符号向右伸 135
+    put("LCD1", 110, 160, "lcd")
+
+    # ⑥ 按键矩阵（右下，6 列 × 4 行）。所有锚点与引脚落在 10 栅格上（DRC 规则 NETOBJECTONGRID）：
+    #    列距 70、行高 60、二极管偏移 30（D 引脚 ±20、SW 引脚 ±10/−20，均为 10 的倍数）。
+    #    列距 70 的下限由布线决定：相邻二极管引脚相距 列距−40，两侧各拉 10 引线须不相接 → 列距 ≥ 60+；
+    #    实测列距 60 时 D00.2 与 D01.1 引线端点相接，wire_sch.py 自检拦截。
+    for r in range(4):
+        for c in range(6):
+            x, y = 620 + c * 70, 330 - r * 60
+            put(f"SW{r}{c}", x, y, "matrix")
+            put(f"D{r}{c}", x, y - 30, "matrix")
+
+    zones = {
+        "usb":        {"title": "① USB-C 接口（16P 卧贴）", "note": "CC1/CC2 各 5.1kΩ 下拉（受电必需）；D+/D− 经 1kΩ 到 IO20/IO19", "bbox": [40, 640, 420, 800]},
+        "power":      {"title": "② 电源：ME6211C33 LDO 3.3V", "note": "VBUS 5V → 3V3；EN 上拉 10kΩ + 10µF 延时", "bbox": [440, 630, 820, 800]},
+        "mcu":        {"title": "③ 主控 ESP32-S3-WROOM-1 N16R8", "note": "USB：IO19/IO20；行 IO1/2/41/42；列 IO4/5/6/7/15/17；屏 SPI IO39/40/48/47/45", "bbox": [40, 280, 420, 580]},
+        "backlight":  {"title": "④ 屏幕背光恒流 BCR401U（60mA）", "note": "VBUS → LEDA，LEDK → OUT；REXT 18Ω 设定 60mA；线性恒流，压差 2V 无需电感", "bbox": [540, 370, 820, 560]},
+        "lcd":        {"title": "⑤ 屏幕 ZJY169T-IG01 1.69\" IPS 240×280 ST7789V2", "note": "SPI 四线 + RESET；FPC 12 针 0.7mm 直焊 PCB", "bbox": [40, 40, 420, 260]},
+        "matrix":     {"title": "⑥ 按键矩阵 4 行 × 6 列（24 键，每键串二极管防鬼键）", "note": "ROW0–3 扫描，COL0–5 回读；D00 = K00 的二极管，阳极接按键、阴极接行线", "bbox": [590, 100, 1030, 350]},
+    }
+    return {"items": items, "zones": zones}
+
+
+def check_overlap(items, geometry, zones) -> list[str]:
+    """器件 fullBBox 彼此不重叠；且落在所属区块 bbox 内。"""
+    boxes = {}
+    for it in items:
+        g = geometry.get(it["designator"])
+        if not g:
+            yield f"{it['designator']}：符号几何缺失"; continue
+        b = g["fullBBox"]
+        boxes[it["designator"]] = (it["x"] + b["minX"], it["y"] + b["minY"], it["x"] + b["maxX"], it["y"] + b["maxY"])
+    ds = list(boxes)
+    for i in range(len(ds)):
+        for j in range(i + 1, len(ds)):
+            a, b = boxes[ds[i]], boxes[ds[j]]
+            if a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]:
+                yield f"器件重叠 {ds[i]} 与 {ds[j]}"
+    for it in items:
+        if it["designator"] not in boxes: continue
+        a = boxes[it["designator"]]
+        z = zones[it["zone"]]["bbox"]
+        if a[0] < z[0] or a[1] < z[1] or a[2] > z[2] or a[3] > z[3]:
+            yield f"{it['designator']} 越出区块 {it['zone']}：{[round(v) for v in a]} 不在 {z}"
+        # 图框与标题栏
+        if a[0] < 20 or a[1] < 20 or a[2] > SHEET_W - 20 or a[3] > SHEET_H - 20:
+            yield f"{it['designator']} 越出图框：{[round(v) for v in a]}"
+        if a[2] > SHEET_W - TITLE_W and a[1] < TITLE_H:
+            yield f"{it['designator']} 压到标题栏：{[round(v) for v in a]}"
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--geometry", required=True, help="symbol_geometry.py 的输出（复用 fullBBox 与器件元数据）")
+    ap.add_argument("--placement-meta", required=True, help="旧放置清单（提供 libraryUuid/deviceName/symbolUuid）")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--titles-out", default=None, help="区块标题文字清单")
+    ns = ap.parse_args(argv)
+
+    geo = json.loads(Path(ns.geometry).read_text(encoding="utf-8"))
+    meta = json.loads(Path(ns.placement_meta).read_text(encoding="utf-8"))
+    meta_items = meta["items"] if isinstance(meta, dict) else meta
+    info = {it["designator"]: it for it in meta_items}
+
+    plan = zone_plan()
+    missing = [it["designator"] for it in plan["items"] if it["designator"] not in info]
+    if missing:
+        print("旧清单里没有这些器件：", missing, file=sys.stderr); return 1
+    extra = [d for d in info if d not in {it["designator"] for it in plan["items"]}]
+    if extra:
+        print("分区方案漏了这些器件：", extra, file=sys.stderr); return 1
+
+    problems = list(check_overlap(plan["items"], geo, plan["zones"]))
+    if problems:
+        print(f"分区检查发现 {len(problems)} 个问题：", file=sys.stderr)
+        for p in problems: print("  -", p, file=sys.stderr)
+        return 1
+    print(f"分区检查通过：{len(plan['items'])} 颗，{len(plan['zones'])} 个区块，无重叠、无越界")
+
+    items = []
+    for it in plan["items"]:
+        m = info[it["designator"]]
+        items.append({"libraryUuid": m["libraryUuid"], "name": m.get("name") or m.get("deviceName"),
+                      "symbolUuid": m["symbolUuid"], "x": it["x"], "y": it["y"],
+                      "designator": it["designator"], "zone": it["zone"]})
+    out = {k: meta[k] for k in ("projectId", "schematicName", "pageName") if k in meta}
+    out.update({"_note": "zone_layout.py 生成：按功能分区，坐标已过包围盒断言", "items": items, "zones": plan["zones"]})
+    Path(ns.out).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    if ns.titles_out:
+        # 标题放在区块上边沿之外（y2+6 标题、y2+16 说明），避免压到器件；
+        # 顶部两区的上边沿已是图框边，改放到区块内部左上角无器件处（J1 顶 780，标题 y 790/800 仍在图框 825 内）
+        titles = []
+        for key, z in plan["zones"].items():
+            x1, y1, x2, y2 = z["bbox"]
+            if key in ("usb", "power"):
+                titles.append({"text": z["title"], "x": x1 + 10, "y": y2 - 2})
+                titles.append({"text": z["note"], "x": x1 + 10, "y": y2 - 12})
+            else:
+                titles.append({"text": z["title"], "x": x1 + 10, "y": y2 + 8})
+                titles.append({"text": z["note"], "x": x1 + 10, "y": y2 + 18})
+        Path(ns.titles_out).write_text(json.dumps(titles, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"区块标题 {len(titles)} 条 → {ns.titles_out}")
+    print(f"放置清单 → {ns.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

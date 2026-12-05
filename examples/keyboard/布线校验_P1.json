@@ -1,7 +1,7 @@
 {
- "wires_in_schematic": 169,
+ "wires_in_schematic": 176,
  "parts_read": 64,
- "refs_expected": 169,
+ "refs_expected": 176,
  "pin_net_mismatches": [],
  "refs_without_pin": [],
  "wire_count_per_net_diff": {},
