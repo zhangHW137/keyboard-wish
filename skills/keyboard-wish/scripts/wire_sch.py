@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""原理图布线器：按网络表给每个引脚拉短引线并放同名网络标号。
+
+输入：
+  comps.json    read_sch.py 的输出：designator -> {x,y,pins[{pinNumber,pinName,x,y}]}（引脚绝对坐标）
+  geometry.json 符号几何：designator -> {pins[{pinNumber,side,...}]}（side 取自 lib_Symbol.getGeometry，权威）
+  netlist.json  {"projectId","schematicName","pageName","nets":[{"net":"3V3","pins":["U1.2",...]},...]}
+
+做法：
+  每个引脚从连接点沿符号库给定的 side 向外拉一段导线，末端放网络标号；跨器件连接全靠同名标号。
+  不画长导线——24 键矩阵若用导线连接，图面不可读且极易接错。
+
+引线长度（实测得出的核心规则）：
+  引线过长会与相邻引脚或相邻器件的引线共线重叠，编辑器把重叠导线并成一组，
+  addNetLabel 即报 PARAM_INVALID「网络名冲突：目标名称 X 与已连接导线组不一致」。
+  所以长度 = min(STUB_MAX, 同轴线上相邻引脚间距/2)，向下取整。
+  典型值：主控引脚间距 10 -> 引线 5；按键/二极管等间距 >= 30 -> 引线 10。
+
+拉线方向：
+  必须用 getGeometry 的 side，不能用「引脚相对器件锚点的方位」猜——
+  USB-C 符号高 110、引脚全在左侧，锚点法会把离锚点远的引脚误判成 top/bottom，引线直接短接相邻引脚。
+
+用法：
+  python wire_sch.py comps.json geometry.json netlist.json --session <id> --dry-run
+  python wire_sch.py comps.json geometry.json netlist.json --session <id>
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from eda_cli import find_cli, invoke  # noqa: E402
+
+STUB_MAX = 10
+ROT = {"left": 180, "right": 0, "top": 90, "bottom": 270}
+VEC = {"left": (-1, 0), "right": (1, 0), "top": (0, 1), "bottom": (0, -1)}
+
+JS = r"""
+const a = __CLI__.args;
+const id = {projectId:a.projectId, schematicName:a.schematicName, pageName:a.pageName};
+const out = {wires:[], labels:[], errors:[]};
+for (const w of a.wires) {
+  let r;
+  try { r = await eda.sch_SourcePrimitiveWire.add({...id, line:w.line, net:w.net}); }
+  catch (e) { r = {ok:false, error:String(e && e.message || e)}; }
+  if (!r || r.ok === false) out.errors.push({kind:'wire', net:w.net, line:w.line, r});
+  else out.wires.push(r);
+}
+for (const l of a.labels) {
+  let r;
+  try { r = await eda.sch_SourcePrimitiveAttribute.addNetLabel({...id, net:l.net, x:l.x, y:l.y, rotation:l.rotation||0}); }
+  catch (e) { r = {ok:false, error:String(e && e.message || e)}; }
+  if (!r || r.ok === false) out.errors.push({kind:'label', net:l.net, x:l.x, y:l.y, r});
+  else out.labels.push(r);
+}
+return {wires: out.wires.length, labels: out.labels.length, errors: out.errors.slice(0,10), errorCount: out.errors.length};
+"""
+
+
+def _min_gap(vals):
+    vs = sorted(set(vals))
+    return min((b - a for a, b in zip(vs, vs[1:])), default=float("inf"))
+
+
+def build(comps, geometry, nets, stub_max=STUB_MAX):
+    """返回 (wires, labels, problems)。problems 非空时不应实跑。"""
+    problems = []
+    seen = {}
+    plan = []  # (net, d, pn, side, px, py)
+
+    for net in nets:
+        for ref in net["pins"]:
+            d, pn = ref.split(".", 1)
+            c = comps.get(d)
+            if c is None:
+                problems.append("网络 %s：器件 %s 不在原理图中" % (net["net"], d)); continue
+            pin = next((p for p in c.get("pins", []) if p["pinNumber"] == pn), None)
+            if pin is None:
+                problems.append("网络 %s：%s 无引脚 %s（可用：%s）" % (
+                    net["net"], d, pn, [p["pinNumber"] for p in c.get("pins", [])])); continue
+            if (d, pn) in seen:
+                problems.append("引脚 %s 同时接入 %s 与 %s" % (ref, seen[(d, pn)], net["net"])); continue
+            seen[(d, pn)] = net["net"]
+            g = (geometry.get(d) or {}).get("pins", [])
+            gp = next((p for p in g if str(p.get("pinNumber")) == pn), None)
+            side = gp.get("side") if gp else None
+            if side not in VEC:
+                problems.append("%s：符号几何缺 side，无法确定拉线方向" % ref); continue
+            plan.append((net["net"], d, pn, side, pin["x"], pin["y"]))
+
+    # 引线长度：只在「同一拉线轴线」上局部竞争——
+    # left/right 引线沿水平方向延伸，同一水平线(y 相同)上的引脚互为邻居；
+    # top/bottom 引线沿竖直方向延伸，同一垂直线(x 相同)上的互为邻居。
+    # 长度 = min(stub_max, 同轴最近邻间距 / 2)。这样主控的 10 间距只约束主控自己，不会拖累全图。
+    lines = {}
+    for net, d, pn, side, px, py in plan:
+        key = py if side in ("left", "right") else px
+        lines.setdefault(key, []).append(px if side in ("left", "right") else py)
+    nbr = {k: _min_gap(v) / 2 for k, v in lines.items()}
+
+    wires, labels = [], []
+    for net, d, pn, side, px, py in plan:
+        key = py if side in ("left", "right") else px
+        n = int(max(2, math.floor(min(stub_max, nbr[key]))))
+        vx, vy = VEC[side]
+        ex, ey = px + vx * n, py + vy * n
+        wires.append({"line": [px, py, ex, ey], "net": net, "ref": "%s.%s" % (d, pn), "side": side})
+        labels.append({"net": net, "x": ex, "y": ey, "rotation": ROT[side]})
+
+    # 断言：不同网络的引线不得共线重叠（含端点相接）
+    for i in range(len(wires)):
+        for j in range(i + 1, len(wires)):
+            a, b = wires[i], wires[j]
+            if a["net"] == b["net"]:
+                continue
+            ax1, ay1, ax2, ay2 = a["line"]; bx1, by1, bx2, by2 = b["line"]
+            same_h = ay1 == ay2 == by1 == by2
+            same_v = ax1 == ax2 == bx1 == bx2
+            if same_h and max(ax1, ax2) >= min(bx1, bx2) and max(bx1, bx2) >= min(ax1, ax2):
+                problems.append("引线重叠 %s(%s) 与 %s(%s)" % (a["ref"], a["net"], b["ref"], b["net"]))
+            elif same_v and max(ay1, ay2) >= min(by1, by2) and max(by1, by2) >= min(ay1, ay2):
+                problems.append("引线重叠 %s(%s) 与 %s(%s)" % (a["ref"], a["net"], b["ref"], b["net"]))
+
+    return wires, labels, problems
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("comps"); ap.add_argument("geometry"); ap.add_argument("netlist")
+    ap.add_argument("--session", required=True)
+    ap.add_argument("--dry-run", action="store_true", help="只自检不写入 EDA")
+    ap.add_argument("--out", default=None, help="导线/标号清单 JSON（供复核）")
+    ap.add_argument("--stub", type=int, default=STUB_MAX, help="引线最大长度，默认 10")
+    ap.add_argument("--cli", default=None)
+    ns = ap.parse_args(argv)
+
+    comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
+    geometry = json.loads(Path(ns.geometry).read_text(encoding="utf-8"))
+    nl = json.loads(Path(ns.netlist).read_text(encoding="utf-8"))
+    wires, labels, problems = build(comps, geometry, nl["nets"], ns.stub)
+    print("网络 %d 个，引脚引用 %d 个 -> 导线 %d 根，标号 %d 个" % (
+        len(nl["nets"]), sum(len(n["pins"]) for n in nl["nets"]), len(wires), len(labels)))
+    if problems:
+        print("自检发现 %d 个问题：" % len(problems), file=sys.stderr)
+        for p in problems: print("  -", p, file=sys.stderr)
+        return 1
+    print("自检通过：引脚存在、无重复接入、跨网络引线无共线重叠")
+    if ns.out:
+        Path(ns.out).write_text(json.dumps({"wires": wires, "labels": labels}, ensure_ascii=False, indent=1), encoding="utf-8")
+    if ns.dry_run:
+        return 0
+
+    args = {k: nl[k] for k in ("projectId", "schematicName", "pageName")}
+    args.update({"wires": [{k: w[k] for k in ("line", "net")} for w in wires], "labels": labels})
+    res = invoke(find_cli(ns.cli), ns.session, JS, args=args, timeout_ms=240000)
+    print(json.dumps(res, ensure_ascii=False))
+    return 0 if not res.get("errors") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

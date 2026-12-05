@@ -1,0 +1,11 @@
+{
+ "wires_in_schematic": 169,
+ "parts_read": 64,
+ "refs_expected": 169,
+ "pin_net_mismatches": [],
+ "refs_without_pin": [],
+ "wire_count_per_net_diff": {},
+ "nets_missing_in_schematic": [],
+ "wires_without_net": 0,
+ "pass": true
+}

@@ -24,7 +24,7 @@ sys.path.insert(0, str(HERE))
 from eda_cli import close_session, find_cli, invoke, open_session  # noqa: E402
 
 JS_DIR = HERE / "js"
-FIELDS = ("supplierId", "name", "footprintName", "footprintUuid", "footprintLibraryUuid", "deviceUuid")
+FIELDS = ("supplierId", "name", "footprintName", "footprintUuid", "symbolUuid", "deviceUuid")
 
 def load_js(name):
     return (JS_DIR / name).read_text(encoding="utf-8")
@@ -64,7 +64,7 @@ def main(argv=None):
     if not rows:
         print("未检索到器件。请确认关键词带厂商型号前缀，例如 ZJY169T、ESP32-S3-WROOM-1。")
         return 1
-    header = "立创编号  器件名  封装名  封装UUID  封装库UUID  器件UUID"
+    header = "立创编号  器件名  封装名  封装UUID  符号UUID  器件UUID"
     print(header)
     for r in rows:
         print("  ".join(str(r.get(k) or "-") for k in FIELDS))

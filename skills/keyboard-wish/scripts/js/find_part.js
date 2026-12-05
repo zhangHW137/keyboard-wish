@@ -23,6 +23,8 @@ function pick(d) {
     footprintName: d.footprintName || op['Supplier Footprint'] || null,
     footprintUuid: fp.uuid || d.footprintUuid || null,
     footprintLibraryUuid: fp.libraryUuid || null,
+    symbolUuid: (d.symbol && d.symbol.uuid) || d.symbolUuid || null,
+    symbolLibraryUuid: (d.symbol && d.symbol.libraryUuid) || null,
   };
 }
 

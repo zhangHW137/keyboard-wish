@@ -29,13 +29,13 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 | ②b 贴片库存核实 | **EDA 库 ≠ 贴片库**，每颗料两库分别查。贴片库用搜索页 `search?q=<编号>`，唯一判据是「加入购物车」是否可点；无货的料换编号或列「用户自购」 | 浏览器（宽窗口）+ `scripts/smt_stock.py --snapshot` | 两库 BOM 表 |
 | ③ 规格书核对 | 读原厂规格书，核对封装焊盘与引脚定义 | `scripts/footprint_check.py` | 核对记录（通过/不符） |
 | ③b 机械核对 | 机械件（轴体、连接器）除焊盘外还要核对**定位孔、固定脚孔**。库里的 MX 轴封装普遍只有 2 个引脚孔，5 针轴插不进去 | `scripts/mx5pin_check.py`、`data/mx_switch_5pin_holes.json` | 缺孔清单（坐标、孔径、NPTH） |
-| ④ 原理图 | 用 Source API 放置器件、连导线、加网络标号 | `scripts/doc_api.py --search` 查接口 | 原理图页 |
+| ④ 原理图 | 放置器件 → 读回引脚绝对坐标 → 取符号几何 side → 短引线 + 网络标号布线 → 几何法校验 | `scripts/js/place_parts.js`、`read_sch.py`、`symbol_geometry.py`、`wire_sch.py`、`verify_sch.py` | 原理图页 + 布线校验报告 |
 | ⑤ PCB | 布局、布线、覆铜、丝印；补机械孔 | 同上 | PCB 页 |
 | ⑥ DRC | 运行设计规则检查，错误清零 | `pcb_Drc.check(true, false, true)` 返回违规项 | DRC 报告 |
 | ⑦ 导出 | Gerber、BOM | `doc api --search export` | 制造文件 |
 | ⑧ 引脚表 | 从工程读取实际网表，生成引脚分配表 | （待开发） | `引脚分配表.md` |
 
-**当前实现进度**：①②②b③③b 已有脚本并实测通过；④–⑧ 待开发，见 `references/status.md`。
+**当前实现进度**：①②②b③③b④ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 169 引脚上通过）；⑤–⑧ 待开发，见 `references/status.md`。
 ## 2. 必读规则（踩过坑总结）
 
 - **库检索规则** → `references/library-rules.md`
@@ -62,6 +62,13 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
   - **无头会话不加载工程**，涉工程脚本一律 `--headless false`
   - `createProject` 只负责落盘，**骨架在重新 `open --path` 时由编辑器补建**；不要手动 createSchematic/createPcb
   - `createProject` 无目录参数，落在客户端 `APP_PROJECT_DIR`（本机 `D:/OneDrive/Desktop/00.dianzi`）
+- **原理图规则** → `references/schematic-rules.md`
+  - 放置用「库名 + 器件名」；放后必读回，读回的 `pins[].x/y` 已是绝对坐标
+  - **拉线方向用符号几何的 `side`**，不能用引脚相对锚点的方位猜（USB-C 16 脚全在左侧，锚点法会把 GND/VBUS 短接）
+  - **引线长度只在同一轴线局部竞争**：`min(10, 同 y 或同 x 上最近邻引脚间距/2)`；重叠导线会被编辑器并组，`addNetLabel` 报「网络名冲突」
+  - `getAll()` **不传参数**才返回全部，传 `{}` 返回 0 条
+  - 引脚图元无网络名、`sch_Net.getAllNets` 为空、`sch_Drc.check` 返回 `false` 语义不明 → 校验用几何法（`verify_sch.py`）
+  - 网络表必须脚本生成 + 断言；NC 脚不接地、CE 脚不漏接
 - **机械件封装规则** → `references/mechanical-rules.md`
   - **库里有封装 ≠ 能装实物**。`getGeometry` 只返回焊盘，不返回非金属化孔；要数孔，不能只看器件名里有「MX」
   - 5 针 MX 轴要在库封装上补 3 个 NPTH：中心 Ø4.0、两固定脚 Ø1.7
@@ -102,6 +109,19 @@ python $S/footprint_check.py <封装UUID> <封装库UUID> --expect pads=12,pitch
 # ③b 5 针 MX 轴封装机械核对（输入 getGeometry 的返回；缺孔时打印要补的孔）
 python $S/mx5pin_check.py examples/keyboard/evidence/轴体_封装几何_SW-TH_MX1A-11NW.json
 python $S/mx5pin_check.py --selftest
+
+# ④ 原理图（会话须 --headless false 打开 .eprj3；S=会话 ID，身份三段取自放置清单/网表）
+#   1) 放置器件：args = {projectId, schematicName, pageName, items:[{libraryUuid, name, symbolUuid, x, y, designator}]}
+lceda-pro invoke --session $S --code-file skills/keyboard-wish/scripts/js/place_parts.js --args "$(cat 放置清单_P1.json)"
+#   2) 读回器件与引脚绝对坐标（pins[].x/y 已是图纸坐标）
+python $S/read_sch.py --session $S --designators-from examples/keyboard/放置清单_P1.json --out 器件读回_P1.json
+#   3) 导出符号几何（side 是拉线方向的权威依据）
+python $S/symbol_geometry.py --session $S --placement examples/keyboard/放置清单_P1.json --out 符号几何_P1.json
+#   4) 布线：先 dry-run（含重叠断言），再实跑
+python $S/wire_sch.py 器件读回_P1.json 符号几何_P1.json examples/keyboard/网表_P1_v1.json --session $S --dry-run
+python $S/wire_sch.py 器件读回_P1.json 符号几何_P1.json examples/keyboard/网表_P1_v1.json --session $S
+#   5) 校验：读编辑器实际导线，逐引脚对照网表（几何法）
+python $S/verify_sch.py examples/keyboard/网表_P1_v1.json --session $S --out examples/keyboard/布线校验_P1.json
 ```
 
 退出码约定：`0` 通过；`1` 核对不符或未检索到；`2` 调用失败（含库条目不存在）。
@@ -116,7 +136,7 @@ python $S/mx5pin_check.py --selftest
 
 | 编号 | 案例 | 验证内容 |
 |---|---|---|
-| T1 | 会计键盘设计（需求书 v0.5） | 端到端：选型 → 原理图 → PCB → DRC 清零 → 导出 |
+| T1 | 会计键盘设计（需求书 v0.6） | 端到端：选型 → 原理图 → PCB → DRC 清零 → 导出 |
 | T2 | 555 呼吸灯板 | 跨品类验证 Skill 通用性 |
 | T3 | 需求变更 | 在 T1 工程上改一项需求，已有设计保留 |
 
@@ -127,4 +147,6 @@ python $S/mx5pin_check.py --selftest
 - 贴片库详情页/类目页有滑块验证，不绕过；因此库存核实仍需浏览器，无法全自动脚本化
 - 库与贴片库均不含器件手册参数（电流上限、拓扑、压差），选型必须另行读原厂手册；本 Skill 暂无自动读手册的脚本
 - 原厂数据表常**不含孔位图**（MX2A 数据表 5 页无图）；孔位须另找来源并交叉验证，首件实物试插
-- 原理图网表仍需人工复核
+- 原理图网表仍需人工复核；CLI 会话里 `sch_Net.getAllNets` 返回空、`sch_Drc.check` 返回 `false` 语义不明，编辑器自身的 DRC 须在客户端手动跑一次
+- 后台 CLI 会话 `getCurrentRenderedAreaImage()` 返回 `{}`，截图留档要用桌面截图
+- `place_parts.js` 放置清单目前是手写坐标（锚点无自动布局）；相邻两脚器件锚点间距须 ≥ 60，否则引脚交叉

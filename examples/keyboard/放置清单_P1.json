@@ -1,0 +1,520 @@
+{
+ "_note": "place_parts.js 的输入参数：64 颗器件在 P1 页的放置清单（锚点坐标，rot=0 不镜像）",
+ "projectId": "71897cb2bc3cba783ef6c0b086e2d03abb4be470c4255b4c7fb2c72a66560454",
+ "schematicName": "Schematic1",
+ "pageName": "P1",
+ "items": [
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "ESP32-S3-WROOM-1-N16R8",
+   "symbolUuid": "ab6d2b3511b74d39abd52c51ea67bd67",
+   "x": 300,
+   "y": 200,
+   "designator": "U1"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 150,
+   "y": 420,
+   "designator": "SW00"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 150,
+   "y": 480,
+   "designator": "D00"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 300,
+   "y": 420,
+   "designator": "SW01"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 300,
+   "y": 480,
+   "designator": "D01"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 450,
+   "y": 420,
+   "designator": "SW02"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 450,
+   "y": 480,
+   "designator": "D02"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 600,
+   "y": 420,
+   "designator": "SW03"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 600,
+   "y": 480,
+   "designator": "D03"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 750,
+   "y": 420,
+   "designator": "SW04"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 750,
+   "y": 480,
+   "designator": "D04"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 900,
+   "y": 420,
+   "designator": "SW05"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 900,
+   "y": 480,
+   "designator": "D05"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 150,
+   "y": 530,
+   "designator": "SW10"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 150,
+   "y": 590,
+   "designator": "D10"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 300,
+   "y": 530,
+   "designator": "SW11"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 300,
+   "y": 590,
+   "designator": "D11"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 450,
+   "y": 530,
+   "designator": "SW12"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 450,
+   "y": 590,
+   "designator": "D12"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 600,
+   "y": 530,
+   "designator": "SW13"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 600,
+   "y": 590,
+   "designator": "D13"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 750,
+   "y": 530,
+   "designator": "SW14"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 750,
+   "y": 590,
+   "designator": "D14"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 900,
+   "y": 530,
+   "designator": "SW15"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 900,
+   "y": 590,
+   "designator": "D15"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 150,
+   "y": 640,
+   "designator": "SW20"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 150,
+   "y": 700,
+   "designator": "D20"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 300,
+   "y": 640,
+   "designator": "SW21"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 300,
+   "y": 700,
+   "designator": "D21"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 450,
+   "y": 640,
+   "designator": "SW22"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 450,
+   "y": 700,
+   "designator": "D22"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 600,
+   "y": 640,
+   "designator": "SW23"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 600,
+   "y": 700,
+   "designator": "D23"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 750,
+   "y": 640,
+   "designator": "SW24"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 750,
+   "y": 700,
+   "designator": "D24"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 900,
+   "y": 640,
+   "designator": "SW25"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 900,
+   "y": 700,
+   "designator": "D25"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 150,
+   "y": 750,
+   "designator": "SW30"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 150,
+   "y": 810,
+   "designator": "D30"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 300,
+   "y": 750,
+   "designator": "SW31"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 300,
+   "y": 810,
+   "designator": "D31"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 450,
+   "y": 750,
+   "designator": "SW32"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 450,
+   "y": 810,
+   "designator": "D32"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 600,
+   "y": 750,
+   "designator": "SW33"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 600,
+   "y": 810,
+   "designator": "D33"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 750,
+   "y": 750,
+   "designator": "SW34"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 750,
+   "y": 810,
+   "designator": "D34"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "MX1A-11NW",
+   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
+   "x": 900,
+   "y": 750,
+   "designator": "SW35"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "1N4148W",
+   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
+   "x": 900,
+   "y": 810,
+   "designator": "D35"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "ZJY169T-IG01",
+   "symbolUuid": "e74e48c697d042ebabab94becbb436d7",
+   "x": 620,
+   "y": 200,
+   "designator": "LCD1"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "TYPE-C-31-M-12",
+   "symbolUuid": "8de51be61d8845edaaae6c1109a76c83",
+   "x": 80,
+   "y": 250,
+   "designator": "J1"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "ME6211C33M5G-N",
+   "symbolUuid": "38bf8e5da42e471d898f49106cc1efc1",
+   "x": 150,
+   "y": 320,
+   "designator": "U2"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "BCR401UE6327",
+   "symbolUuid": "e5d0b38710a64792b6f635dde18d0399",
+   "x": 620,
+   "y": 320,
+   "designator": "U3"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "CL21B104KBCNNNC",
+   "symbolUuid": "c87b1e9db09f46928c872bf5f58a142d",
+   "x": 80,
+   "y": 120,
+   "designator": "C1"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "CL21B104KBCNNNC",
+   "symbolUuid": "c87b1e9db09f46928c872bf5f58a142d",
+   "x": 150,
+   "y": 120,
+   "designator": "C2"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "CL21A106KAYNNNE_C15850",
+   "symbolUuid": "5f9529790e034d94aefbb6c46308260a",
+   "x": 220,
+   "y": 120,
+   "designator": "C3"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "CL21A106KAYNNNE_C15850",
+   "symbolUuid": "5f9529790e034d94aefbb6c46308260a",
+   "x": 290,
+   "y": 120,
+   "designator": "C4"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "CL21B104KBCNNNC",
+   "symbolUuid": "c87b1e9db09f46928c872bf5f58a142d",
+   "x": 360,
+   "y": 120,
+   "designator": "C5"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "0805W8F1002T5E_C17414",
+   "symbolUuid": "77ef2a0f689c42309b6f2c668fcf3542",
+   "x": 430,
+   "y": 120,
+   "designator": "R1"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "0805W8F1002T5E_C17414",
+   "symbolUuid": "77ef2a0f689c42309b6f2c668fcf3542",
+   "x": 500,
+   "y": 120,
+   "designator": "R2"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "0805W8F1002T5E_C17414",
+   "symbolUuid": "77ef2a0f689c42309b6f2c668fcf3542",
+   "x": 570,
+   "y": 120,
+   "designator": "R3"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "0805W8F1800T5E",
+   "symbolUuid": "3f7b116156f1468fb1bdca2f93d302e5",
+   "x": 700,
+   "y": 320,
+   "designator": "R4"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "0805W8F5101T5E",
+   "symbolUuid": "9aa085218aa34954ad0347060b0b5316",
+   "x": 80,
+   "y": 180,
+   "designator": "R5"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "deviceName": "0805W8F5101T5E",
+   "symbolUuid": "9aa085218aa34954ad0347060b0b5316",
+   "x": 150,
+   "y": 180,
+   "designator": "R6"
+  }
+ ]
+}

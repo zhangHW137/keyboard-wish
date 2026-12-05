@@ -1,0 +1,1321 @@
+{
+ "_note": "编辑器 getAllPinsByPrimitiveId 的读回。注意：引脚图元不携带网络名（net 字段为空），每个引脚实际归属的网络以「布线校验_P1.json」的几何法校验为准。",
+ "pins": {
+  "U1": [
+   {
+    "pinNumber": "1",
+    "pinName": "GND",
+    "x": 215,
+    "y": 245
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "3V3",
+    "x": 215,
+    "y": 235
+   },
+   {
+    "pinNumber": "3",
+    "pinName": "EN",
+    "x": 215,
+    "y": 225
+   },
+   {
+    "pinNumber": "4",
+    "pinName": "IO4",
+    "x": 215,
+    "y": 215
+   },
+   {
+    "pinNumber": "5",
+    "pinName": "IO5",
+    "x": 215,
+    "y": 205
+   },
+   {
+    "pinNumber": "6",
+    "pinName": "IO6",
+    "x": 215,
+    "y": 195
+   },
+   {
+    "pinNumber": "7",
+    "pinName": "IO7",
+    "x": 215,
+    "y": 185
+   },
+   {
+    "pinNumber": "8",
+    "pinName": "IO15",
+    "x": 215,
+    "y": 175
+   },
+   {
+    "pinNumber": "9",
+    "pinName": "IO16",
+    "x": 215,
+    "y": 165
+   },
+   {
+    "pinNumber": "10",
+    "pinName": "IO17",
+    "x": 215,
+    "y": 155
+   },
+   {
+    "pinNumber": "11",
+    "pinName": "IO18",
+    "x": 215,
+    "y": 145
+   },
+   {
+    "pinNumber": "12",
+    "pinName": "IO8",
+    "x": 215,
+    "y": 135
+   },
+   {
+    "pinNumber": "13",
+    "pinName": "IO19",
+    "x": 215,
+    "y": 125
+   },
+   {
+    "pinNumber": "14",
+    "pinName": "IO20",
+    "x": 215,
+    "y": 115
+   },
+   {
+    "pinNumber": "15",
+    "pinName": "IO3",
+    "x": 250,
+    "y": 60
+   },
+   {
+    "pinNumber": "16",
+    "pinName": "IO46",
+    "x": 260,
+    "y": 60
+   },
+   {
+    "pinNumber": "17",
+    "pinName": "IO9",
+    "x": 270,
+    "y": 60
+   },
+   {
+    "pinNumber": "18",
+    "pinName": "IO10",
+    "x": 280,
+    "y": 60
+   },
+   {
+    "pinNumber": "19",
+    "pinName": "IO11",
+    "x": 290,
+    "y": 60
+   },
+   {
+    "pinNumber": "20",
+    "pinName": "IO12",
+    "x": 300,
+    "y": 60
+   },
+   {
+    "pinNumber": "21",
+    "pinName": "IO13",
+    "x": 310,
+    "y": 60
+   },
+   {
+    "pinNumber": "22",
+    "pinName": "IO14",
+    "x": 320,
+    "y": 60
+   },
+   {
+    "pinNumber": "23",
+    "pinName": "IO21",
+    "x": 330,
+    "y": 60
+   },
+   {
+    "pinNumber": "24",
+    "pinName": "IO47",
+    "x": 340,
+    "y": 60
+   },
+   {
+    "pinNumber": "25",
+    "pinName": "IO48",
+    "x": 350,
+    "y": 60
+   },
+   {
+    "pinNumber": "26",
+    "pinName": "IO45",
+    "x": 360,
+    "y": 60
+   },
+   {
+    "pinNumber": "27",
+    "pinName": "IO0",
+    "x": 385,
+    "y": 115
+   },
+   {
+    "pinNumber": "28",
+    "pinName": "IO35",
+    "x": 385,
+    "y": 125
+   },
+   {
+    "pinNumber": "29",
+    "pinName": "IO36",
+    "x": 385,
+    "y": 135
+   },
+   {
+    "pinNumber": "30",
+    "pinName": "IO37",
+    "x": 385,
+    "y": 145
+   },
+   {
+    "pinNumber": "31",
+    "pinName": "IO38",
+    "x": 385,
+    "y": 155
+   },
+   {
+    "pinNumber": "32",
+    "pinName": "IO39",
+    "x": 385,
+    "y": 165
+   },
+   {
+    "pinNumber": "33",
+    "pinName": "IO40",
+    "x": 385,
+    "y": 175
+   },
+   {
+    "pinNumber": "34",
+    "pinName": "IO41",
+    "x": 385,
+    "y": 185
+   },
+   {
+    "pinNumber": "35",
+    "pinName": "IO42",
+    "x": 385,
+    "y": 195
+   },
+   {
+    "pinNumber": "36",
+    "pinName": "RXD0",
+    "x": 385,
+    "y": 205
+   },
+   {
+    "pinNumber": "37",
+    "pinName": "TXD0",
+    "x": 385,
+    "y": 215
+   },
+   {
+    "pinNumber": "38",
+    "pinName": "IO2",
+    "x": 385,
+    "y": 225
+   },
+   {
+    "pinNumber": "39",
+    "pinName": "IO1",
+    "x": 385,
+    "y": 235
+   },
+   {
+    "pinNumber": "40",
+    "pinName": "GND",
+    "x": 385,
+    "y": 245
+   },
+   {
+    "pinNumber": "41",
+    "pinName": "GND",
+    "x": 385,
+    "y": 260
+   }
+  ],
+  "SW00": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 140,
+    "y": 400
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 160,
+    "y": 400
+   }
+  ],
+  "SW01": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 290,
+    "y": 400
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 310,
+    "y": 400
+   }
+  ],
+  "SW02": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 440,
+    "y": 400
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 460,
+    "y": 400
+   }
+  ],
+  "D00": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 170,
+    "y": 480
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 130,
+    "y": 480
+   }
+  ],
+  "D01": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 320,
+    "y": 480
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 280,
+    "y": 480
+   }
+  ],
+  "D02": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 470,
+    "y": 480
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 430,
+    "y": 480
+   }
+  ],
+  "SW03": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 590,
+    "y": 400
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 610,
+    "y": 400
+   }
+  ],
+  "D03": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 620,
+    "y": 480
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 580,
+    "y": 480
+   }
+  ],
+  "D04": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 770,
+    "y": 480
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 730,
+    "y": 480
+   }
+  ],
+  "D05": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 920,
+    "y": 480
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 880,
+    "y": 480
+   }
+  ],
+  "D10": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 170,
+    "y": 590
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 130,
+    "y": 590
+   }
+  ],
+  "D11": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 320,
+    "y": 590
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 280,
+    "y": 590
+   }
+  ],
+  "SW04": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 740,
+    "y": 400
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 760,
+    "y": 400
+   }
+  ],
+  "SW05": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 890,
+    "y": 400
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 910,
+    "y": 400
+   }
+  ],
+  "SW10": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 140,
+    "y": 510
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 160,
+    "y": 510
+   }
+  ],
+  "SW11": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 290,
+    "y": 510
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 310,
+    "y": 510
+   }
+  ],
+  "SW12": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 440,
+    "y": 510
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 460,
+    "y": 510
+   }
+  ],
+  "SW13": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 590,
+    "y": 510
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 610,
+    "y": 510
+   }
+  ],
+  "SW14": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 740,
+    "y": 510
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 760,
+    "y": 510
+   }
+  ],
+  "SW15": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 890,
+    "y": 510
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 910,
+    "y": 510
+   }
+  ],
+  "SW20": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 140,
+    "y": 620
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 160,
+    "y": 620
+   }
+  ],
+  "D12": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 470,
+    "y": 590
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 430,
+    "y": 590
+   }
+  ],
+  "D13": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 620,
+    "y": 590
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 580,
+    "y": 590
+   }
+  ],
+  "D14": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 770,
+    "y": 590
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 730,
+    "y": 590
+   }
+  ],
+  "D15": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 920,
+    "y": 590
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 880,
+    "y": 590
+   }
+  ],
+  "D20": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 170,
+    "y": 700
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 130,
+    "y": 700
+   }
+  ],
+  "SW21": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 290,
+    "y": 620
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 310,
+    "y": 620
+   }
+  ],
+  "SW22": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 440,
+    "y": 620
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 460,
+    "y": 620
+   }
+  ],
+  "SW23": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 590,
+    "y": 620
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 610,
+    "y": 620
+   }
+  ],
+  "SW24": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 740,
+    "y": 620
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 760,
+    "y": 620
+   }
+  ],
+  "SW25": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 890,
+    "y": 620
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 910,
+    "y": 620
+   }
+  ],
+  "SW30": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 140,
+    "y": 730
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 160,
+    "y": 730
+   }
+  ],
+  "SW31": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 290,
+    "y": 730
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 310,
+    "y": 730
+   }
+  ],
+  "SW32": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 440,
+    "y": 730
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 460,
+    "y": 730
+   }
+  ],
+  "SW33": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 590,
+    "y": 730
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 610,
+    "y": 730
+   }
+  ],
+  "SW34": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 740,
+    "y": 730
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 760,
+    "y": 730
+   }
+  ],
+  "SW35": [
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 890,
+    "y": 730
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 910,
+    "y": 730
+   }
+  ],
+  "D21": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 320,
+    "y": 700
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 280,
+    "y": 700
+   }
+  ],
+  "D22": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 470,
+    "y": 700
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 430,
+    "y": 700
+   }
+  ],
+  "D23": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 620,
+    "y": 700
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 580,
+    "y": 700
+   }
+  ],
+  "D24": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 770,
+    "y": 700
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 730,
+    "y": 700
+   }
+  ],
+  "D25": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 920,
+    "y": 700
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 880,
+    "y": 700
+   }
+  ],
+  "D30": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 170,
+    "y": 810
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 130,
+    "y": 810
+   }
+  ],
+  "D31": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 320,
+    "y": 810
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 280,
+    "y": 810
+   }
+  ],
+  "D32": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 470,
+    "y": 810
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 430,
+    "y": 810
+   }
+  ],
+  "D33": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 620,
+    "y": 810
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 580,
+    "y": 810
+   }
+  ],
+  "D34": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 770,
+    "y": 810
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 730,
+    "y": 810
+   }
+  ],
+  "D35": [
+   {
+    "pinNumber": "2",
+    "pinName": "A",
+    "x": 920,
+    "y": 810
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "K",
+    "x": 880,
+    "y": 810
+   }
+  ],
+  "LCD1": [
+   {
+    "pinNumber": "1",
+    "pinName": "GND",
+    "x": 585,
+    "y": 255
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "LEDK",
+    "x": 585,
+    "y": 245
+   },
+   {
+    "pinNumber": "3",
+    "pinName": "LEDA",
+    "x": 585,
+    "y": 235
+   },
+   {
+    "pinNumber": "4",
+    "pinName": "VDD",
+    "x": 585,
+    "y": 225
+   },
+   {
+    "pinNumber": "5",
+    "pinName": "GND",
+    "x": 585,
+    "y": 215
+   },
+   {
+    "pinNumber": "6",
+    "pinName": "GND",
+    "x": 585,
+    "y": 205
+   },
+   {
+    "pinNumber": "7",
+    "pinName": "D/C",
+    "x": 585,
+    "y": 195
+   },
+   {
+    "pinNumber": "8",
+    "pinName": "CS",
+    "x": 585,
+    "y": 185
+   },
+   {
+    "pinNumber": "9",
+    "pinName": "SCL",
+    "x": 585,
+    "y": 175
+   },
+   {
+    "pinNumber": "10",
+    "pinName": "SDA",
+    "x": 585,
+    "y": 165
+   },
+   {
+    "pinNumber": "11",
+    "pinName": "RESET",
+    "x": 585,
+    "y": 155
+   },
+   {
+    "pinNumber": "12",
+    "pinName": "GND",
+    "x": 585,
+    "y": 145
+   }
+  ],
+  "J1": [
+   {
+    "pinNumber": "A1B12",
+    "pinName": "GND",
+    "x": 45,
+    "y": 305
+   },
+   {
+    "pinNumber": "A4B9",
+    "pinName": "VBUS",
+    "x": 45,
+    "y": 295
+   },
+   {
+    "pinNumber": "B8",
+    "pinName": "SBU2",
+    "x": 45,
+    "y": 285
+   },
+   {
+    "pinNumber": "A5",
+    "pinName": "CC1",
+    "x": 45,
+    "y": 275
+   },
+   {
+    "pinNumber": "B7",
+    "pinName": "DN2",
+    "x": 45,
+    "y": 265
+   },
+   {
+    "pinNumber": "A6",
+    "pinName": "DP1",
+    "x": 45,
+    "y": 255
+   },
+   {
+    "pinNumber": "A7",
+    "pinName": "DN1",
+    "x": 45,
+    "y": 245
+   },
+   {
+    "pinNumber": "B6",
+    "pinName": "DP2",
+    "x": 45,
+    "y": 235
+   },
+   {
+    "pinNumber": "A8",
+    "pinName": "SBU1",
+    "x": 45,
+    "y": 225
+   },
+   {
+    "pinNumber": "B5",
+    "pinName": "CC2",
+    "x": 45,
+    "y": 215
+   },
+   {
+    "pinNumber": "B4A9",
+    "pinName": "VBUS",
+    "x": 45,
+    "y": 205
+   },
+   {
+    "pinNumber": "B1A12",
+    "pinName": "GND",
+    "x": 45,
+    "y": 195
+   },
+   {
+    "pinNumber": "4",
+    "pinName": "EH",
+    "x": 115,
+    "y": 225
+   },
+   {
+    "pinNumber": "3",
+    "pinName": "EH",
+    "x": 115,
+    "y": 215
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "EH",
+    "x": 115,
+    "y": 205
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "EH",
+    "x": 115,
+    "y": 195
+   }
+  ],
+  "U2": [
+   {
+    "pinNumber": "1",
+    "pinName": "VIN",
+    "x": 100,
+    "y": 330
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "VSS",
+    "x": 100,
+    "y": 320
+   },
+   {
+    "pinNumber": "3",
+    "pinName": "CE",
+    "x": 100,
+    "y": 310
+   },
+   {
+    "pinNumber": "4",
+    "pinName": "NC",
+    "x": 200,
+    "y": 310
+   },
+   {
+    "pinNumber": "5",
+    "pinName": "VOUT",
+    "x": 200,
+    "y": 330
+   }
+  ],
+  "U3": [
+   {
+    "pinNumber": "1",
+    "pinName": "GND",
+    "x": 570,
+    "y": 330
+   },
+   {
+    "pinNumber": "2",
+    "pinName": "OUT",
+    "x": 570,
+    "y": 320
+   },
+   {
+    "pinNumber": "3",
+    "pinName": "OUT",
+    "x": 570,
+    "y": 310
+   },
+   {
+    "pinNumber": "4",
+    "pinName": "VS",
+    "x": 670,
+    "y": 310
+   },
+   {
+    "pinNumber": "5",
+    "pinName": "OUT",
+    "x": 670,
+    "y": 320
+   },
+   {
+    "pinNumber": "6",
+    "pinName": "Rext",
+    "x": 670,
+    "y": 330
+   }
+  ],
+  "C1": [
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 100,
+    "y": 120
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 60,
+    "y": 120
+   }
+  ],
+  "C2": [
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 170,
+    "y": 120
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 130,
+    "y": 120
+   }
+  ],
+  "C3": [
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 240,
+    "y": 120
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 200,
+    "y": 120
+   }
+  ],
+  "C4": [
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 310,
+    "y": 120
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 270,
+    "y": 120
+   }
+  ],
+  "C5": [
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 380,
+    "y": 120
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 340,
+    "y": 120
+   }
+  ],
+  "R1": [
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 450,
+    "y": 120
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 410,
+    "y": 120
+   }
+  ],
+  "R2": [
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 520,
+    "y": 120
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 480,
+    "y": 120
+   }
+  ],
+  "R3": [
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 590,
+    "y": 120
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 550,
+    "y": 120
+   }
+  ],
+  "R4": [
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 780,
+    "y": 320
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 740,
+    "y": 320
+   }
+  ],
+  "R5": [
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 100,
+    "y": 180
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 60,
+    "y": 180
+   }
+  ],
+  "R6": [
+   {
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 170,
+    "y": 180
+   },
+   {
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 130,
+    "y": 180
+   }
+  ]
+ }
+}
