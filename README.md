@@ -31,10 +31,28 @@ keyboard-wish/
 ├── README.md
 ├── docs/
 │   └── 验收表.md          # 目标验收表
-├── tests/                 # 可运行的测试案例
+├── skills/
+│   └── keyboard-wish/     # 参赛主体：Agent Skill
+│       ├── SKILL.md       # 入口：触发条件、工作流程、规则索引
+│       ├── references/    # 实测规则：命令行事实、库检索规则、引脚约束
+│       ├── scripts/       # 可运行脚本：查库、封装核对、API 文档查询
+│       └── install.sh / install.ps1
+├── tests/                 # 可运行的测试案例（T1–T3）
 └── examples/
     └── keyboard/          # 会计键盘验证工程
 ```
+
+## 安装
+
+```bash
+git clone https://github.com/zhangHW137/keyboard-wish.git
+cd keyboard-wish
+sh skills/keyboard-wish/install.sh          # macOS / Linux / Git Bash
+# Windows PowerShell 执行 skills\keyboard-wish\install.ps1
+python skills/keyboard-wish/scripts/eda_cli.py doctor   # 预期 connected: true
+```
+
+安装后 Agent 可按 [SKILL.md](skills/keyboard-wish/SKILL.md) 的流程处理需求。测试案例见 [tests/](tests/README.md)。
 
 ## 环境要求
 

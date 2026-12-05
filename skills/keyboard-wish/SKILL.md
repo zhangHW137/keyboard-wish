@@ -1,0 +1,90 @@
+---
+name: keyboard-wish
+description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉立创EDA专业版命令行（lceda-pro）完成器件选型、规格书核对、原理图与 PCB 设计，并导出 Gerber/BOM 与引脚分配表。适用于键盘、宏键盘、带屏小键盘等矩阵键盘类硬件设计，也可用于一般的小型电路板需求。
+---
+
+# 键盘许愿式硬件设计（keyboard-wish）
+
+输入一句需求（如「做一个 24 键会计键盘，带 1.69 寸屏，ESP32-S3，仅 USB-C」），输出可制造的 `.eprj3` 工程。
+**全程真实操作 EDA，不用预设结果。** 每一步的命令与返回值都要留档。
+
+## 0. 三条铁律
+
+1. **以本机为准，不信记忆。** 动手前先跑 `doctor`，用 `doc api` 查接口签名；本 Skill 的 references 只是加速查找。
+2. **`ok:true` 不等于成功。** 信封只说明代码执行了，业务结果必须在源码里校验，不满足就 `throw`。
+3. **只关自己开的会话。** `origin: user` 的窗口属于用户，禁止关闭；脚本开 会话必须 `--destroy`。
+
+## 1. 工作流程
+
+```
+需求 → ①需求解析 → ②选型查库 → ③规格书核对 → ④原理图 → ⑤PCB → ⑥DRC → ⑦导出 → ⑧引脚表
+```
+
+| 步骤 | 做什么 | 用什么 | 产出 |
+|---|---|---|---|
+| ① 需求解析 | 把自然语言拆成结构化需求书（键数、主控、屏幕、连接方式、保留引脚） | `references/requirements-template.md` | `需求书_vN.md`，含验收项 |
+| ② 选型查库 | 按厂商型号前缀检索，记录立创编号与 UUID | `scripts/find_part.py` | 候选表（编号、名称、封装、UUID） |
+| ③ 规格书核对 | 读原厂规格书，核对封装焊盘与引脚定义 | `scripts/footprint_check.py` | 核对记录（通过/不符） |
+| ④ 原理图 | 用 Source API 放置器件、连导线、加网络标号 | `scripts/doc_api.py --search` 查接口 | 原理图页 |
+| ⑤ PCB | 布局、布线、覆铜、丝印 | 同上 | PCB 页 |
+| ⑥ DRC | 运行设计规则检查，错误清零 | `pcb_Drc.check(true, false, true)` 返回违规项 | DRC 报告 |
+| ⑦ 导出 | Gerber、BOM | `doc api --search export` | 制造文件 |
+| ⑧ 引脚表 | 从工程读取实际网表，生成引脚分配表 | （待开发） | `引脚分配表.md` |
+
+**当前实现进度**：①②③ 已有脚本并实测通过；④–⑧ 待开发，见 `references/status.md`。
+
+## 2. 必读规则（踩过坑总结）
+
+- **库检索规则** → `references/library-rules.md`
+  - 关键词带厂商型号前缀；`search` 的立创编号在顶层 `supplierId`，`getByLcscIds` 在 `otherProperty["Supplier Part"]`
+  - **`getGeometry` 第二参数是库 UUID**（`footprint.libraryUuid`），误传器件 UUID 返回 `undefined` 不报错
+  - `search` 冷启动抛 `DOCUMENT_NOT_READY`，须重试；`getByLcscIds` 不依赖就绪
+- **命令行事实** → `references/cli-facts.md`
+  - stdout 最后一行是 JSON 信封；`--class-name` 用类型名（`LIB_Footprint`），代码用 callPath（`eda.lib_Footprint`）
+  - 大段源码走 `--code-file`；`--args` 传 JSON 对象
+- **主控引脚约束** → `references/mcu-pin-rules.md`
+  - ESP32-S3：USB D−/D+ 固定 IO19/IO20；禁用 IO9–14（Flash）、IO35–37（PSRAM）；保留 IO0/EN
+
+## 3. 脚本用法
+
+所有脚本自动定位 `lceda-pro`（可用环境变量 `LCEDA_PRO` 覆盖），自动开关会话。
+
+```bash
+S=skills/keyboard-wish/scripts
+
+# 环境检查
+python $S/eda_cli.py doctor
+
+# 查接口签名（④–⑦ 步用）
+python $S/doc_api.py --search DRC                          # 关键字找类
+python $S/doc_api.py --class-name PCB_Drc --method-name check   # 单方法详情
+
+# ② 按型号检索（返回编号、封装名、三类 UUID）
+python $S/find_part.py ZJY169T --limit 5
+python $S/find_part.py C9900183751          # 已知立创编号则精确查询
+
+# ③ 封装焊盘核对（期望值来自规格书，单位 mm）
+python $S/footprint_check.py <封装UUID> <封装库UUID> --expect pads=12,pitch=0.7,pad_w=0.5,pad_l=4.0
+```
+
+退出码约定：`0` 通过；`1` 核对不符或未检索到；`2` 调用失败（含库条目不存在）。
+
+## 4. 证据留档
+
+每跑一步，把**命令、原始返回、结论**写进 `examples/<项目>/过程记录.md`，并 `commit + push`。这是评审复核的依据。
+
+## 5. 测试案例
+
+见仓库 `tests/` 目录，每个案例含 `运行命令.md`（安装步骤、运行命令、预期结果）：
+
+| 编号 | 案例 | 验证内容 |
+|---|---|---|
+| T1 | 会计键盘设计（需求书 v0.3） | 端到端：选型 → 原理图 → PCB → DRC 清零 → 导出 |
+| T2 | 555 呼吸灯板 | 跨品类验证 Skill 通用性 |
+| T3 | 需求变更 | 在 T1 工程上改一项需求，已有设计保留 |
+
+## 6. 已知限制
+
+- CLI 不支持 SPICE 仿真、PCB 电磁/热仿真、3D 光追输出
+- 库接口不含库存；库存须在立创商城确认
+- 原理图网表仍需人工复核

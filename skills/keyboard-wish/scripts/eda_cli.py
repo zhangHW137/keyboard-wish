@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""keyboard-wish 公共模块：定位 lceda-pro 命令行并调用。"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+CANDIDATES = [
+    "lceda-pro",
+    "D:/1111111/lceda-pro/lceda-pro.exe",
+    "D:/1111111/lceda-pro/lceda-pro",
+    "C:/Program Files/lceda-pro/lceda-pro.exe",
+    "C:/Program Files/JLCEDA Pro/lceda-pro.exe",
+]
+PROCESS_TIMEOUT_SEC = 180
+
+
+class CliError(RuntimeError):
+    """命令行调用失败，或返回信封 ok=false。"""
+
+
+def find_cli(explicit=None):
+    """返回可执行的 lceda-pro 路径。找不到时抛 CliError。"""
+    if explicit:
+        if shutil.which(explicit) or Path(explicit).exists():
+            return explicit
+        raise CliError("指定的 lceda-pro 不存在: " + explicit)
+    for cand in CANDIDATES:
+        found = shutil.which(cand) or (cand if Path(cand).exists() else None)
+        if found:
+            return found
+    raise CliError(
+        "未找到 lceda-pro。请安装嘉立创EDA专业版 4.1.70 及以上，"
+        "或用环境变量 LCEDA_PRO 指定可执行文件路径。"
+    )
+
+
+def _last_json_line(text):
+    """取 stdout 最后一个非空行并解析为 JSON 信封。"""
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    if not lines:
+        raise CliError("命令没有输出 JSON（stdout 为空）")
+    try:
+        env = json.loads(lines[-1])
+    except json.JSONDecodeError as exc:
+        raise CliError("输出不是 JSON: " + lines[-1][:500]) from exc
+    return env
+
+
+def run(cli, *args):
+    """执行一条 lceda-pro 命令并解析 JSON 信封。ok=false 时抛 CliError。"""
+    cmd = [cli, *args]
+    try:
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=PROCESS_TIMEOUT_SEC,
+        )
+    except FileNotFoundError as exc:
+        raise CliError("无法执行 " + cli + ": " + str(exc)) from exc
+    except subprocess.TimeoutExpired as exc:
+        raise CliError("命令超时(%ds): %s" % (PROCESS_TIMEOUT_SEC, " ".join(cmd))) from exc
+    env = _last_json_line(proc.stdout)
+    if not env.get("ok"):
+        raise CliError("lceda-pro 返回失败: " + json.dumps(env.get("error"), ensure_ascii=False))
+    return env
+
+
+def invoke(cli, session, code, args=None, timeout_ms=60000):
+    """在会话中执行一段 async 函数体源码，返回信封中的 value。
+
+    args 为 dict，经 --args 以 JSON 对象传入，源码内用 __CLI__.args 读取。
+    """
+    fd, path = tempfile.mkstemp(suffix=".js", text=True)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(code)
+        cmd = ["invoke", "--session", session, "--code-file", path, "--timeout", str(timeout_ms)]
+        if args is not None:
+            cmd += ["--args", json.dumps(args, ensure_ascii=True)]
+        env = run(cli, *cmd)
+    finally:
+        Path(path).unlink(missing_ok=True)
+    return env["value"]
+
+
+def open_session(cli, path=None, headless=True):
+    """打开一个会话（默认无头），返回 sessionId。调用方负责 close_session。"""
+    args = ["open", "--headless", "true" if headless else "false"]
+    if path:
+        args += ["--path", path]
+    env = run(cli, *args)
+    sid = (env.get("value") or {}).get("sessionId")
+    if not sid:
+        raise CliError("open 未返回 sessionId: " + json.dumps(env, ensure_ascii=False))
+    return sid
+
+
+def close_session(cli, sid):
+    """只关闭 CLI 自己开的会话。origin=user 的窗口属于用户，禁止关闭。"""
+    if not sid:
+        return
+    try:
+        run(cli, "session", "close", "--session", sid, "--destroy", "true")
+    except CliError as exc:
+        print("[warn] 关闭会话 " + sid + " 失败: " + str(exc), file=sys.stderr)
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        print(__doc__)
+        return 2
+    cli = find_cli(os.environ.get("LCEDA_PRO"))
+    print(json.dumps(run(cli, *argv), ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
