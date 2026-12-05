@@ -5,9 +5,9 @@
 | 步骤 | 状态 | 脚本 / 依据 | 验证 |
 |---|---|---|---|
 | ⓪ 工程创建 | **已实现** | `create_project.py`、`project-rules.md` | 两个全新名字自检通过；正式工程 `会计键盘-v1` 已建 |
-| ① 需求解析 | **已实现** | `requirements-template.md`、`keymap-rules.md`、`layout_check.py` | 会计键盘需求书 v0.3；24 键键位 `keymap.json` 校验通过（含 3 个反向用例） |
-| ② 选型查库 | **已实现** | `find_part.py`、`library-rules.md` 第 7–9 节 | ZJY169T 前缀检索、C9900183751 精确查询通过；轴体 MX2A 两库对照查完，定 C3316924 封装 |
-| ②b 整 BOM 查库 | 进行中 | — | 主控、屏幕已查；轴体已定；USB-C、LDO、背光 IC、二极管、阻容待逐颗查 |
+| ① 需求解析 | **已实现** | `requirements-template.md`、`keymap-rules.md`、`layout_check.py` | 会计键盘需求书 v0.4；24 键键位 `keymap.json` 校验通过（含 3 个反向用例） |
+| ② 选型查库 | **已实现** | `find_part.py`、`library-rules.md` 第 1–7 节 | ZJY169T 前缀检索、C9900183751 精确查询通过；轴体 MX2A 两库对照查完，定 C3316924 封装 |
+| ②b 贴片库存核实 | **已实现** | `smt_stock.py`、`data/samples/`、`library-rules.md` 第 8–9 节 | 自检 3/3（有货/无货/验证页真实样本）；整张 BOM 11 颗两库核实完成，9 颗贴片有货、2 颗用户自购 |
 | ③ 规格书核对 | **已实现** | `footprint_check.py` | 屏幕封装 12 焊盘/0.7mm/0.5×4.0mm 与规格书一致 |
 | ③b 机械核对 | **已实现** | `mx5pin_check.py`、`mechanical-rules.md`、`data/mx_switch_5pin_holes.json` | 自检正反例通过；对库封装实测判缺 3 孔 |
 | ④ 原理图 | 待开发 | — | — |

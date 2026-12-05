@@ -26,6 +26,7 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 | ⓪ 工程创建 | 新建 `.eprj3` 骨架（Board / Schematic / Page / PCB） | `scripts/create_project.py` | 工程 UUID 与各文档 UUID |
 | ① 需求解析 | 把自然语言拆成结构化需求书（键数、主控、屏幕、连接方式、保留引脚）；由功能清单推导键位（数键 → 分档 → 装填） | `references/requirements-template.md`、`references/keymap-rules.md`、`scripts/layout_check.py` | `需求书_vN.md` + `keymap.json`，含验收项 |
 | ② 选型查库 | 按厂商型号前缀检索，记录立创编号与 UUID | `scripts/find_part.py` | 候选表（编号、名称、封装、UUID） |
+| ②b 贴片库存核实 | **EDA 库 ≠ 贴片库**，每颗料两库分别查。贴片库用搜索页 `search?q=<编号>`，唯一判据是「加入购物车」是否可点；无货的料换编号或列「用户自购」 | 浏览器（宽窗口）+ `scripts/smt_stock.py --snapshot` | 两库 BOM 表 |
 | ③ 规格书核对 | 读原厂规格书，核对封装焊盘与引脚定义 | `scripts/footprint_check.py` | 核对记录（通过/不符） |
 | ③b 机械核对 | 机械件（轴体、连接器）除焊盘外还要核对**定位孔、固定脚孔**。库里的 MX 轴封装普遍只有 2 个引脚孔，5 针轴插不进去 | `scripts/mx5pin_check.py`、`data/mx_switch_5pin_holes.json` | 缺孔清单（坐标、孔径、NPTH） |
 | ④ 原理图 | 用 Source API 放置器件、连导线、加网络标号 | `scripts/doc_api.py --search` 查接口 | 原理图页 |
@@ -34,13 +35,16 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 | ⑦ 导出 | Gerber、BOM | `doc api --search export` | 制造文件 |
 | ⑧ 引脚表 | 从工程读取实际网表，生成引脚分配表 | （待开发） | `引脚分配表.md` |
 
-**当前实现进度**：①②③ 已有脚本并实测通过；④–⑧ 待开发，见 `references/status.md`。
+**当前实现进度**：①②②b③③b 已有脚本并实测通过；④–⑧ 待开发，见 `references/status.md`。
 ## 2. 必读规则（踩过坑总结）
 
 - **库检索规则** → `references/library-rules.md`
   - 关键词带厂商型号前缀；`search` 的立创编号在顶层 `supplierId`，`getByLcscIds` 在 `otherProperty["Supplier Part"]`
   - **`getGeometry` 第二参数是库 UUID**（`footprint.libraryUuid`），误传器件 UUID 返回 `undefined` 不报错
   - `search` 冷启动抛 `DOCUMENT_NOT_READY`，须重试；`getByLcscIds` 不依赖就绪
+  - **贴片库搜索参数名是 `q`**（`search?q=C165948`），不是 `keyword`；多关键词是「或」，不能批量查
+  - **有无货只看「加入购物车」是否可点**；有货页也有「我要邮寄」按钮
+  - 详情页连续开约 6 页触发滑块，不绕过，改走搜索页；脚本裸抓拿到的是验证页，判定不可复现
 - **命令行事实** → `references/cli-facts.md`
   - stdout 最后一行是 JSON 信封；`--class-name` 用类型名（`LIB_Footprint`），代码用 callPath（`eda.lib_Footprint`）
   - 大段源码走 `--code-file`；`--args` 传 JSON 对象
@@ -86,6 +90,11 @@ python $S/doc_api.py --class-name PCB_Drc --method-name check   # 单方法详�
 python $S/find_part.py ZJY169T --limit 5
 python $S/find_part.py C9900183751          # 已知立创编号则精确查询
 
+# ②b 贴片库存核实：浏览器打开 jlc-smt.com/lcsc/search?q=<编号> 或 detail/<编号>.html，
+#     把可见 DOM 快照存成文件后解析；--selftest 用三份真实样本回归（有货/无货/验证页）
+python $S/smt_stock.py --snapshot dom_C2892570.txt
+python $S/smt_stock.py --selftest
+
 # ③ 封装焊盘核对（期望值来自规格书，单位 mm）
 python $S/footprint_check.py <封装UUID> <封装库UUID> --expect pads=12,pitch=0.7,pad_w=0.5,pad_l=4.0
 
@@ -106,13 +115,14 @@ python $S/mx5pin_check.py --selftest
 
 | 编号 | 案例 | 验证内容 |
 |---|---|---|
-| T1 | 会计键盘设计（需求书 v0.3） | 端到端：选型 → 原理图 → PCB → DRC 清零 → 导出 |
+| T1 | 会计键盘设计（需求书 v0.4） | 端到端：选型 → 原理图 → PCB → DRC 清零 → 导出 |
 | T2 | 555 呼吸灯板 | 跨品类验证 Skill 通用性 |
 | T3 | 需求变更 | 在 T1 工程上改一项需求，已有设计保留 |
 
 ## 6. 已知限制
 
 - CLI 不支持 SPICE 仿真、PCB 电磁/热仿真、3D 光追输出
-- 库接口不含库存；库存须在嘉立创贴片库用页面搜索框确认（URL 参数无效）
+- 库接口不含库存；库存须在贴片库页面核实（`search?q=` 通道），库存以「可购买」列为准，且是实时快照
+- 贴片库详情页/类目页有滑块验证，不绕过；因此库存核实仍需浏览器，无法全自动脚本化
 - 原厂数据表常**不含孔位图**（MX2A 数据表 5 页无图）；孔位须另找来源并交叉验证，首件实物试插
 - 原理图网表仍需人工复核
