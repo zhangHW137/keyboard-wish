@@ -9,6 +9,7 @@
 | ② 选型查库 | **已实现** | `find_part.py`、`library-rules.md` 第 7–9 节 | ZJY169T 前缀检索、C9900183751 精确查询通过；轴体 MX2A 两库对照查完，定 C3316924 封装 |
 | ②b 整 BOM 查库 | 进行中 | — | 主控、屏幕已查；轴体已定；USB-C、LDO、背光 IC、二极管、阻容待逐颗查 |
 | ③ 规格书核对 | **已实现** | `footprint_check.py` | 屏幕封装 12 焊盘/0.7mm/0.5×4.0mm 与规格书一致 |
+| ③b 机械核对 | **已实现** | `mx5pin_check.py`、`mechanical-rules.md`、`data/mx_switch_5pin_holes.json` | 自检正反例通过；对库封装实测判缺 3 孔 |
 | ④ 原理图 | 待开发 | — | — |
 | ⑤ PCB | 待开发 | — | — |
 | ⑥ DRC | 待开发 | — | — |

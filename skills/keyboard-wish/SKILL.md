@@ -27,7 +27,9 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 | ① 需求解析 | 把自然语言拆成结构化需求书（键数、主控、屏幕、连接方式、保留引脚）；由功能清单推导键位（数键 → 分档 → 装填） | `references/requirements-template.md`、`references/keymap-rules.md`、`scripts/layout_check.py` | `需求书_vN.md` + `keymap.json`，含验收项 |
 | ② 选型查库 | 按厂商型号前缀检索，记录立创编号与 UUID | `scripts/find_part.py` | 候选表（编号、名称、封装、UUID） |
 | ③ 规格书核对 | 读原厂规格书，核对封装焊盘与引脚定义 | `scripts/footprint_check.py` | 核对记录（通过/不符） |
-| ④ 原理图 | 用 Source API 放置器件、连导线、加网络标号 | `scripts/doc_api.py --search` 查接口 | 原理图页 || ⑤ PCB | 布局、布线、覆铜、丝印 | 同上 | PCB 页 |
+| ③b 机械核对 | 机械件（轴体、连接器）除焊盘外还要核对**定位孔、固定脚孔**。库里的 MX 轴封装普遍只有 2 个引脚孔，5 针轴插不进去 | `scripts/mx5pin_check.py`、`data/mx_switch_5pin_holes.json` | 缺孔清单（坐标、孔径、NPTH） |
+| ④ 原理图 | 用 Source API 放置器件、连导线、加网络标号 | `scripts/doc_api.py --search` 查接口 | 原理图页 |
+| ⑤ PCB | 布局、布线、覆铜、丝印；补机械孔 | 同上 | PCB 页 |
 | ⑥ DRC | 运行设计规则检查，错误清零 | `pcb_Drc.check(true, false, true)` 返回违规项 | DRC 报告 |
 | ⑦ 导出 | Gerber、BOM | `doc api --search export` | 制造文件 |
 | ⑧ 引脚表 | 从工程读取实际网表，生成引脚分配表 | （待开发） | `引脚分配表.md` |
@@ -55,6 +57,10 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
   - **无头会话不加载工程**，涉工程脚本一律 `--headless false`
   - `createProject` 只负责落盘，**骨架在重新 `open --path` 时由编辑器补建**；不要手动 createSchematic/createPcb
   - `createProject` 无目录参数，落在客户端 `APP_PROJECT_DIR`（本机 `D:/OneDrive/Desktop/00.dianzi`）
+- **机械件封装规则** → `references/mechanical-rules.md`
+  - **库里有封装 ≠ 能装实物**。`getGeometry` 只返回焊盘，不返回非金属化孔；要数孔，不能只看器件名里有「MX」
+  - 5 针 MX 轴要在库封装上补 3 个 NPTH：中心 Ø4.0、两固定脚 Ø1.7
+  - **MX 轴的两根引脚不关于轴心对称**。键帽中心 = 中心定位孔，不是焊盘原点；19.05 mm 栅格对齐的是轴心
 
 ## 3. 脚本用法
 
@@ -82,6 +88,10 @@ python $S/find_part.py C9900183751          # 已知立创编号则精确查询
 
 # ③ 封装焊盘核对（期望值来自规格书，单位 mm）
 python $S/footprint_check.py <封装UUID> <封装库UUID> --expect pads=12,pitch=0.7,pad_w=0.5,pad_l=4.0
+
+# ③b 5 针 MX 轴封装机械核对（输入 getGeometry 的返回；缺孔时打印要补的孔）
+python $S/mx5pin_check.py examples/keyboard/evidence/轴体_封装几何_SW-TH_MX1A-11NW.json
+python $S/mx5pin_check.py --selftest
 ```
 
 退出码约定：`0` 通过；`1` 核对不符或未检索到；`2` 调用失败（含库条目不存在）。
@@ -103,5 +113,6 @@ python $S/footprint_check.py <封装UUID> <封装库UUID> --expect pads=12,pitch
 ## 6. 已知限制
 
 - CLI 不支持 SPICE 仿真、PCB 电磁/热仿真、3D 光追输出
-- 库接口不含库存；库存须在立创商城确认
+- 库接口不含库存；库存须在嘉立创贴片库用页面搜索框确认（URL 参数无效）
+- 原厂数据表常**不含孔位图**（MX2A 数据表 5 页无图）；孔位须另找来源并交叉验证，首件实物试插
 - 原理图网表仍需人工复核

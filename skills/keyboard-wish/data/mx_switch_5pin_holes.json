@@ -1,0 +1,39 @@
+{
+  "source": "KiCad kicad-footprints Button_Switch_Keyboard.pretty SW_Cherry_MX_{1.00u_PCB,1.00u_Plate,2.00u_PCB,6.25u_PCB} (4 footprints agree)",
+  "lcsc_footprint": "SW-TH_MX1A-11NW a41cdc12bf0748959630a513edbd4ef6",
+  "map": "rotation",
+  "rotation_deg": -136.397,
+     "note": "坐标单位 mm，原点=立创封装 SW-TH_MX1A-11NW 的原点(两引脚中点)。中心孔与两固定脚共线 y=+3.81，固定脚关于中心孔对称(间距10.16)。布PCB时封装整体旋转即可改变固定脚朝向。固定脚孔为非金属化(NPTH)。",
+     "orientation_rule": "24键阵列中固定脚朝键区外侧(远离屏幕)，避免与二极管争位。",
+     "unverified": "孔位取自KiCad官方库(4个封装一致)，非CHERRY原厂图纸(MX2A数据表无孔位图，mx_cat.pdf已下架)。首件必须用实物轴试插。",
+  "holes_mm": {
+    "pin2": {
+      "x": 3.175,
+      "y": 1.27,
+      "drill": 1.5,
+      "plated": true,
+      "pad": 2.2
+    },
+    "center": {
+      "x": -0.635,
+      "y": 3.81,
+      "drill": 4.0,
+      "plated": false,
+      "pad": 4.0
+    },
+    "fixA": {
+      "x": 4.445,
+      "y": 3.81,
+      "drill": 1.7,
+      "plated": false,
+      "pad": 1.7
+    },
+    "fixB": {
+      "x": -5.715,
+      "y": 3.81,
+      "drill": 1.7,
+      "plated": false,
+      "pad": 1.7
+    }
+  }
+}
