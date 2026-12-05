@@ -1,0 +1,13 @@
+# .workbuddy 内部文件
+.workbuddy/
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+# Python
+__pycache__/
+*.pyc
+.venv/
+# 密钥
+.env
+*.key
