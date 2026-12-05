@@ -1,51 +1,232 @@
 {
   "project": "会计键盘-v1",
-  "verified_at": "2026-12-05",
+  "verified_at": "2026-12-05（#4/#4b 16:40 复核）",
   "method": {
     "eda_library": "lceda-pro invoke → eda.lib_Device.search / getByLcscIds（scripts/find_part.py）",
     "smt_library": "Edge 宽窗口浏览器打开 https://www.jlc-smt.com/lcsc/search?q=<编号>，读首行精确匹配：库类型、可购买、操作按钮（scripts/smt_stock.py 解析 DOM 快照）",
     "caveat": "贴片库存为 2026-12-05 页面快照，下单前须复核；扩展库每种料收一次换料费"
   },
   "parts": [
-    {"id": 1, "role": "主控", "mpn": "ESP32-S3-WROOM-1-N16R8", "lcsc": "C2913202",
-     "eda_device_uuid": "701a1177d7184d1bbf7f86d69d9385c2", "eda_footprint_uuid": "bacdc9b3530d4b9ca5f35adac008b474",
-     "footprint": "WIRELM-SMD_ESP32-S3-WROOM-1", "smt_class": "扩展库", "smt_stock": 40919, "price": 23.24, "qty": 1, "source": "smt"},
-    {"id": 2, "role": "USB-C 母座 16P 卧贴", "mpn": "TYPE-C-31-M-12", "lcsc": "C165948",
-     "eda_device_uuid": "74d31c19993b4b9581f3175a7da4b280", "eda_footprint_uuid": "6be549a13f5d4c07a7d9efa614d32ed9",
-     "footprint": "SMD", "smt_class": "扩展库", "smt_stock": 361455, "price": 0.051, "qty": 1, "source": "smt",
-     "rejected": [{"lcsc": "C9900000202", "reason": "库存 0，无图"}, {"lcsc": "C9900007549", "reason": "库存 0"}]},
-    {"id": 3, "role": "LDO 3.3V 500mA", "mpn": "ME6211C33M5G-N", "lcsc": "C82942",
-     "eda_device_uuid": "8cc8873679704d30867fa271a1ce3933", "eda_footprint_uuid": "f5340d43f35d4bbaafc643266e8eedc1", "footprint": "M5G-N (SOT-23-5)",
-     "smt_class": "扩展库", "smt_stock": 266533, "price": 0.31, "qty": 1, "source": "smt",
-     "rejected": [{"lcsc": "C2891839", "mpn": "AMS1117-3.3", "reason": "有货 4,638 但静态电流大、压降大；USB 供电 500mA 上限用不到 1A"}]},
-    {"id": 4, "role": "背光恒流 60mA", "mpn": "AW9364DNR", "lcsc": "C401007",
-     "eda_device_uuid": "77eb8f7cf4ed48bcb124f10fa06d9909", "eda_footprint_uuid": "e9425520e51749b88aba9a4607a4e5af",
-     "footprint": "DFN-8_L2.0-W2.0-P0.50-BL-EP-1", "smt_class": "扩展库", "smt_stock": 3693, "price": 1.257, "qty": 1, "source": "smt",
-     "note": "屏厂推荐型号；须从 USB VBUS 5V 取电，3.3V 压头不足；电流设定电阻待查手册"},
-    {"id": 5, "role": "矩阵二极管", "mpn": "1N4148W", "lcsc": "C2892570",
-     "eda_device_uuid": "76d24ed7c48e4683a577694c4d221e92", "eda_footprint_uuid": "1b8b3d7324614d54bbe2e659eb37cdec", "footprint": "SOD-123",
-     "smt_class": "扩展库", "smt_stock": 72941, "price": 0.056, "qty": 24, "source": "smt",
-     "rejected": [{"lcsc": "C116002", "reason": "库存 0（此前作为对照料，实为无货）"}, {"lcsc": "C129869", "reason": "库存 4"}]},
-    {"id": 6, "role": "电容 100nF 50V", "lcsc": "C307331", "mpn": "CL05B104KB54PNC",
-     "eda_device_uuid": "33dbcd8e8b3241828899bb3c808db9eb", "eda_footprint_uuid": "14a08379d3874582bdd84020bde81eba",
-     "footprint": "0402", "smt_class": "基础库", "smt_stock_buyable": 12910, "smt_stock_total": 13096, "price": 0.038, "qty": 5, "source": "smt"},
-    {"id": 7, "role": "电容 10uF 10V", "lcsc": "C19702", "mpn": "CL10A106KP8NNNC",
-     "eda_device_uuid": "80646d555bcf4558bdde69f7f0e5dc8d", "eda_footprint_uuid": "76d6c29a47804db487f8a92b2621751b",
-     "footprint": "0603", "smt_class": "基础库", "smt_stock": 1017790, "price": 0.037, "qty": 3, "source": "smt"},
-    {"id": 8, "role": "电阻 10kΩ 1%", "lcsc": "C25804", "mpn": "0603WAF1002T5E",
-     "eda_device_uuid": "b948db94476e4027ac8953235755ec96", "eda_footprint_uuid": "50b4943912284dab97752312e589e9e2",
-     "footprint": "0603", "smt_class": "基础库", "smt_stock": 6021683, "price": 0.010, "qty": 2, "source": "smt"},
-    {"id": 9, "role": "电阻 1kΩ 1%（暂列，AW9364 电流设定阻值待查手册）", "lcsc": "C11702", "mpn": "0402WGF1001TCE",
-     "eda_device_uuid": "65abbad5fa864933b552e0f016ece0db", "eda_footprint_uuid": "df9dfd54cabd403f88cae9927dcd418d",
-     "footprint": "0402", "smt_class": "基础库", "smt_stock": 2537526, "price": 0.009, "qty": 2, "source": "smt"},
-    {"id": 10, "role": "按键轴 MX 5针 静音红", "mpn": "CHERRY MX2A-71NB", "lcsc": null,
-     "eda_symbol_from": "C3316924 (MX1A-11NW)", "eda_footprint": "SW-TH_MX1A-11NW", "eda_footprint_uuid": "a41cdc12bf0748959630a513edbd4ef6",
-     "smt_class": null, "smt_stock": 0, "qty": 24, "source": "user_buy",
-     "note": "贴片库 MX2A 全系库存 0；淘宝自购；PCB 须补 3 个 NPTH"},
-    {"id": 11, "role": "屏幕 1.69寸 IPS 240x280 ST7789V2", "mpn": "ZJY169T-IG01", "lcsc": "C9900183751",
-     "eda_device_uuid": "ac0844b2141d470dbbcddcc06d25e6c4", "eda_footprint": "LCD-SMD_ZJY169T-IG01", "eda_footprint_uuid": "49fded75ad4a483caaecbc529e67332e",
-     "smt_class": null, "smt_stock": 0, "qty": 1, "source": "user_buy",
-     "note": "贴片库搜索 q=C9900183751 暂无结果（对照 C165948 有结果）；淘宝自购"}
+    {
+      "id": 1,
+      "role": "主控",
+      "mpn": "ESP32-S3-WROOM-1-N16R8",
+      "lcsc": "C2913202",
+      "eda_device_uuid": "701a1177d7184d1bbf7f86d69d9385c2",
+      "eda_footprint_uuid": "bacdc9b3530d4b9ca5f35adac008b474",
+      "footprint": "WIRELM-SMD_ESP32-S3-WROOM-1",
+      "smt_class": "扩展库",
+      "smt_stock": 40919,
+      "price": 23.24,
+      "qty": 1,
+      "source": "smt"
+    },
+    {
+      "id": 2,
+      "role": "USB-C 母座 16P 卧贴",
+      "mpn": "TYPE-C-31-M-12",
+      "lcsc": "C165948",
+      "eda_device_uuid": "74d31c19993b4b9581f3175a7da4b280",
+      "eda_footprint_uuid": "6be549a13f5d4c07a7d9efa614d32ed9",
+      "footprint": "SMD",
+      "smt_class": "扩展库",
+      "smt_stock": 361455,
+      "price": 0.051,
+      "qty": 1,
+      "source": "smt",
+      "rejected": [
+        {
+          "lcsc": "C9900000202",
+          "reason": "库存 0，无图"
+        },
+        {
+          "lcsc": "C9900007549",
+          "reason": "库存 0"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "role": "LDO 3.3V 500mA",
+      "mpn": "ME6211C33M5G-N",
+      "lcsc": "C82942",
+      "eda_device_uuid": "8cc8873679704d30867fa271a1ce3933",
+      "eda_footprint_uuid": "f5340d43f35d4bbaafc643266e8eedc1",
+      "footprint": "M5G-N (SOT-23-5)",
+      "smt_class": "扩展库",
+      "smt_stock": 266533,
+      "price": 0.31,
+      "qty": 1,
+      "source": "smt",
+      "rejected": [
+        {
+          "lcsc": "C2891839",
+          "mpn": "AMS1117-3.3",
+          "reason": "有货 4,638 但静态电流大、压降大；USB 供电 500mA 上限用不到 1A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "role": "背光线性恒流 60mA",
+      "mpn": "BCR401UE6327",
+      "lcsc": "C152631",
+      "eda_device_uuid": "abb4b6e0969048d1811845a6b3931fb2",
+      "eda_footprint_uuid": "1f9b5c256683499d99efc522e3d31b26",
+      "footprint": "SC-74-6",
+      "smt_class": "扩展库",
+      "smt_stock": 3833,
+      "price": 0.44,
+      "qty": 1,
+      "source": "smt",
+      "note": "I_OUT = V_drop/(R_int∥R_EXT)，R_int 91Ω、V_drop 0.91V；60mA 需 R_EXT≈17.9Ω 取 18Ω；VBUS→LEDA，LEDK→OUT；范围 10–65mA",
+      "rejected": [
+        {
+          "lcsc": "C401007",
+          "mpn": "AW9364DNR",
+          "reason": "每路最大 20mA，本屏 3 LED 并联只引出 2 线只能走 1 路，不够 60mA；用户指出"
+        },
+        {
+          "lcsc": "C5160753",
+          "mpn": "SM3618CA",
+          "reason": "降压型，LED 3.0V/5V 供电压差不足，下限 60mA 无余量，照明用途"
+        },
+        {
+          "lcsc": "C9900014397",
+          "mpn": "PT4115",
+          "reason": "降压型，最低输入 5.5–6V，USB 5V 不能用"
+        }
+      ]
+    },
+    {
+      "id": "4b",
+      "role": "电阻 18Ω ±1% 0603（BCR401U 电流设定）",
+      "mpn": "0603WAF180JT5E",
+      "lcsc": "C22830",
+      "eda_device_uuid": "05430daaac144f15b1543da7d6b789b",
+      "eda_footprint_uuid": "50b4943912284dab97752312e589e9e2",
+      "footprint": "R0603",
+      "smt_class": "扩展库",
+      "smt_stock": 11563,
+      "price": 0.013,
+      "qty": 1,
+      "source": "smt"
+    },
+    {
+      "id": 5,
+      "role": "矩阵二极管",
+      "mpn": "1N4148W",
+      "lcsc": "C2892570",
+      "eda_device_uuid": "76d24ed7c48e4683a577694c4d221e92",
+      "eda_footprint_uuid": "1b8b3d7324614d54bbe2e659eb37cdec",
+      "footprint": "SOD-123",
+      "smt_class": "扩展库",
+      "smt_stock": 72941,
+      "price": 0.056,
+      "qty": 24,
+      "source": "smt",
+      "rejected": [
+        {
+          "lcsc": "C116002",
+          "reason": "库存 0（此前作为对照料，实为无货）"
+        },
+        {
+          "lcsc": "C129869",
+          "reason": "库存 4"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "role": "电容 100nF 50V",
+      "lcsc": "C307331",
+      "mpn": "CL05B104KB54PNC",
+      "eda_device_uuid": "33dbcd8e8b3241828899bb3c808db9eb",
+      "eda_footprint_uuid": "14a08379d3874582bdd84020bde81eba",
+      "footprint": "0402",
+      "smt_class": "基础库",
+      "smt_stock_buyable": 12910,
+      "smt_stock_total": 13096,
+      "price": 0.038,
+      "qty": 5,
+      "source": "smt"
+    },
+    {
+      "id": 7,
+      "role": "电容 10uF 10V",
+      "lcsc": "C19702",
+      "mpn": "CL10A106KP8NNNC",
+      "eda_device_uuid": "80646d555bcf4558bdde69f7f0e5dc8d",
+      "eda_footprint_uuid": "76d6c29a47804db487f8a92b2621751b",
+      "footprint": "0603",
+      "smt_class": "基础库",
+      "smt_stock": 1017790,
+      "price": 0.037,
+      "qty": 3,
+      "source": "smt"
+    },
+    {
+      "id": 8,
+      "role": "电阻 10kΩ 1%",
+      "lcsc": "C25804",
+      "mpn": "0603WAF1002T5E",
+      "eda_device_uuid": "b948db94476e4027ac8953235755ec96",
+      "eda_footprint_uuid": "50b4943912284dab97752312e589e9e2",
+      "footprint": "0603",
+      "smt_class": "基础库",
+      "smt_stock": 6021683,
+      "price": 0.01,
+      "qty": 2,
+      "source": "smt"
+    },
+    {
+      "id": 9,
+      "role": "电阻 1kΩ 1%（备用，原理图阶段定用途）",
+      "lcsc": "C11702",
+      "mpn": "0402WGF1001TCE",
+      "eda_device_uuid": "65abbad5fa864933b552e0f016ece0db",
+      "eda_footprint_uuid": "df9dfd54cabd403f88cae9927dcd418d",
+      "footprint": "0402",
+      "smt_class": "基础库",
+      "smt_stock": 2537526,
+      "price": 0.009,
+      "qty": 2,
+      "source": "smt"
+    },
+    {
+      "id": 10,
+      "role": "按键轴 MX 5针 静音红",
+      "mpn": "CHERRY MX2A-71NB",
+      "lcsc": null,
+      "eda_symbol_from": "C3316924 (MX1A-11NW)",
+      "eda_footprint": "SW-TH_MX1A-11NW",
+      "eda_footprint_uuid": "a41cdc12bf0748959630a513edbd4ef6",
+      "smt_class": null,
+      "smt_stock": 0,
+      "qty": 24,
+      "source": "user_buy",
+      "note": "贴片库 MX2A 全系库存 0；淘宝自购；PCB 须补 3 个 NPTH"
+    },
+    {
+      "id": 11,
+      "role": "屏幕 1.69寸 IPS 240x280 ST7789V2",
+      "mpn": "ZJY169T-IG01",
+      "lcsc": "C9900183751",
+      "eda_device_uuid": "ac0844b2141d470dbbcddcc06d25e6c4",
+      "eda_footprint": "LCD-SMD_ZJY169T-IG01",
+      "eda_footprint_uuid": "49fded75ad4a483caaecbc529e67332e",
+      "smt_class": null,
+      "smt_stock": 0,
+      "qty": 1,
+      "source": "user_buy",
+      "note": "贴片库搜索 q=C9900183751 暂无结果（对照 C165948 有结果）；淘宝自购"
+    }
   ],
-  "summary": {"total_parts": 11, "smt_parts": 9, "user_buy_parts": 2, "smt_class_basic": 4, "smt_class_extended": 5}
+  "summary": {
+    "total_parts": 12,
+    "smt_parts": 10,
+    "user_buy_parts": 2,
+    "smt_class_basic": 4,
+    "smt_class_extended": 6
+  }
 }
