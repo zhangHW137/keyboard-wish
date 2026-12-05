@@ -30,12 +30,13 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 | ③ 规格书核对 | 读原厂规格书，核对封装焊盘与引脚定义 | `scripts/footprint_check.py` | 核对记录（通过/不符） |
 | ③b 机械核对 | 机械件（轴体、连接器）除焊盘外还要核对**定位孔、固定脚孔**。库里的 MX 轴封装普遍只有 2 个引脚孔，5 针轴插不进去 | `scripts/mx5pin_check.py`、`data/mx_switch_5pin_holes.json` | 缺孔清单（坐标、孔径、NPTH） |
 | ④ 原理图 | 网表自检（含 IO 名核对）→ 分区规划（包围盒/标题带/区块间距断言）→ 重建 → 读回引脚 → 取 side → 短引线 + 网络标号 → 标题+边框装饰 → 几何校验 → **DRC** → 渲染留档 | `check_netlist.py`、`zone_layout.py`、`rebuild_sch.py`、`read_sch.py`、`symbol_geometry.py`、`wire_sch.py`、`decorate_sch.py`、`verify_sch.py`、`sch_drc.py`、`render_sch.py` | 分区原理图页 + 校验报告 + DRC 报告 + PNG |
-| ⑤ PCB | 布局、布线、覆铜、丝印；补机械孔 | 同上 | PCB 页 |
-| ⑥ DRC | 运行设计规则检查，错误清零 | `pcb_Drc.check(true, false, true)` 返回违规项 | DRC 报告 |
+| ⑤ PCB 布局 | 导入变更 → 读焊盘 → 求轴心（两圆交点）→ 规划（7 条断言）→ 写板框+摆位 → 回读 → 重算孔位 → 补 72 个 NPTH → DRC → 渲染 | `read_pcb.py`、`mx_axis.py`、`pcb_layout.py`、`apply_pcb_layout.py`、`add_mx_holes.py`、`pcb_drc.py`、`render_pcb.py` | `pcb_place.json` + 写入回读 + 补孔回读 + DRC 报告 + PNG |
+| ⑤b PCB 布线 | 走线、过孔、覆铜、丝印 | （待开发） | 走完线的 PCB |
+| ⑥ DRC | 运行设计规则检查，错误清零（`No Connection` 单列，走线前不算） | `pcb_drc.py`（摊平嵌套树、按类型/器件汇总） | DRC 报告 |
 | ⑦ 导出 | Gerber、BOM | `doc api --search export` | 制造文件 |
 | ⑧ 引脚表 | 从工程读取实际网表，生成引脚分配表 | （待开发） | `引脚分配表.md` |
 
-**当前实现进度**：①②②b③③b④ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 51 网络 / 176 引脚 / 6 功能分区上通过，DRC error 0）；⑤–⑧ 待开发，见 `references/status.md`。
+**当前实现进度**：①②②b③③b④⑤ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 51 网络 / 176 引脚 / 6 功能分区上通过，DRC error 0；⑤ 板框 174×80mm、24 轴心落 19.05 栅格、72 个 NPTH 回读一致、PCB DRC 实质违规 0）；⑤b 布线、⑦⑧ 待开发，见 `references/status.md`。
 ## 2. 必读规则（踩过坑总结）
 
 - **库检索规则** → `references/library-rules.md`
@@ -58,6 +59,16 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
   - doctor → session list → 向用户确认工程信息 → 才动手
   - 九步流程：工程创建 → 原理图 → 选型 → 原理图布线 → PCB → 导入变更 → PCB 布局布线 → DRC 清零 → 导出 Gerber/BOM/坐标文件
   - 每颗料有立创编号且贴片库有货；关键命令后查 `ok` 与磁盘产物；完成后固定格式汇报
+- **PCB 规则** → `references/pcb-rules.md`、`references/mechanical-rules.md` §4–8
+  - 器件 `rotation` **逆时针**（实测）；`modify` 后必须重新 get 才读到新值
+  - **焊盘包围盒 ≠ 本体**：用 `lib_Footprint.getGeometry(fp.uuid, 'project')` 取 bodyBBox；ESP32 天线端以封装源码 3D 外框为准（规格书 pin layout 曾读反）
+  - **板框用 `pcb_PrimitivePolyline.create('', 11, …)`**；`pcb_PrimitiveLine.create` 只接受信号层，传 11 抛 `reading 'primitiveId'`（接口限制，别试参数）
+  - NPTH = `pcb_PrimitivePad.create(12, '', …, ['ROUND',d], …, metallization=false, 0)`；回读 `Metallization===false`
+  - **库 MX 封装自带 3 个多层铜圆 FILL（无孔、位置不对应固定脚）**，DRC 标为「Slot Region」；二极管避开 y=−7.62 行
+  - 补孔幂等要按上次报告的 id 删（`--prev-report`），只按目标位置删会在改布局后剩 144 个
+  - DRC 返回嵌套树，用 `pcb_drc.py` 摊平；`errData.position` 不是绝对坐标，靠 `obj1Suffix` 定位
+  - **PCB 截图前必须 `lceda-pro activate`**：窗口在后台时画布不重绘，`zoomToBoardOutline` 返回 true 但截到旧帧（md5 不变）
+  - 布局断言和 DRC 都要过：断言放过了 J1 焊盘「不出板边」，DRC 抓到板框间距 10.4 < 11.8mil
 - **工程创建规则** → `references/project-rules.md`
   - **无头会话不加载工程**，涉工程脚本一律 `--headless false`
   - `createProject` 只负责落盘，**骨架在重新 `open --path` 时由编辑器补建**；不要手动 createSchematic/createPcb

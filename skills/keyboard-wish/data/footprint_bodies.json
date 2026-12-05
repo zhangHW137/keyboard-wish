@@ -1,0 +1,87 @@
+{
+ "_note": "封装本体轮廓（mm，相对封装原点，rot=0）。来源 lib_Footprint.getGeometry(uuid,'project') 的 bodyBBox，2026-12-05 实测 JLCEDA Pro 4.1.126。写进 pcb_layout.py 的断言用；封装若换版须重取。",
+ "_how": "python -m skills.keyboard_wish... 见 pcb_layout.py --fetch-bodies；手工：eda.lib_Footprint.getGeometry(fp.uuid,'project')",
+ "footprints": {
+  "J1": {
+   "uuid": "1813f51310b2b7d3",
+   "body_mm": [
+    -4.596,
+    -5.221,
+    4.598,
+    2.789
+   ]
+  },
+  "U1": {
+   "uuid": "185ac3d5f7d8859e",
+   "body_mm": [
+    -9.127,
+    -9.271,
+    9.144,
+    16.522
+   ]
+  },
+  "SW00": {
+   "uuid": "4ad0ca604c2c223c",
+   "body_mm": [
+    -7.292,
+    -11.737,
+    8.562,
+    4.117
+   ]
+  },
+  "U2": {
+   "uuid": "298216be75d5b76b",
+   "body_mm": [
+    -1.951,
+    -1.963,
+    1.602,
+    1.403
+   ]
+  },
+  "U3": {
+   "uuid": "fd047e267cae6154",
+   "body_mm": [
+    -1.674,
+    -1.312,
+    1.602,
+    1.253
+   ]
+  },
+  "D00": {
+   "uuid": "9e04c0127e6061b4",
+   "body_mm": [
+    -2.045,
+    -0.98,
+    2.034,
+    0.98
+   ]
+  },
+  "R1": {
+   "uuid": "687a63d4694bcaa5",
+   "body_mm": [
+    -1.837,
+    -0.993,
+    1.837,
+    0.993
+   ]
+  },
+  "C1": {
+   "uuid": "ab9c3c239d7f3931",
+   "body_mm": [
+    -2.04,
+    -0.98,
+    2.04,
+    0.98
+   ]
+  },
+  "LCD1": {
+   "uuid": "6ab34e2c4fdf8a84",
+   "body_mm": [
+    -15.126,
+    -10.425,
+    15.126,
+    27.325
+   ]
+  }
+ }
+}
