@@ -23,11 +23,11 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 
 | 步骤 | 做什么 | 用什么 | 产出 |
 |---|---|---|---|
+| ⓪ 工程创建 | 新建 `.eprj3` 骨架（Board / Schematic / Page / PCB） | `scripts/create_project.py` | 工程 UUID 与各文档 UUID |
 | ① 需求解析 | 把自然语言拆成结构化需求书（键数、主控、屏幕、连接方式、保留引脚）；由功能清单推导键位（数键 → 分档 → 装填） | `references/requirements-template.md`、`references/keymap-rules.md`、`scripts/layout_check.py` | `需求书_vN.md` + `keymap.json`，含验收项 |
 | ② 选型查库 | 按厂商型号前缀检索，记录立创编号与 UUID | `scripts/find_part.py` | 候选表（编号、名称、封装、UUID） |
 | ③ 规格书核对 | 读原厂规格书，核对封装焊盘与引脚定义 | `scripts/footprint_check.py` | 核对记录（通过/不符） |
-| ④ 原理图 | 用 Source API 放置器件、连导线、加网络标号 | `scripts/doc_api.py --search` 查接口 | 原理图页 |
-| ⑤ PCB | 布局、布线、覆铜、丝印 | 同上 | PCB 页 |
+| ④ 原理图 | 用 Source API 放置器件、连导线、加网络标号 | `scripts/doc_api.py --search` 查接口 | 原理图页 || ⑤ PCB | 布局、布线、覆铜、丝印 | 同上 | PCB 页 |
 | ⑥ DRC | 运行设计规则检查，错误清零 | `pcb_Drc.check(true, false, true)` 返回违规项 | DRC 报告 |
 | ⑦ 导出 | Gerber、BOM | `doc api --search export` | 制造文件 |
 | ⑧ 引脚表 | 从工程读取实际网表，生成引脚分配表 | （待开发） | `引脚分配表.md` |
@@ -51,6 +51,10 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
   - doctor → session list → 向用户确认工程信息 → 才动手
   - 九步流程：工程创建 → 原理图 → 选型 → 原理图布线 → PCB → 导入变更 → PCB 布局布线 → DRC 清零 → 导出 Gerber/BOM/坐标文件
   - 每颗料有立创编号且贴片库有货；关键命令后查 `ok` 与磁盘产物；完成后固定格式汇报
+- **工程创建规则** → `references/project-rules.md`
+  - **无头会话不加载工程**，涉工程脚本一律 `--headless false`
+  - `createProject` 只负责落盘，**骨架在重新 `open --path` 时由编辑器补建**；不要手动 createSchematic/createPcb
+  - `createProject` 无目录参数，落在客户端 `APP_PROJECT_DIR`（本机 `D:/OneDrive/Desktop/00.dianzi`）
 
 ## 3. 脚本用法
 
@@ -61,6 +65,9 @@ S=skills/keyboard-wish/scripts
 
 # 环境检查
 python $S/eda_cli.py doctor
+
+# ⓪ 新建 eprj3 工程骨架（两阶段：创建落盘 → 重新打开校验）
+python $S/create_project.py 会计键盘-v1 --description "验证工程"
 
 # ① 校验键位文件（键数、行列、FN 层引用、FN 键约束）
 python $S/layout_check.py examples/keyboard/keymap.json --expect-keys 24 --expect-rows 4 --expect-cols 6
