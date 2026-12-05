@@ -133,7 +133,11 @@ def _fanout(pt, net, grid, lines, links, pads_all, force_bot=False):
     layers = [BOT] if force_bot else list(pt["layers"])
     ix0, iy0 = grid.idx(pt["x"], pt["y"])
     cands = []
-    if pt["ref"].split("_")[0] not in FAN_DEVICES or dirs is None:
+    # 扇出只针对「细间距 SMD」：TH 焊盘两层可达、中心格点可用，不需要扇出。
+    #   教训：J1 的 VBUS TH 脚按 'UD' 扇出取了 'U'（焊盘顶 3124、板边限 3129，只出 12mil 还在焊盘内），
+    #   A* 从顶层扇出点到底层路点被迫打过孔 (6390,3050)，堵死 CC2 扇出。
+    is_th = len(layers) > 1
+    if is_th or pt["ref"].split("_")[0] not in FAN_DEVICES or dirs is None:
         for L in layers:
             if grid.passable(L, ix0, iy0, net):
                 cands.append((L, ix0, iy0))
@@ -159,13 +163,14 @@ def _fanout(pt, net, grid, lines, links, pads_all, force_bot=False):
                 cands.append((L, ix, iy))
         if not cands:
             continue
-        # 画扇出线（取第一层可用的；SMD 只有顶层）
+        # 画扇出线。SMD 只有一层；TH 焊盘两层候选 → 两层都画（TH 焊盘本身就是两层导体，延伸线两层重叠合法）。
+        #   教训：TH 只画顶层时，A* 选中底层候选后被迫在扇出点打过孔回顶层（VBUS B4A9 过孔 (6390,3050) 堵死 CC2 扇出）。
         fx, fy = ix * PITCH, iy * PITCH
-        L0 = cands[0][0]
         if abs(fx - pt["x"]) > 0.5 or abs(fy - pt["y"]) > 0.5:
             # 扇出线从焊盘中心到扇出点：x 要对齐（栅格化后 fx 可能偏离焊盘中心 ≤5mil，可接受，焊盘宽 ≥11.8）
-            lines.append({"net": net, "layer": L0, "x1": pt["x"], "y1": pt["y"], "x2": fx, "y2": fy, "w": TRACE_W, "fan": True})
-            grid.block_seg(pt["x"], pt["y"], fx, fy, net, L0)
+            for (L0, _ix, _iy) in cands:
+                lines.append({"net": net, "layer": L0, "x1": pt["x"], "y1": pt["y"], "x2": fx, "y2": fy, "w": TRACE_W, "fan": True})
+                grid.block_seg(pt["x"], pt["y"], fx, fy, net, L0)
         return cands
     return cands
 
@@ -296,17 +301,33 @@ def _waypoints(net, a, b, grid):
     - VBUS LCD1_3 → J1：顶层 x=6080 直上到 J1 外壳下方 → 底层横穿 J1 下方 (y 2940) → 两 VBUS 脚汇合点换层。
     - 3V3/EN 进 U1 pin2/3：底层绕到 U1 右外侧 x=6806/6826，换层竖上再横进（否则在 U1 右下角横穿把 pin4 COL0 夹死）。
     - COL0 进 U1 pin4：底部 x=6700 换层，顶层直上到 450 横进。"""
+    # 注：路点 x 坐标依赖布局。LCD 右移（v2，152→154.5mm）后 LCD 脚 x 变为 RST 5959 / CS 6041 / DC 6069，
+    #   与 U1 顶 pin 6024/6074/6124 同向偏差 65/33/55 → 三根全是小角度斜线，不再需要「底层横移」。
+    #   教训：改布局后必须同步路点表，否则路点落进焊盘膨胀区，A* 被迫绕远（v2 首跑仍 49/51 的直接原因）。
     W = {
-        ("LCD_RST", "LCD1_11", "U1_26"): [(5860, 1160, TOP), (6024, 1160, BOT)],
-        ("LCD_CS", "LCD1_8", "U1_25"): [(5940, 1130, TOP), (6074, 1130, BOT)],
-        ("LCD_DC", "LCD1_7", "U1_24"): [(5970, 1100, TOP), (6124, 1100, BOT)],
-        ("CC1", "J1_A5", "R5_1"): [(6250, 2700, BOT), (6762, 2700, BOT), (6762, 1930, BOT)],
-        ("CC2", "J1_B5", "R6_1"): [(6370, 2620, BOT), (6790, 2620, BOT), (6790, 2010, BOT)],
-        ("USB_DN", "J1_USB_DN_tie", "R3_1"): [(6660, 2780, BOT), (6660, 1240, BOT)],
-        ("USB_DP", "J1_USB_DP_tie", "R2_1"): [(6310, 2860, BOT), (6700, 2860, BOT), (6700, 1460, BOT)],
+        # 布局 v2：LCD 脚与 U1 顶 pin 同向小偏移 → 顶层单层：竖出到 1100 高度，45° 斜进 U1 顶脚（进线方向 'U'）
+        ("LCD_RST", "LCD1_11", "U1_26"): [(5959, 1100, TOP)],
+        ("LCD_CS", "LCD1_8", "U1_25"): [(6041, 1100, TOP)],
+        ("LCD_DC", "LCD1_7", "U1_24"): [(6069, 1100, TOP)],
+        # 布局 v3：电阻列从上到下 R6(CC2) R3(DN) R2(DP) R5(CC1)，与 J1 脚从左到右 CC1/DN/DP/CC2 一致 → 走线向右下扇出不交叉。
+        #   CC2 在 J1 最右、目标最上 → 顶层直下再斜到 x=6790 竖下（R 列右侧 6790–6830 走廊，避开 R2/R3 焊盘）
+        #   CC1 在 J1 最左、目标最下 → 底层横移到 x=6762 再竖下（底层，避开顶层 VBUS x=6260 竖线）
+        ("CC1", "J1_A5", "R5_1"): [(6250, 2700, BOT), (6762, 2700, BOT), (6762, 1220, BOT)],
+        ("CC2", "J1_B5", "R6_1"): [(6370, 2620, TOP), (6815, 2620, TOP), (6815, 2100, TOP)],
+        ("USB_DN", "J1_USB_DN_tie", "R3_1"): [(6660, 2780, BOT), (6660, 1900, BOT)],
+        ("USB_DP", "J1_USB_DP_tie", "R2_1"): [(6310, 2860, BOT), (6700, 2860, BOT), (6700, 1600, BOT)],
         # VBUS 汇合点 x=6300 夹在 USB 两对竖线 (6290/6310) 之间，从 J1 正下方过不去 → 从 J1 左外侧 x=6150 绕到汇合横线左端
         ("VBUS", "LCD1_3", "J1_A4B9"): [(6080, 2850, TOP), (6080, 2992, BOT)],
         ("VBUS", "LCD1_3", "J1_B4A9"): [(6080, 2850, TOP), (6080, 2992, BOT)],
+        # 布局 v2 教训：LCD 右移后其 7 根竖线 + 3V3 竖线正好落在 U3 正上方，U3_4(VBUS) 向上的出口被封；
+        #   LCD 焊盘行 (y=1562) 上方 y>1660 顶层是空的（LCD 信号线全部向下走）→ VBUS 从 U3 左侧 x=5820 竖上，
+        #   在 y=1700 横穿到 LCD1_3 正上方再下来。
+        ("VBUS", "U3_4", "LCD1_3"): [(5820, 1720, TOP), (6179, 1720, TOP)],
+        # J1 两个 VBUS TH 脚之间：必须走底层（焊盘下方 y≈3060）。顶层 y 2992–3050 这一段是 CC/DN/DP 竖线的必经之路，
+        #   VBUS 若先布会在顶层横穿它们（实测铜间距 -10，短路）；TH 脚两层可达，底层横线不需要过孔。
+        #   实测：路点若停在 x=6380，A* 会在那里打过孔走顶层进焊盘，过孔 (6380,3050) 正好堵死 CC2(B5 6368) 的扇出
+        #   → 路点直接放到 B4A9 正下方，底层竖上进 TH 焊盘，不打过孔。
+        ("VBUS", "J1_A4B9", "J1_B4A9"): [(6300, 3060, BOT), (6394, 3060, BOT)],
         # U1 右侧 pin2 3V3(y350) / pin3 EN(y400) / pin4 COL0(y450) 三根都从右进，pin4 最高。
         # 从底部上来的 COL0 竖线必须「穿过」y350/y400 两条横线的高度 → 横线与竖线必须异层：
         #   3V3/EN：底层绕到 U1 右外侧 → 在 pad 右侧 40mil 处换层 → 顶层短横进 pad（过孔 x 6686/6690）
@@ -314,7 +335,7 @@ def _waypoints(net, a, b, grid):
         # 曾把 COL0 过孔放 (6700,380) 顶层竖上：3V3/EN 横线被切、EN 折返 3 个过孔。
         ("3V3", None, "U1_2"): [(6806, 330, BOT), (6806, 350, TOP)],
         ("EN", None, "U1_3"): [(6826, 310, BOT), (6826, 400, TOP)],
-        ("COL0", None, "U1_4"): [(6700, 380, TOP)],
+        ("COL0", None, "U1_4"): [(5600, 310, BOT), (6700, 380, TOP)],
     }
     for (n, ra, rb), wps in W.items():
         if n != net:
@@ -656,8 +677,13 @@ def main(argv=None):
     #   它们是全板最挤、最依赖「在特定位置换层」的线，必须最先占位。规律：越需要换层/路点的越先布。
     #   1) LCD 区 7 根（全部带路点）  2) J1→R 的 CC/USB_DN/VBUS 主干（带路点）  3) 3V3/EN（带路点）
     #   4) COL0（带路点）  5) 其余 COL/ROW 按 U1 引脚号  6) 电源区短线按 span
-    LCD_FIRST = ["LCD_RST", "LCD_CS", "LCD_DC", "LCD_SCL", "LCD_SDA", "LEDK", "USB_DP",
-                 "USB_DN", "CC1", "CC2", "VBUS", "3V3", "EN", "COL0"]
+    #   教训（v2 布局首跑）：VBUS 先布 → 它的 LCD1_3→J1 过路线把 U1 左上角竖向通道占了，3V3 到 LCD1_4 走不通；
+    #   COL5 的斜线 + VBUS y=600 横线 + LEDK y=710 横线三面夹死 REXT（R4→U3 只有 280mil）。
+    #   规则：**电源区内部短线先于跨区过路线**——REXT、3V3 分支先占住自己的区域，再让过路线绕。
+    LCD_FIRST = ["LCD_RST", "LCD_CS", "LCD_DC", "LCD_SCL", "LCD_SDA", "LEDK",
+                 "REXT",                     # 电源区短线先于跨区过路线（见上方教训）
+                 "VBUS", "3V3",              # 屏上方 y 1640–1760 只有 ~120mil 高度，3V3/LEDK/VBUS 三根到 LCD 的电源线
+                 "USB_DP", "USB_DN", "CC1", "CC2", "EN", "COL0"]   #   都要绕那里；VBUS 端点最多（U3/C1/U2/J1/LCD）先占，3V3 后绕
     def _bus_key(n):
         pin = min((int(q["ref"].split("_")[1]) for q in nets[n] if q["ref"].startswith("U1_")), default=99)
         return pin

@@ -43,7 +43,7 @@ SW_ROT = 0                               # rot=0：固定脚在轴心左右 (±5
 DIODE_OFF = (400.0, -390.0)              # 右下角：y −9.9 避开封装铜圆(−7.62)与右邻键外壳(y≤−11.25)，x 10.16 避开铜圆
 DIODE_ROT = 180                          # D 的 K 脚（pad2）转向轴体 pad2
 D_BODY_HALF = (90.552, 38.565)           # SOD-123 焊盘包围盒半宽（mil，实测 fp fullBBox）
-LCD_X_MM, LCD_TOP_MM = 152.0, 67.0                 # 屏幕中心 x；屏顶 = 板顶 − USB-C 本体伸入(8.01+inset 1.0) − 间隙 2mm
+LCD_X_MM, LCD_TOP_MM = 154.5, 67.0                 # 屏幕中心 x（152→154.5：布线教训，右移让 DC/CS/RST 脚靠近 U1 顶 pin 6024/6074/6124，三根线变成斜线不用换层）；屏顶 = 板顶 − USB-C 本体伸入(8.01+inset 1.0) − 间隙 2mm
 MCU_X_MM, MCU_ROT = 160.0, 180           # 主控：rot=180 → 天线朝板下沿、ROW 朝键区、LCD 引脚朝屏幕（引脚朝向实测见 pad 表）
 MCU_KEEPOUT_DEPTH_MM = 7.0               # 天线净空：本体多出的那一段（6.96mm）不铺铜、不放件、不走线
 J1_X_MM = 160.0                          # USB-C 与主控同列
@@ -57,7 +57,12 @@ POWER_PLACE = {
     "R4": (147.0, POWER_ROW3_Y, 0),
 }
 # 电源区右界：最右器件本体 ≤ 149.0mm，与主控左缘 150.86 留 ≥ 1.8mm
-USB_RES_X_MM, USB_RES_Y_MM = 171.0, (30.0, 36.0, 44.0, 50.0)   # R2/R3/R5/R6：屏幕右侧竖放
+# USB/CC 电阻列的「从上到下」顺序必须与 J1 脚「从左到右」顺序一致（走线从 J1 下方扇出向右下，不交叉）：
+#   J1 脚：A5 CC1(6250) | B7/A7 DN | A6/B6 DP | B5 CC2(6368)  →  R 列：R5(CC1) 最上、R2(DP)、R3(DN)、R6(CC2) 最下
+#   R2(DP) 必须在 R3(DN) 上方：U1_13(DN y900) 在 U1_14(DP y950) 下方，R 的 MCU 侧短线不交叉。
+#   教训（布线 v2e）：原顺序 R2/R3/R5/R6 让 CC1 从最左脚跨过 DN/DP 到第三个电阻，两层无解（三层需求）。
+USB_RES_ORDER = ("R5", "R2", "R3", "R6")                      # 对应 y 从上到下
+USB_RES_X_MM, USB_RES_Y = 172.0, (30.0, 38.0, 46.0, 52.0)   # 屏幕右侧竖放
 # 串联电阻朝向由「两侧信号从哪边来」决定，不是统一 90：
 #   R2/R3（USB 串阻）USB 侧焊盘 pad1 在上（J1 在板顶）、MCU 侧 pad2 在下（主控在下方）→ rot=270
 #   R5/R6（CC 下拉）pad1 CC 在下（走线从左侧进入）、pad2 GND 在上靠覆铜 → rot=90 保持
@@ -158,7 +163,7 @@ def plan(comps, keymap, bodies):
     # ---- ② 电源 / ④ 背光 / USB 电阻
     for d, (x, y, r) in POWER_PLACE.items():
         put(d, x / MIL, y / MIL, r, "backlight" if d in ("U3", "R4") else "power", body_of(d, pads_bbox(by[d])), "passive")
-    for d, y in zip(("R2", "R3", "R5", "R6"), USB_RES_Y_MM):
+    for d, y in zip(USB_RES_ORDER, USB_RES_Y):
         put(d, USB_RES_X_MM / MIL, y / MIL, USB_RES_ROT[d], "usb", body_of(d, pads_bbox(by[d])), "passive")
 
     # ---- ① USB-C：口部（+y）与板顶齐平
@@ -229,6 +234,11 @@ def plan(comps, keymap, bodies):
     kmax = max(place[f"SW{k['row']}{k['col']}"]["axis_mil"][0] for k in keymap["keys"]) + SW_HOUSING_HALF / MIL
     if lb[0] <= kmax:
         issues.append(f"屏体左缘 {lb[0]*MIL:.1f} 未在键区右缘 {kmax*MIL:.1f} 右侧")
+    # G2. 屏体右缘必须在 USB/CC 电阻列（R2/R3/R5/R6，x=USB_RES_X_MM 竖放）左侧留 ≥ 0.5mm
+    #     （布线教训：想让 LCD 右移让 DC/CS/RST 脚对齐 U1 顶部 pin，右移上限就是这排电阻）
+    r_left = min(place[d]["bbox_mil"][0] for d in ("R2", "R3", "R5", "R6") if d in place)
+    if lb[2] + 0.5 / MIL > r_left:
+        issues.append(f"屏体右缘 {lb[2]*MIL:.1f} 与电阻列左缘 {r_left*MIL:.1f} 间距 < 0.5mm")
     # H. 所有器件都有位置
     for c in comps:
         if c["d"] not in place:
