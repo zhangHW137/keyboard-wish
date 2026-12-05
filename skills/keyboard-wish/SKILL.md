@@ -22,7 +22,7 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 
 | 步骤 | 做什么 | 用什么 | 产出 |
 |---|---|---|---|
-| ① 需求解析 | 把自然语言拆成结构化需求书（键数、主控、屏幕、连接方式、保留引脚） | `references/requirements-template.md` | `需求书_vN.md`，含验收项 |
+| ① 需求解析 | 把自然语言拆成结构化需求书（键数、主控、屏幕、连接方式、保留引脚）；由功能清单推导键位（数键 → 分档 → 装填） | `references/requirements-template.md`、`references/keymap-rules.md`、`scripts/layout_check.py` | `需求书_vN.md` + `keymap.json`，含验收项 |
 | ② 选型查库 | 按厂商型号前缀检索，记录立创编号与 UUID | `scripts/find_part.py` | 候选表（编号、名称、封装、UUID） |
 | ③ 规格书核对 | 读原厂规格书，核对封装焊盘与引脚定义 | `scripts/footprint_check.py` | 核对记录（通过/不符） |
 | ④ 原理图 | 用 Source API 放置器件、连导线、加网络标号 | `scripts/doc_api.py --search` 查接口 | 原理图页 |
@@ -32,7 +32,6 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 | ⑧ 引脚表 | 从工程读取实际网表，生成引脚分配表 | （待开发） | `引脚分配表.md` |
 
 **当前实现进度**：①②③ 已有脚本并实测通过；④–⑧ 待开发，见 `references/status.md`。
-
 ## 2. 必读规则（踩过坑总结）
 
 - **库检索规则** → `references/library-rules.md`
@@ -44,6 +43,9 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
   - 大段源码走 `--code-file`；`--args` 传 JSON 对象
 - **主控引脚约束** → `references/mcu-pin-rules.md`
   - ESP32-S3：USB D−/D+ 固定 IO19/IO20；禁用 IO9–14（Flash）、IO35–37（PSRAM）；保留 IO0/EN
+- **键位设计规则** → `references/keymap-rules.md`
+  - 功能清单去重数物理键，通常多于需求键数；按频率分档，方向键 FN+8/2/4/6
+  - FN 与 Esc 必须是物理键；FN 层键不能再叠 FN，冲突须挪位置或改长按
 
 ## 3. 脚本用法
 
@@ -54,6 +56,9 @@ S=skills/keyboard-wish/scripts
 
 # 环境检查
 python $S/eda_cli.py doctor
+
+# ① 校验键位文件（键数、行列、FN 层引用、FN 键约束）
+python $S/layout_check.py examples/keyboard/keymap.json --expect-keys 24 --expect-rows 4 --expect-cols 6
 
 # 查接口签名（④–⑦ 步用）
 python $S/doc_api.py --search DRC                          # 关键字找类
