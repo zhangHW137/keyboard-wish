@@ -46,6 +46,7 @@ CLEAR = 6.0
 EDGE = 20.0
 VIA_HOLE, VIA_DIA = 10.0, 20.0
 VIA_COST = 80.0          # 换层代价（单位 = PITCH 格）：≈ 多走 800mil，逼它只在必要时打过孔
+INNER_HOP = 2.0          # 多层板内层之间换层的额外代价因子（抑制 IN1↔IN2 抖动；见 astar 换层注释）
 TURN_COST = 3.0
 # 「一层横、一层竖」的方向代价：实测 WRONG_WAY=1.5 让未连通从 2 升到 9、过孔 80→88。
 # 两层板键盘不能靠代价逼出层偏好——COL 进 U1 右侧必须是顶层横线、ROW 进 U1 左侧也是顶层横线，层只能按区段用路点定。
@@ -57,7 +58,12 @@ INFLATE = 12.5   # 精确值：线宽/2 + CLEAR。曾用保守 20，结果 J1(�
 OCC_TRACE, OCC_VIA = 11.0, 16.0   # 过孔：外径/2+CLEAR=16
 DIAG = math.sqrt(2.0)
 TOP, BOT = 1, 2
-LAYER_NAME = {1: "顶层", 2: "底层"}
+IN1, IN2 = 15, 16      # 嘉立创 EDA 内层 id：Inner1=15、Inner2=16（pcb_Layer.setTheNumberOfCopperLayers(4) 新增）
+LAYER_NAME = {1: "顶层", 2: "底层", 15: "内层1", 16: "内层2"}
+# 层集合由 --layers 决定（默认两层；4 层板时 ALL_LAYERS=[TOP,IN1,IN2,BOT]）
+ALL_LAYERS = [TOP, BOT]
+# 各层走线方向偏好（WRONG_WAY>0 时生效）：顶层/内层1 鼓励横向，底层/内层2 鼓励纵向
+HORIZ_LAYERS = {TOP, IN1}
 
 
 def _circles_for(c, coppers):
@@ -205,11 +211,13 @@ class Grid:
         self.nx = int(math.ceil(w / PITCH)) + 1
         self.ny = int(math.ceil(h / PITCH)) + 1
         # occ[layer][iy][ix] = None 或 阻塞它的网络名集合（空集 = 任何网络都不能走）
-        self.occ = {TOP: [[None] * self.nx for _ in range(self.ny)], BOT: [[None] * self.nx for _ in range(self.ny)]}
+        self.occ = {L: [[None] * self.nx for _ in range(self.ny)] for L in ALL_LAYERS}
         self.via_ok = [[True] * self.nx for _ in range(self.ny)]
         # via_occ[iy][ix] = None | 允许在此放过孔的网络集合（被走线/过孔的外径净空区覆盖时非 None）
         self.via_occ = [[None] * self.nx for _ in range(self.ny)]
-        self.keepouts = keepouts  # [x0,y0,x1,y1] mil，两层禁布
+        self.keepouts = keepouts  # [x0,y0,x1,y1] mil，全层禁布（板边、天线区）
+        # 仅顶层禁布：ESP32-S3-WROOM 模块本体（屏蔽罩下有元件，顶层不可走线；内层与模块间有 PP 介质可以走）
+        self.top_keepouts = []
 
     def idx(self, x, y):
         return int(round(x / PITCH)), int(round(y / PITCH))
@@ -276,16 +284,21 @@ class Grid:
         for k in self.keepouts:
             if k[0] - EDGE <= px <= k[2] + EDGE and k[1] - EDGE <= py <= k[3] + EDGE:
                 return False
+        if L == TOP:
+            for k in self.top_keepouts:
+                if k[0] <= px <= k[2] and k[1] <= py <= k[3]:
+                    return False
         o = self.occ[L][iy][ix]
         return o is None or net in o
 
     def via_passable(self, ix, iy, net):
+        """通孔过孔贯穿全部铜层 → 每一层该格点都必须对本网络放行。"""
         if not self.via_ok[iy][ix]:
             return False
         o = self.via_occ[iy][ix]
         if o is not None and net not in o:
             return False
-        return self.passable(TOP, ix, iy, net) and self.passable(BOT, ix, iy, net)
+        return all(self.passable(L, ix, iy, net) for L in ALL_LAYERS)
 
 
 def _waypoints(net, a, b, grid):
@@ -317,28 +330,58 @@ def _waypoints(net, a, b, grid):
         ("USB_DN", "J1_USB_DN_tie", "R3_1"): [(6660, 2780, BOT), (6660, 1900, BOT)],
         ("USB_DP", "J1_USB_DP_tie", "R2_1"): [(6310, 2860, BOT), (6700, 2860, BOT), (6700, 1600, BOT)],
         # VBUS 汇合点 x=6300 夹在 USB 两对竖线 (6290/6310) 之间，从 J1 正下方过不去 → 从 J1 左外侧 x=6150 绕到汇合横线左端
-        ("VBUS", "LCD1_3", "J1_A4B9"): [(6080, 2850, TOP), (6080, 2992, BOT)],
-        ("VBUS", "LCD1_3", "J1_B4A9"): [(6080, 2850, TOP), (6080, 2992, BOT)],
+        # VBUS LCD1_3 → J1_A4B9：顶层 x=6080 直上到 y2850 → 顶层斜到 A4B9 正下方 (6205,3040) 竖上进 TH 脚。
+        #   两层时曾在 (6080,2992) 换底层横穿 J1 下方；4 层时那段 A* 选了 IN1 与 DN 汇合横线 (IN1 y3040) 撞车。
+        #   J1_A4B9 在 x=6205，DN/DP 竖线在 x≥6270，顶层直进不交叉 → 两层/四层统一走顶层。
+        ("VBUS", "LCD1_3", "J1_A4B9"): [(6080, 2850, TOP), (6205, 3040, TOP)],
+        ("VBUS", "LCD1_3", "J1_B4A9"): [(6080, 2850, TOP), (6205, 3040, TOP), (6394, 3075 if len(ALL_LAYERS) == 4 else 3060, IN2 if len(ALL_LAYERS) == 4 else BOT)],
         # 布局 v2 教训：LCD 右移后其 7 根竖线 + 3V3 竖线正好落在 U3 正上方，U3_4(VBUS) 向上的出口被封；
         #   LCD 焊盘行 (y=1562) 上方 y>1660 顶层是空的（LCD 信号线全部向下走）→ VBUS 从 U3 左侧 x=5820 竖上，
         #   在 y=1700 横穿到 LCD1_3 正上方再下来。
         ("VBUS", "U3_4", "LCD1_3"): [(5820, 1720, TOP), (6179, 1720, TOP)],
-        # J1 两个 VBUS TH 脚之间：必须走底层（焊盘下方 y≈3060）。顶层 y 2992–3050 这一段是 CC/DN/DP 竖线的必经之路，
-        #   VBUS 若先布会在顶层横穿它们（实测铜间距 -10，短路）；TH 脚两层可达，底层横线不需要过孔。
+        # J1 两个 VBUS TH 脚之间：必须走非顶层（焊盘下方 y≈3060）。顶层 y 2992–3050 这一段是 CC/DN/DP 竖线的必经之路，
+        #   VBUS 若先布会在顶层横穿它们（实测铜间距 -10，短路）；TH 脚两层可达，横线不需要过孔。
+        #   4 层板：DN 汇合横线占 IN1 (y3040)，VBUS 横线走 IN2 避开；y=3075（TH 焊盘 3072–3123 内）让 DN 过孔 (顶 3050) 距 ≥20（曾 3060 → 4.7）。
         #   实测：路点若停在 x=6380，A* 会在那里打过孔走顶层进焊盘，过孔 (6380,3050) 正好堵死 CC2(B5 6368) 的扇出
         #   → 路点直接放到 B4A9 正下方，底层竖上进 TH 焊盘，不打过孔。
-        ("VBUS", "J1_A4B9", "J1_B4A9"): [(6300, 3060, BOT), (6394, 3060, BOT)],
+        ("VBUS", "J1_A4B9", "J1_B4A9"): [(6205, 3075 if len(ALL_LAYERS) == 4 else 3060, IN2 if len(ALL_LAYERS) == 4 else BOT), (6394, 3075 if len(ALL_LAYERS) == 4 else 3060, IN2 if len(ALL_LAYERS) == 4 else BOT)],
         # U1 右侧 pin2 3V3(y350) / pin3 EN(y400) / pin4 COL0(y450) 三根都从右进，pin4 最高。
         # 从底部上来的 COL0 竖线必须「穿过」y350/y400 两条横线的高度 → 横线与竖线必须异层：
         #   3V3/EN：底层绕到 U1 右外侧 → 在 pad 右侧 40mil 处换层 → 顶层短横进 pad（过孔 x 6686/6690）
         #   COL0 ：底层竖线 x=6720 直上到 450 → 换层 → 顶层横进 pad4（跨过 3V3/EN 过孔上方）
         # 曾把 COL0 过孔放 (6700,380) 顶层竖上：3V3/EN 横线被切、EN 折返 3 个过孔。
-        ("3V3", None, "U1_2"): [(6806, 330, BOT), (6806, 350, TOP)],
-        ("EN", None, "U1_3"): [(6826, 310, BOT), (6826, 400, TOP)],
-        ("COL0", None, "U1_4"): [(5600, 310, BOT), (6700, 380, TOP)],
+        #   4 层板：电源区三根不再需要绕行路点——3V3/EN 在内层横移、COL0 在 BOT 竖上，天然不冲突；
+        #   进 U1 右侧 pad 的「从右进」由 _exit_dirs 保证。实测保留两层的绕行路点反而让 A* 在内层乱跳。
     }
+    if len(ALL_LAYERS) == 2:
+        W.update({
+            ("3V3", None, "U1_2"): [(6806, 330, BOT), (6806, 350, TOP)],
+            ("EN", None, "U1_3"): [(6826, 310, BOT), (6826, 400, TOP)],
+            ("COL0", None, "U1_4"): [(5600, 310, BOT), (6700, 380, TOP)],
+        })
+    else:
+        # ===== 4 层板：3V3/EN（pin2/3）、USB_DN/DP_MCU（pin13/14）进 U1 右侧 =====
+        #   pad 59×59 的过孔禁布半径 30+16=46 → 过孔只能放 x≥6690；IN1 走到 (6690, pin_y) 打孔、顶层 46mil 横进。
+        #   实测不加约束：COL4 顶层 x=6690 竖走封死 pin10/13 过孔位；COL5 IN2 沿 6690 竖下封死 pin13/14。
+        #   COL0–5 不用路点——主干「显式铺线」（见 main() 的 reps_extra 注入段）。
+        _R = 6690
+        for _pin, _y in ((2, 350), (3, 400), (13, 900), (14, 950)):
+            W[(None, None, f"U1_{_pin}")] = [(_R, _y, IN1)]
+        # LCD_SDA 进 U1_33 (5955,650)：A* 默认在 (5910,680) 打孔，过孔右缘 5920 距 U1_32 pad 左缘 5925 仅 5 → 路点钉到 (5890,680)（右缘 5900，距 25）
+        W[("LCD_SDA", None, "U1_33")] = [(5890, 680, TOP)]   # 层=顶层：强制在此换层（层=IN1 时 A* 会再横到 5910 才打孔）
+        # COL0–4 进 stub 左端前的「同层引路」路点：左端左侧 80mil、同高度同层。
+        #   没有它时 A* 从右上方斜插到左端，在横线带内竖走/打孔穿其它 COL 的横线（实测 COL4 x=4820 竖下 240→150 穿 COL1–3，-10/-15）。
+        #   几何参数（y_h/x_l）必须与 main() 显式铺线段一致。
+        for _k in range(5):
+            _xl = 5520 - 30 * _k
+            # 引路点 x：COL1–4 放 x_l-300（5100–5190），它们的进线从键区上方斜下、在此竖降到自己的 y_h；
+            #   COL0 放 5360（最后布）——它从底部 y≈80 升到 270，必须在 COL4 横线左端 (5400,150) 左侧 ≥21 处穿 y=150，
+            #   且在 COL1–4 的引路竖线右侧（否则 y=270 横线穿那些竖线；实测引路竖线在 5310–5370 时 COL0 无解）。
+            _xa = 5360 if _k == 0 else _xl - 300
+            W[("COL%d" % _k, None, "U1_COL%d_stub" % _k)] = [(_xa, 270 - 30 * _k, IN2)]
+        W[("COL5", None, "U1_COL5_stub")] = [(4920, 1040, BOT)]
     for (n, ra, rb), wps in W.items():
-        if n != net:
+        if n is not None and n != net:
             continue
         if ra in (None, a) and rb in (None, b):
             return list(wps)
@@ -358,7 +401,7 @@ def _route_via(grid, s_, g_, net, wps, sd, gd):
         px = cur[1] * PITCH if wx is None else wx
         py = cur[2] * PITCH if wy is None else wy
         ix, iy = grid.idx(px, py)
-        layers = [wl] if wl else [TOP, BOT]
+        layers = [wl] if wl else list(ALL_LAYERS)
         got = None
         for L in layers:
             if not grid.passable(L, ix, iy, net):
@@ -434,7 +477,7 @@ def astar(grid, start, goal, net, max_expand=1500000, start_dirs=None, goal_dirs
             nd = di
             cost = c * PITCH + (TURN_COST * PITCH if pd >= 0 and nd != pd else 0.0)
             # 层方向偏好：顶层只鼓励横向（ROW），底层只鼓励纵向（COL）
-            if (L == TOP and dy) or (L == BOT and dx):
+            if (L in HORIZ_LAYERS and dy) or (L not in HORIZ_LAYERS and dx):
                 cost += WRONG_WAY * PITCH
             ng = g + cost
             key = (L, nx, ny)
@@ -442,15 +485,20 @@ def astar(grid, start, goal, net, max_expand=1500000, start_dirs=None, goal_dirs
                 best[key] = ng
                 parent[key] = (L, x, y)
                 heapq.heappush(openq, (ng + h(nx, ny) * PITCH, ng, L, nx, ny, nd))
-        # 换层
-        OL = BOT if L == TOP else TOP
-        if grid.via_passable(x, y, net) and grid.passable(OL, x, y, net):
-            key = (OL, x, y)
-            ng = g + VIA_COST * PITCH
-            if ng < best.get(key, 1e18) - 1e-9:
-                best[key] = ng
-                parent[key] = (L, x, y)
-                heapq.heappush(openq, (ng + h(x, y) * PITCH, ng, OL, x, y, -1))
+        # 换层：通孔过孔贯穿全部铜层，任一层可直接换到任一层（代价按跨越的层数：相邻层 VIA_COST，跨 2 层 2×）
+        #   多层板再加 INNER_HOP 因子：4 层时 IN1↔IN2 之间没有阻焊/介质差异，A* 会在两内层间「抖动」换层
+        #   （实测 COL4 一根线 5 个过孔、横线在 IN1/IN2 间来回跳，把别的 COL 的路点位占死）。
+        if grid.via_passable(x, y, net):
+            for OL in ALL_LAYERS:
+                if OL == L or not grid.passable(OL, x, y, net):
+                    continue
+                key = (OL, x, y)
+                n_span = abs(ALL_LAYERS.index(OL) - ALL_LAYERS.index(L))
+                ng = g + VIA_COST * n_span * PITCH * (INNER_HOP if (len(ALL_LAYERS) == 4 and L in (IN1, IN2) and OL in (IN1, IN2)) else 1.0)
+                if ng < best.get(key, 1e18) - 1e-9:
+                    best[key] = ng
+                    parent[key] = (L, x, y)
+                    heapq.heappush(openq, (ng + h(x, y) * PITCH, ng, OL, x, y, -1))
 
 
 def compress(path):
@@ -462,8 +510,12 @@ def compress(path):
     while i < len(path) - 1:
         L, x, y = path[i]
         if path[i + 1][0] != L:  # via（格点 → mil：曾漏乘 PITCH，过孔全落到板左下角，自检抓出）
+            # 通孔：同一位置连续多次换层（TOP→IN1→BOT）合并为一个过孔
+            j = i
+            while j + 1 < len(path) and path[j + 1][0] != path[j][0] and path[j + 1][1:] == path[j][1:]:
+                j += 1
             vias.append((L, x * PITCH, y * PITCH))
-            i += 1
+            i = j
             continue
         j = i + 1
         dx, dy = path[j][1] - x, path[j][2] - y
@@ -572,9 +624,14 @@ def main(argv=None):
     ap.add_argument("--pre", default=None, help="已布好的 route_plan.json：其 lines/vias 作为固定障碍登记（两阶段布线）")
     ap.add_argument("--merge", default=None, help="与 --pre 配合：输出时把 --pre 的 lines/vias/links 合并进来")
     ap.add_argument("--debug", action="store_true", help="打印路点失败/扩展超限/过孔被拦的诊断")
+    ap.add_argument("--layers", type=int, default=2, choices=(2, 4), help="铜层数：2（默认）或 4（内层 15/16）")
     ns = ap.parse_args(argv)
-    global DEBUG
+    global DEBUG, ALL_LAYERS
     DEBUG = bool(ns.debug)
+    ALL_LAYERS = [TOP, BOT] if ns.layers == 2 else [TOP, IN1, IN2, BOT]
+    # 4 层板启用内层方向偏好：IN1 横向（ROW 总线）、IN2 纵向（COL 总线），减少内层互相切割
+    global WRONG_WAY
+    WRONG_WAY = 0.0 if ns.layers == 2 else 1.5
     comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
     holes = json.loads(Path(ns.holes).read_text(encoding="utf-8")).get("readback", [])
     coppers = json.loads(Path(ns.coppers).read_text(encoding="utf-8"))
@@ -588,22 +645,23 @@ def main(argv=None):
     for c in comps:
         for p in c["pads"]:
             shp = _pad_shape(p)
-            layers = [TOP, BOT] if (p.get("hole") or p.get("layer") == 12) else [TOP]
+            # SMD 只在顶层；TH 焊盘贯穿全部铜层（4 层板时含内层）
+            layers = list(ALL_LAYERS) if (p.get("hole") or p.get("layer") == 12) else [TOP]
             net = p.get("net") or ""
             pads_all.append((p["x"], p["y"], shp, net, layers, f"{c['d']}_{p['n']}"))
             grid.block_shape(p["x"], p["y"], shp, [net] if net else [], layers)
         for o in _circles_for(c, coppers):
-            grid.block_circle(o["x"], o["y"], o["r"], [], [TOP, BOT])
-            pads_all.append((o["x"], o["y"], ("circle", o["r"] * 2, 0, 0), "", [TOP, BOT], f"{c['d']}_fill_{o['id']}"))
+            grid.block_circle(o["x"], o["y"], o["r"], [], list(ALL_LAYERS))
+            pads_all.append((o["x"], o["y"], ("circle", o["r"] * 2, 0, 0), "", list(ALL_LAYERS), f"{c['d']}_fill_{o['id']}"))
     for h_ in holes:
-        grid.block_circle(h_["x"], h_["y"], h_["d"] / 2, [], [TOP, BOT])
-        pads_all.append((h_["x"], h_["y"], ("circle", h_["d"], 0, 0), "", [TOP, BOT], "NPTH"))
+        grid.block_circle(h_["x"], h_["y"], h_["d"] / 2, [], list(ALL_LAYERS))
+        pads_all.append((h_["x"], h_["y"], ("circle", h_["d"], 0, 0), "", list(ALL_LAYERS), "NPTH"))
     # 板边
     for iy in range(grid.ny):
         for ix in range(grid.nx):
             px, py = ix * PITCH, iy * PITCH
             if px < EDGE or py < EDGE or px > W - EDGE or py > H - EDGE:
-                for L in (TOP, BOT):
+                for L in ALL_LAYERS:
                     grid.occ[L][iy][ix] = set()
     # 过孔禁布：障碍（非走线）周围 外径/2+CLEAR=16 → 栅格 20 内不能放过孔
     for (x, y, shp, net, layers, ref) in pads_all:
@@ -623,6 +681,18 @@ def main(argv=None):
         for iy in range(max(0, iy0), min(grid.ny - 1, iy1) + 1):
             for ix in range(max(0, ix0), min(grid.nx - 1, ix1) + 1):
                 grid.via_ok[iy][ix] = False
+    # ---- U1（ESP32-S3-WROOM 模块）本体下方顶层禁布：屏蔽罩下有晶振/flash/天线匹配，顶层走线会短路或干扰射频；
+    #   内层与模块之间有半固化片介质，可以走线。区域 = 模块焊盘两列之间、上下两排 pin 之间（由焊盘几何推算）。
+    #   教训（4 层首跑）：去掉电源区绕行路点后 A* 抄近路从模块本体横穿到右侧 pin，_exit_dirs 的 'R' 只约束「最后一步方向」拦不住。
+    #   只在 4 层板启用：两层板没有内层，U1 本体下方是必经通道（实测两层加此禁布 51→48）。
+    u1 = next((c for c in comps if c["d"] == "U1"), None) if len(ALL_LAYERS) == 4 else None
+    if u1:
+        xs = [p["x"] for p in u1["pads"]]; ys = [p["y"] for p in u1["pads"]]
+        # 边界：pad 内侧 ±40（实测 ±20 太紧 4 根线无解，±70 过孔贴 pad 内侧 4.3mil 违规；40 = pad 内侧 10 + 过孔 Ø20 + 余量 10）
+        #   pad 外侧 +45：U1 pad 59×59 的过孔禁布半径 30+16=46 → 过孔只能放 x≥6690；顶层 x 6650–6689 若走竖线
+        #   会封死相邻 pin 的过孔位（实测 COL4 顶层竖线 x=6690 y680–880 让 COL5 进 pin10 无解）。顶层只留 pad→6690 的短横。
+        grid.top_keepouts.append([min(xs) + 40, min(ys) + 40, max(xs) - 40, max(ys) - 40])
+        #   曾试加 pad 外侧窄条禁布（强迫过孔放 x≥6690）：把 A* 起终点封死，10 根线无解 → 回退。U1 pin 间过孔位问题改用路点解。
     # ---- 焊盘中心格点强制对自己的网络放行（教训）
     #   LCD 引脚间距 27.6mil、J1 间距 19.7mil，都小于「焊盘半宽 + INFLATE(20)」；只按膨胀区登记，
     #   相邻脚的膨胀区会盖住本脚中心，本网络在自己的焊盘上反而「起终点被堵死」。
@@ -650,7 +720,7 @@ def main(argv=None):
         for l in pre["lines"]:
             grid.block_seg(l["x1"], l["y1"], l["x2"], l["y2"], l["net"], l["layer"])
         for v in pre["vias"]:
-            grid.block_circle(v["x"], v["y"], v["dia"] / 2, [v["net"]], [TOP, BOT])
+            grid.block_circle(v["x"], v["y"], v["dia"] / 2, [v["net"]], list(ALL_LAYERS))
             grid.block_circle(v["x"], v["y"], v["dia"] / 2, [v["net"]], ["via"], VIA_DIA / 2 + CLEAR - VIA_SLACK)
     # ---- 网络端点
     nets = {}
@@ -688,6 +758,11 @@ def main(argv=None):
         pin = min((int(q["ref"].split("_")[1]) for q in nets[n] if q["ref"].startswith("U1_")), default=99)
         return pin
     BUS = sorted([n for n in nets if n.startswith(("COL", "ROW")) and n != "COL0"], key=_bus_key)
+    if len(ALL_LAYERS) == 4:
+        # 4 层板 COL 全部按 BUS 顺序（高 pin 先布）：两层板把 COL0 放在 LCD_FIRST 是为了让它先占底部 y=110 通道；
+        #   4 层板 COL 主干是显式铺线，COL0 若仍最先布，其引路进线会占死 COL4/COL1 的引路路点（实测 2 断）。
+        LCD_FIRST = [n for n in LCD_FIRST if n != "COL0"]
+        BUS = [n for n in BUS if not n.startswith("COL")] + [n for n in BUS if n.startswith("COL")][::-1]
     PRIORITY = LCD_FIRST + BUS
     pri = {n: i for i, n in enumerate(PRIORITY)}
     order.sort(key=lambda t: (pri.get(t[1], 99), t[0]))
@@ -703,6 +778,55 @@ def main(argv=None):
         for q in pts:
             by_dev.setdefault(q["ref"].split("_")[0], []).append(q)
         merged, pending, reps_extra = set(), [], []
+        # ===== 4 层板：COL0–5 进 U1 右侧 pin 的主干「显式铺线」（人定拓扑，不交给 A* 猜）=====
+        #   为什么不用路点：A* 对路点只有「经过」约束，两点之间的层可自由选。实测 IN1 是横向偏好层（WRONG_WAY），
+        #   COL0 的横线两端路点都在 IN2、中段却走 IN1，在 x=3800 留下一段 IN2 竖线占死 COL1/COL2 的路点（48/51）。
+        #   几何（每根 1 个过孔，互不交叉）：
+        #     COL_k (k=0..4 ↔ pin 4,5,6,7,8)：横线 IN2 y_h = 180+20k、竖线 IN2 x_k = 6720+20k、横线左端 (5000, y_h)
+        #     COL5 (pin10)：轴心 SW35 正右方出不去（见下），必须高架——横线 IN2 y=1300（R5 y1142 与 R2 y1496 之间）、
+        #       竖线 x=6840（R 列 x≈6772 右缘之外）下到 750
+        #     ① COL_j (j>k) 横线 y_h_j > y_h_k，经过 x_k 时 COL_k 竖线（从 y_h_k 向上）已经结束？否——
+        #        COL_k 竖线从 y_h_k 升到 pin_y_k，会穿过 y_h_j > y_h_k。所以改为「高 pin 横线更低」的反梯形：
+        #        y_h = 260-20k（COL0 最高 260 … COL4 最低 180），x_k = 6720+20k；
+        #        COL_j (j>k) 横线 y_h_j < y_h_k 在 x_k 处：COL_k 竖线从 y_h_k 起向上 → 横线在它下方通过 ✓；COL_k 横线只到 x_k < x_j ✓
+        #     角点 (6690, pin_y) 打孔顶层 46mil 进 pad；竖线 x ≥ 6720 避开 3V3/EN 过孔 (6690, 350/400)（曾 x=6700 铜间距 -5）。
+        #   高度带教训（自检抓到铜间距 -44 才发现）：MX 轴体有多层铜圆 e9/e10 (轴心 ±225/-175, y-150, r33.5) 与 e11 (轴心 +25, y-300, r78.7)，
+        #     且轴焊盘 Ø86.6 TH 贯穿内层 → 横线不能穿键区。键区最右列 SW35 轴心 x=4169，x≥4700 才无轴体 → 横线左端放 x=5000，
+        #     「键区端 → (5000, y_h)」交给 A*（两层定稿：COL0 走底部 y=110 到 x=5400 再上；COL5 高架 y=1380）。
+        #   左端 (5000, y_h) 作为该网络的「已连通代表点」进入 Prim（与 J1 tie 同机制）。
+        if len(ALL_LAYERS) == 4 and net in ("COL0","COL1","COL2","COL3","COL4","COL5"):
+            u1p = next((q for q in pts if q["ref"] == f"U1_{ {'COL0':4,'COL1':5,'COL2':6,'COL3':7,'COL4':8,'COL5':10}[net] }"), None)
+            if u1p:
+                k = int(net[3])
+                py = round(u1p["y"])
+                # 反梯形（高 pin 横线更低）：COL_k (k=0..4 ↔ pin 4..8) y_h = 270-30k、x_k = 6720+20k、左端 x_l = 5520-30k
+                #   横线高度带约束（x 4700–6800）：U1 pin40 GND (5955,300) 下缘 282 → y ≤ 270；D35 焊盘上缘 140 → y ≥ 150（x≥4700 已无 D35）；
+                #   ROW0/ROW1 过孔 (5880,360)/(5910,410) 在 y≥360 ✓；轴心铜圆 e9 (4394,206) 右缘 4428 < 4700 ✓
+                #   间距 30：A* 到达左端前在同层横进，左端附近可能打过孔 → 过孔缘 10+6 = 16 + 线半宽 5 → 中心距 ≥ 21 < 30 ✓（间距 20 实测 -5）
+                #   左端 x 错开方向 = 「高 pin 更靠左」(5520-30k)：A* 到达左端引路路点 (x_l-120, y_h) 前的斜线从右上方下来、过孔落在路点附近，
+#   若低 pin 左端更靠左 (5400+30k)，过孔正好压在低 pin 横线左端上（实测 COL4 过孔 (5440,240) 压 COL1 横线 y=240 x≥5430，-10/-15）。
+#   反向后每个过孔落点都在所有更高 y 横线的左端左侧、离更低 y 横线 ≥90（x 4300–5400 内层基本空，两层定稿 COL0/COL2 就在这里走底部），否则后布的线竖穿先布横线的左端（实测 -10）
+                if k <= 4:
+                    xk, yh, xl, hl = 6720 + 20 * k, 270 - 30 * k, 5520 - 30 * k, IN2
+                else:
+                    # COL5：轴心 SW35 正右方 y<360 全被 e9/SW35 焊盘封死 → 高架。横线走 BOT y=1040（CC1 过孔 (6730,1160)、LCD_SDA 过孔 (5990,1100) 处曾 -5/-15）
+                    #   （两层定稿走 y=1380 高架；BOT 上 CC1 竖线 x=6762 从 y1220 起、R5 pad 在顶层 → y=1150 不碰）
+                    #   x=6820：R 列 pad 右缘 6799+6+5=6810 ≤ 6820 ≤ 板边 6850-20-5；竖线 BOT 下到 750 再横到 (6690,750) 打孔
+                    xk, yh, xl, hl = 6820, 1040, 5000, BOT
+                segs_fixed = [(TOP, 6690, py, u1p["x"], u1p["y"]), (hl, 6690, py, xk, py), (hl, xk, py, xk, yh), (hl, xk, yh, xl, yh)]
+                for (L, x1, y1, x2, y2) in segs_fixed:
+                    lines.append({"net": net, "layer": L, "x1": x1, "y1": y1, "x2": x2, "y2": y2, "w": TRACE_W, "direct": True})
+                    grid.block_seg(x1, y1, x2, y2, net, L)
+                vias.append({"net": net, "x": 6690, "y": py, "hole": VIA_HOLE, "dia": VIA_DIA})
+                grid.block_circle(6690, py, VIA_DIA / 2, [net], list(ALL_LAYERS))
+                grid.block_circle(6690, py, VIA_DIA / 2, [net], ["via"], VIA_DIA / 2 + CLEAR)
+                merged.add(u1p["ref"])
+                for (qx, qy) in ((6690, py), (xk, py), (xk, yh), (xl, yh)):
+                    ix, iy = grid.idx(qx, qy)
+                    for L in ([hl] if (qx, qy) == (xl, yh) else ALL_LAYERS):
+                        cur = grid.occ[L][iy][ix]
+                        grid.occ[L][iy][ix] = (set(cur) if cur else set()) | {net}
+                reps_extra.append({"x": xl, "y": yh, "ref": f"U1_{net}_stub", "layers": [hl]})
         for dev, qs in by_dev.items():
             base = qs[0]
             # USB-C 同名脚（A6/B6、A7/B7）中间隔着异网脚，不能直连；标准画法：各自从焊盘下端往下，
@@ -716,6 +840,39 @@ def main(argv=None):
                 #   真正的修法是 DN 在 DP 横线上方 y≈3030 就换层走底层，但那里已贴近 J1 焊盘过孔禁布区，
                 #   留给 EDA 真 DRC 复核后决定（可能需要调 J1 位置或接受该处底层短接）。
                 is_dn = (net == "USB_DN")
+                four = len(ALL_LAYERS) == 4
+                if four:
+                    # ===== 4 层板：两对同名脚各用一个内层汇合，过孔高度错开 =====
+                    # 几何死结（两层板）：DN 两脚 (6270/6309) 把 DP 的 A6 (6289) 夹在中间，DP 两脚把 DN 的 A7 夹在中间；
+                    #   过孔 Ø20 + 间距 6 → 中心距 ≥26 > 脚距 19.7 → 同一高度放不下两个过孔；哪对走顶层汇合都穿另一对竖线。
+                    # 解：DN 竖线短（到 y=3040 焊盘下 32）、DP 竖线长（到 2992）；两对过孔高度差 48 → 中心距 ≥52 ✓。
+                    #   DN 汇合横线走 IN1、DP 走 IN2：DN 横线 (y3040) 与 DP 顶层竖线 (6289) 异层，不交叉。
+                    #   A7 的 DN 竖线从 6309 到过孔 (6311,3040)：右偏 2mil 让过孔左缘 (6301) 离 A6 竖线右缘 (6294) 有 7 ≥ 6。
+                    tie_L = IN1 if is_dn else IN2
+                    yb = a["y"] - 51.2 / 2 - (32 if is_dn else 80)   # DN 3040 / DP 2992
+                    # J1 处两对同名脚的过孔几何（4 层）：pad 间距 19.7、缝 7.9 → 同名脚竖线间的缝只有 30（A6 6289 右缘 6294 ～ B6 6329 左缘 6324），
+                    #   Ø20 过孔 + 两侧 6 = 32 > 30 → 差 2mil 几何无解。B7 过孔左移 10 会擦 A5(CC1) pad（实测 4.2 且堵死 CC1 起点）→ 不动。
+                    #   自检保留 2 条（A7 过孔↔B6 竖线 2.7、B7 过孔↔A6 竖线 4.7）作为待决项：
+                    #   选项 (a) J1 局部过孔 Ø18（嘉立创 4 层常规最小 0.45mm=17.7 ✓）(b) J1 局部间距规则 4mil。
+                    for q in qs:
+                        vx = q["x"] + (2 if (is_dn and q["x"] > 6300) else 0)
+                        lines.append({"net": net, "layer": TOP, "x1": q["x"], "y1": q["y"], "x2": vx, "y2": yb, "w": TRACE_W, "direct": True})
+                        grid.block_seg(q["x"], q["y"], vx, yb, net, TOP)
+                        vias.append({"net": net, "x": vx, "y": yb, "hole": VIA_HOLE, "dia": VIA_DIA})
+                        grid.block_circle(vx, yb, VIA_DIA / 2, [net], list(ALL_LAYERS))
+                        grid.block_circle(vx, yb, VIA_DIA / 2, [net], ["via"], VIA_DIA / 2 + CLEAR)
+                    xa = a["x"] + (2 if (is_dn and a["x"] > 6300) else 0)
+                    xb = b["x"] + (2 if (is_dn and b["x"] > 6300) else 0)
+                    lines.append({"net": net, "layer": tie_L, "x1": xa, "y1": yb, "x2": xb, "y2": yb, "w": TRACE_W, "direct": True})
+                    grid.block_seg(xa, yb, xb, yb, net, tie_L)
+                    links.append({"net": net, "from": a["ref"], "to": b["ref"], "segs": 3, "vias": 2, "direct": True})
+                    merged.update(q["ref"] for q in qs)
+                    tie = {"x": (xa + xb) / 2, "y": yb, "ref": f"J1_{net}_tie", "layers": [tie_L]}
+                    ix, iy = grid.idx(tie["x"], tie["y"])
+                    cur = grid.occ[tie_L][iy][ix]
+                    grid.occ[tie_L][iy][ix] = (set(cur) if cur else set()) | {net}
+                    reps_extra.append(tie)
+                    continue
                 tie_L = BOT if is_dn else TOP
                 yb = a["y"] - 51.2 / 2 - (60 if is_dn else 80)   # DN 底层汇合 y=3012（在 DP 横线 2992 上方，不穿它）；DP 顶层 2992
                 nvias = 0
@@ -724,7 +881,7 @@ def main(argv=None):
                     grid.block_seg(q["x"], q["y"], q["x"], yb, net, TOP)
                     if is_dn:
                         vias.append({"net": net, "x": q["x"], "y": yb, "hole": VIA_HOLE, "dia": VIA_DIA})
-                        grid.block_circle(q["x"], yb, VIA_DIA / 2, [net], [TOP, BOT])
+                        grid.block_circle(q["x"], yb, VIA_DIA / 2, [net], list(ALL_LAYERS))
                         grid.block_circle(q["x"], yb, VIA_DIA / 2, [net], ["via"], VIA_DIA / 2 + CLEAR)
                         nvias += 1
                 lines.append({"net": net, "layer": tie_L, "x1": a["x"], "y1": yb, "x2": b["x"], "y2": yb, "w": TRACE_W, "direct": True})
@@ -798,7 +955,7 @@ def main(argv=None):
                 grid.block_seg(x1, y1, x2, y2, net, L)
             for (L, x, y) in vs:
                 vias.append({"net": net, "x": x, "y": y, "hole": VIA_HOLE, "dia": VIA_DIA})
-                grid.block_circle(x, y, VIA_DIA / 2, [net], [TOP, BOT])
+                grid.block_circle(x, y, VIA_DIA / 2, [net], list(ALL_LAYERS))
                 grid.block_circle(x, y, VIA_DIA / 2, [net], ["via"], VIA_DIA / 2 + CLEAR - VIA_SLACK)
             connected.append(r_)
             remaining.remove(r_)

@@ -31,12 +31,12 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 | ③b 机械核对 | 机械件（轴体、连接器）除焊盘外还要核对**定位孔、固定脚孔**。库里的 MX 轴封装普遍只有 2 个引脚孔，5 针轴插不进去 | `scripts/mx5pin_check.py`、`data/mx_switch_5pin_holes.json` | 缺孔清单（坐标、孔径、NPTH） |
 | ④ 原理图 | 网表自检（含 IO 名核对）→ 分区规划（包围盒/标题带/区块间距断言）→ 重建 → 读回引脚 → 取 side → 短引线 + 网络标号 → 标题+边框装饰 → 几何校验 → **DRC** → 渲染留档 | `check_netlist.py`、`zone_layout.py`、`rebuild_sch.py`、`read_sch.py`、`symbol_geometry.py`、`wire_sch.py`、`decorate_sch.py`、`verify_sch.py`、`sch_drc.py`、`render_sch.py` | 分区原理图页 + 校验报告 + DRC 报告 + PNG |
 | ⑤ PCB 布局 | 导入变更 → 读焊盘 → 求轴心（两圆交点）→ 规划（7 条断言）→ 写板框+摆位 → 回读 → 重算孔位 → 补 72 个 NPTH → DRC → 渲染 | `read_pcb.py`、`mx_axis.py`、`pcb_layout.py`、`apply_pcb_layout.py`、`add_mx_holes.py`、`pcb_drc.py`、`render_pcb.py` | `pcb_place.json` + 写入回读 + 补孔回读 + DRC 报告 + PNG |
-| ⑤b PCB 布线 | 规划（两层栅格 A* + 细间距解析扇出 + 路点拓扑表）→ 几何自检 → 写入 Line/Via/Pour → 真 DRC | `pcb_route.py`、`pcb-rules.md` §9–10、`data/footprint_coppers.json` | `route_plan.json` + 走完线的 PCB |
+| ⑤b PCB 布线 | 规划（栅格 A*，`--layers 2|4` + 细间距解析扇出 + 路点拓扑表 + 关键主干显式铺线）→ 几何自检 → 写入 Line/Via/Pour → 真 DRC | `pcb_route.py`、`pcb-rules.md` §9–11、`data/footprint_coppers.json` | `route_plan.json` + 走完线的 PCB |
 | ⑥ DRC | 运行设计规则检查，错误清零（`No Connection` 单列，走线前不算） | `pcb_drc.py`（摊平嵌套树、按类型/器件汇总） | DRC 报告 |
 | ⑦ 导出 | Gerber、BOM | `doc api --search export` | 制造文件 |
 | ⑧ 引脚表 | 从工程读取实际网表，生成引脚分配表 | （待开发） | `引脚分配表.md` |
 
-**当前实现进度**：①②②b③③b④⑤ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 51 网络 / 176 引脚 / 6 功能分区上通过，DRC error 0；⑤ 板框 174×80mm、24 轴心落 19.05 栅格、72 个 NPTH 回读一致、PCB DRC 实质违规 0）；⑤b 布线规划器最好 49/51（单顺序贪心 A* 的边界见 `pcb-rules.md` §10；**EDA 自带 JRouter 引擎但 CLI 只暴露 JSON 导出/导入、无执行入口**），写入脚本、⑦⑧ 待开发，见 `references/status.md`。
+**当前实现进度**：①②②b③③b④⑤ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 51 网络 / 176 引脚 / 6 功能分区上通过，DRC error 0；⑤ 板框 174×80mm、24 轴心落 19.05 栅格、72 个 NPTH 回读一致、PCB DRC 实质违规 0）；⑤b 布线规划器在布局 v3 上两层 51/51、四层 51/51（USB-C 16pin 同名脚两层几何死结 → 用户决定 4 层板；U1 右侧 10 根进线用显式铺线，见 `pcb-rules.md` §10–11；**EDA 自带 JRouter 引擎但 CLI 只暴露 JSON 导出/导入、无执行入口**），布局 v3 与布线写入脚本、⑦⑧ 待开发，见 `references/status.md`。
 ## 2. 必读规则（踩过坑总结）
 
 - **库检索规则** → `references/library-rules.md`
@@ -68,7 +68,7 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
   - 补孔幂等要按上次报告的 id 删（`--prev-report`），只按目标位置删会在改布局后剩 144 个
   - DRC 返回嵌套树，用 `pcb_drc.py` 摊平；`errData.position` 不是绝对坐标，靠 `obj1Suffix` 定位
   - **PCB 截图前必须 `lceda-pro activate`**：窗口在后台时画布不重绘，`zoomToBoardOutline` 返回 true 但截到旧帧（md5 不变）
-- **PCB 布线规则** → `references/pcb-rules.md` §9–10
+- **PCB 布线规则** → `references/pcb-rules.md` §9–11（§11 四层板：层 id 15/16、USB-C 内层汇合、显式铺线）
   - **嘉立创 EDA 自带 JRouter 自动布线引擎，但 CLI 不暴露执行入口**：`doc api` 能查到 `IPCB_AutoRouteEngineConfig` 等配置类型，脚本只能 `getAutoRouteJsonFileForJRouter` 导出 / `importAutoRouteJsonFile` 导入；要引擎跑得在 GUI 点
   - 覆铜类是 `pcb_PrimitivePour`（`CopperArea`/`SolidifyRegion` 不存在）；`net` 不能空串；`rebuildAllCopperRegions()` 耗时单独调
   - MX 封装 3 个多层铜圆相对轴心在 y=−300 一行（`data/footprint_coppers.json`），K 线要绕、ROW 横线 ≤ −430
