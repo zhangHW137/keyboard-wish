@@ -69,3 +69,49 @@ await eda.pcb_PrimitivePad.create(12, '', x, y, 0, ['ELLIPSE', d, d], '', ['ROUN
 - `pcb_layout.py`：只算不写，输出 `pcb_place.json`，带 7 条断言（见 `mechanical-rules.md` §7）。**断言没过，`apply_pcb_layout.py` 拒绝写入**。
 - `apply_pcb_layout.py`：画板框（幂等：按 layer=11 删旧）+ 64 颗 modify + 回读核对 (x,y,rot)。`--dry-run` 只核对。
 - 每次改布局都要重跑：layout → apply → read_pcb → mx_axis → add_mx_holes（带 `--prev-report`）→ pcb_drc → render。
+
+## 9. 布线图元 API（`doc api` 实读，2026-12-05）
+
+```js
+// 走线：layer 只收信号层 1/2；与已有图元相交处会被原生分割（200 条可能得 202 段）→ 写入后核对用几何不用段数
+await eda.pcb_PrimitiveLine.create(net, layer, x1, y1, x2, y2, lineWidth?, primitiveLock?);
+// 过孔：viaType VIA=0/BLIND=1/SUTURE=2；约束 diameter > holeDiameter > 0；参数非法抛 SYS_ApiError 且不留半成品
+await eda.pcb_PrimitiveVia.create(net, x, y, holeDiameter, diameter, viaType?, blindViaName?, solderMaskExpansion?, primitiveLock?);
+// 覆铜：net 不能传空串；pourFillMethod '45grid'|'90grid'|'solid'；返回值以画布实际为准
+const poly = eda.pcb_MathPolygon.createPolygon([x0,y0,'L', …, x0,y0]);
+await eda.pcb_PrimitivePour.create(net, layer, poly, '45grid', preserveSilos, pourName, priority, lineWidth, lock);
+await eda.pcb_PrimitivePour.rebuildAllCopperRegions();     // since v4.1.103，耗时，单独调用；单个 rebuildCopperRegion 可能报内部错误要 catch
+// 禁布区：ruleType [2,5] = 禁止元件 + 禁止布线（天线净空区用这个）
+await eda.pcb_PrimitiveRegion.create(12, poly, [2,5], '天线禁布区', 10, false);
+// 实心填充：fillMode SOLID=0；Polyline/Region/Fill 都有 convertToPour
+await eda.pcb_PrimitiveFill.create(layer, poly, net, 0, lineWidth, lock);
+```
+- 类名首字母大写；`PCB_PrimitiveCopperArea` / `PCB_PrimitiveSolidifyRegion` 不存在，搜 `Pour`。
+- MX 封装 `SW-TH_MX1A-11NW` 自带 3 个多层铜圆 FILL（`getDocumentSource` 的 FILL 行；`getGeometry` 不返回）：相对轴心 e9 (+250,−300) r33.5、e10 (−150,−300) r33.5、e11 (0,−300) r78.74。已固化 `data/footprint_coppers.json`。**走线 y=−300 横线会穿 e9/e10，ROW 横线要 y ≤ −430**。
+- 串联电阻朝向由「两侧信号从哪边来」决定：rot=90 时 R0805 pad1 在下 pad2 在上。R2/R3（USB 串阻）USB 在上、MCU 在下 → **rot=270**；R5/R6（CC 下拉）pad1 CC 在下 → rot=90。
+
+## 10. 两层栅格 A* 布线器 `pcb_route.py`——能力边界（实测，会计键盘 64 颗 / 51 网络）
+
+**定位**：①布线前可行性预检与通道规划 ②拓扑/路点知识库（`_waypoints` 表，每条都有实测原因）③几何自检器 `self_check`（线-线/线-焊盘/过孔-铜/板边，可复用于任何布线结果）。
+
+**结果**：最好 49/51 连通；几何自检 15 条违规全是 2.2–5.8mil（目标 6）的栅格量化级；断的两根（3V3→LCD、REXT）在电源区。证据 `examples/keyboard/evidence/05b_route/`。
+
+**为什么不能 100%**（30+ 种顺序/参数/路点组合验证）：U1 周围 3 条 500mil 走廊内 20 根跨区线交叉换向（LCD 脚 x 比 U1 顶 pin 整体偏左且顺序相反；J1 的 DN/DP 同名脚互相夹住；U1 右侧 pin2/3/4 三根叠层进线），单顺序贪心 A* 必然「修 A 断 B」，需要 rip-up & reroute 或改布局。
+
+**关键边界——嘉立创 EDA 自带 JRouter 自动布线引擎，但 CLI 不暴露执行入口**：
+- `doc api --search AutoRoute` 能查到 `IPCB_AutoRouteEngineConfig`（grid/rules/layers/pours/classes/pairClasses/ground.stitch/cost/fan/rounds/maxRip…）、`IPCB_AutoRoutePairClass`、`IPCB_AutoRouteNetClass`、`IPCB_AutoRouteLayerOption`、`IAutoRouteBoardSources`
+- 脚本能调的只有 `pcb_ManufactureData.getAutoRouteJsonFileForJRouter(name)`（导出）和 `pcb_Document.importAutoRouteJsonFile(file)`（导入），**没有触发引擎的方法**；引擎只在客户端 GUI「布线 → 自动布线」菜单。
+- 所以：Skill 内布线 = 自己的规划器 + `PCB_PrimitiveLine/Via/Pour` 写入 + 真 DRC；要 JRouter 需用户在 GUI 点。
+
+**踩过的坑（每条都改了代码）**：
+- 焊盘膨胀 INFLATE 用 20 → J1（19.7）/LCD（27.6）细间距焊盘被邻脚膨胀区整个盖住出不去。精确值 11 + 量化余量 = 12.5，并且矩形按「格点到矩形距离」算不按包围盒。
+- 焊盘中心格点必须强制对本网络放行（邻脚膨胀区会盖住它）。
+- J1 的 A6/B6、A7/B7 同名脚中间隔着异网脚，直连会横穿 → **T 型汇合**：各脚往下到汇合高度再横连，汇合点作为唯一代表进 Prim。汇合高度离焊盘 ≥80mil（40 时落在过孔禁布区）。DN/DP 两对的汇合**必须异层**（A7 竖线必穿 DP 横线，顶层几何必然）：DN 底层 y=3012、DP 顶层 y=2992。TH 脚（VBUS/GND）不做 T 型，直连即可。
+- 细间距器件必须**解析扇出**（`_fanout`）：焊盘中心沿 exit_dir 直线走到膨胀区外，A* 从扇出点开始；否则 10mil 栅格上 LCD 12 脚只有 1 格宽通道。
+- 每个焊盘的允许出线方向 `_exit_dirs`（U1 右侧 'R'/左侧 'L'/顶部 'U'；LCD/J1 'UD'），否则 ROW0 会跑到 U1 底部走廊和 COL 抢道。
+- 过孔净空要单独登记 `via_occ`（过孔外径/2+CLEAR），只查走线 passable 会漏：实测过孔-走线 2.5mil。
+- 路点失败后**不要**无路点重试（USB_DP 曾绕过路点偷走顶层把 CC2/VBUS 封死）。
+- 5mil 栅格 → 172 万格，A* 横跨全板扩展爆上限；J1 细间距用 T 型汇合解决，与栅格无关。
+- 「一层横一层竖」代价（WRONG_WAY）无效：未连通 2→9。层只能按区段用路点定。
+- 布线顺序规律：**越依赖换层/路点的越先布**（LCD 区 7 根 → J1 主干 → 电源 → COL0 → 其余总线 → 短线）。
+- `compress()` 过孔坐标曾漏乘 PITCH，过孔全落板左下角——几何自检抓出来的。**「问题 0」≠ 几何合法**。

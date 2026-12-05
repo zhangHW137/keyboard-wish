@@ -57,7 +57,12 @@ POWER_PLACE = {
     "R4": (147.0, POWER_ROW3_Y, 0),
 }
 # 电源区右界：最右器件本体 ≤ 149.0mm，与主控左缘 150.86 留 ≥ 1.8mm
-USB_RES_X_MM, USB_RES_Y_MM = 171.0, (30.0, 36.0, 44.0, 50.0)   # R2/R3/R5/R6：屏幕右侧竖放（rot=90）
+USB_RES_X_MM, USB_RES_Y_MM = 171.0, (30.0, 36.0, 44.0, 50.0)   # R2/R3/R5/R6：屏幕右侧竖放
+# 串联电阻朝向由「两侧信号从哪边来」决定，不是统一 90：
+#   R2/R3（USB 串阻）USB 侧焊盘 pad1 在上（J1 在板顶）、MCU 侧 pad2 在下（主控在下方）→ rot=270
+#   R5/R6（CC 下拉）pad1 CC 在下（走线从左侧进入）、pad2 GND 在上靠覆铜 → rot=90 保持
+#   教训：rot=90 时 R2 pad2(MCU) 在上、pad1(USB) 在下，从 pad2 向主控走线必穿过 pad1
+USB_RES_ROT = {"R2": 270, "R3": 270, "R5": 90, "R6": 90}
 
 
 def _rot(x, y, deg):
@@ -154,7 +159,7 @@ def plan(comps, keymap, bodies):
     for d, (x, y, r) in POWER_PLACE.items():
         put(d, x / MIL, y / MIL, r, "backlight" if d in ("U3", "R4") else "power", body_of(d, pads_bbox(by[d])), "passive")
     for d, y in zip(("R2", "R3", "R5", "R6"), USB_RES_Y_MM):
-        put(d, USB_RES_X_MM / MIL, y / MIL, 90, "usb", body_of(d, pads_bbox(by[d])), "passive")
+        put(d, USB_RES_X_MM / MIL, y / MIL, USB_RES_ROT[d], "usb", body_of(d, pads_bbox(by[d])), "passive")
 
     # ---- ① USB-C：口部（+y）与板顶齐平
     j1_body = body_of("J1", pads_bbox(by["J1"]))

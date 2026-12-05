@@ -12,7 +12,7 @@
 | ③b 机械核对 | **已实现** | `mx5pin_check.py`、`mechanical-rules.md`、`data/mx_switch_5pin_holes.json` | 自检正反例通过；对库封装实测判缺 3 孔 |
 | ④ 原理图 | **已实现** | `check_netlist.py`（含 `--io-map`）、`zone_layout.py`、`rebuild_sch.py`、`read_sch.py`、`symbol_geometry.py`、`wire_sch.py`、`decorate_sch.py`、`verify_sch.py`、`sch_drc.py`、`render_sch.py`、`schematic-rules.md` | 会计键盘 P1：**6 功能分区（蓝色虚线边框 + 标题）**、64 颗 / 51 网络 / 176 引脚；网表自检（IO 名核对）通过；几何校验 0 差异；**官方 DRC 通过**（error 0、未豁免 warn 0，22 个预期悬空脚全部在版本化豁免清单内）；整页 + 局部 PNG 已渲染留档 |
 | ⑤ PCB 布局 | **已实现** | `read_pcb.py`、`mx_axis.py`、`pcb_layout.py`、`apply_pcb_layout.py`、`add_mx_holes.py`、`render_pcb.py`、`pcb-rules.md`、`mechanical-rules.md` §4–8、`data/footprint_bodies.json` | 会计键盘 P1：板框 **174×80mm**（≤ A6 239×86）；64 颗摆位回读一致；**24 轴心全部落 19.05 栅格**（独立两圆交点复算偏差 0）；7 条布局断言通过；**72 个 NPTH 回读一致**（非金属化、与焊盘铜间隙 ≥2mil、孔间距 ≥2.2mm）；整板 + 局部 PNG 留档 |
-| ⑤b PCB 布线 | 待开发 | — | — |
+| ⑤b PCB 布线 | **规划器已实现，写入待开发** | `pcb_route.py`（两层栅格 A* + 解析扇出 + 路点拓扑表 + 几何自检）、`data/footprint_coppers.json`、`pcb-rules.md` §9–10 | 会计键盘 P1：最好 **49/51 连通**，自检违规 15 条（2.2–5.8mil 栅格量化级）；断 3V3→LCD、REXT（电源区）。**单顺序贪心 A* 不能 100%**（U1 周围 3 条走廊 20 根跨区线交叉换向），需 rip-up 或改布局。**EDA 自带 JRouter 引擎但 CLI 不暴露执行入口**（只有 JSON 导出/导入）。`apply_pcb_route.py`（Line/Via/Pour 写入 + 真 DRC）待开发 |
 | ⑥ DRC | **布局阶段已实现** | `pcb_drc.py` | 布局后实质违规 **0**（抓到并修掉：J1 板框间距 10.4<11.8mil、二极管压封装铜圆 24 条）；`No Connection` 184 条待布线清零 |
 | ⑦ 导出 | 待开发 | — | — |
 | ⑧ 引脚表 | 待开发 | — | — |

@@ -1,0 +1,104 @@
+pcb_route.py v1 基线：49/51 连通（断：3V3 C3_1→LCD1_4、REXT R4_1→U3_6）；几何自检违规 15（USB 汇合区 9 条 2.2~5.0mil、U1 NC 脚旁过孔 3 条 4.4~5.8、电源区 1 条 2.7、CC1 1 条 5.6）
+图例：c=COL  r=ROW  K=键区 SW↔D 短线  O=过孔  V=VBUS 3=3V3 L=LCD_* U=USB_* E=EN C=CC  每格=100mil
+===== TOP 顶层
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                              VVV     
+                                                             OOOV     
+                                                            O VCV     
+                                                            VVVCV     
+                                                             VVCV     
+     K      KK      K      KK      K      KK                 VVOV     
+      K      KK      K      KK      K      KK                V V      
+      K       K      K       K      K       K                V        
+       KrrrrrrKrrrrrrrKrrrrrrKrrrrrrrKrrrrrrKrr              V        
+                                              rr             V        
+                                               rr            V        
+                                                rr           V        
+     K      K       K      K       K      K      rr          V     O  
+     KK      K      KK      K      KK      K      rr         V        
+      K       K      K       K      K       K      rr        V     O  
+      KKrrrr  Krrrrr KKrrrr  Krrrrr KKrrrr  Krr     rr   LLL3V     C  
+           rrrrr   rrrrr OrrrrrKOOKrrrr OrrrrrO      rO LLLL3V        
+                 O       c    KKOKK     c              LL LLOO    UU  
+                 c       c   KKccK      c             LL  LLrO O  OO  
+                 c       c  KKccKK      c            LL   LLLOcr UUU  
+     K      KK   O  K    O KKccKK  K    O KO         L    OLOOcOUU U  
+      K      KK      K      ccK     K   cccccccccccccO    L OO OO UU  
+      K       K      K     ccK      K       O       3LV333LLL     O   
+       KrrrrrrKrrrrrrrKrrrOc KOrrrrrrKrrrrrrKrrrrrrO3VVO OOL      O   
+                         cc     O                   3 OVVVOLrO    c   
+                        cO     OcccccccccccccccccccccccEOVVrr   Occ   
+                       ccc     Oc                     cc rrr      O   
+     KK     KK      K cc c K  cc   KKKKKK K            cOr rOOOcOccOE 
+  ccccOK  cccKO  cccOcc  OcKOcc cccccccOKK K           rr  rrOOEEEEcO 
+       K      K                         KK  K         rr              
+       Krrrr  Krrrrr OKrrrr  Orrrrr  KKKKr  Krrrrrrrrrr               
+           rrrrr   rrrrr  rrrrr   rrrrr  rrrrr                        
+===== BOT 底层
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                              CCCC    
+                                                            VOOOCCC   
+                                                            O CUCCCC  
+                                                              CUUCCC  
+                                                              C   UC  
+                                                              CO  UC  
+  c       c      c       c      c       c                         UC  
+  c       c      c       c      c       c                         UC  
+  c       c      c       c      c       c                         UC  
+  c       c      c       c      c       c                         UC  
+  c       c      c       c      c       c                         UC  
+  c       c      c       c      c       c                         UC  
+  c       c      c       c      c       c                         UO  
+  c       c      c       c      c       c                         UC  
+  c       c      c       c      c       c                         UO  
+  c       c      c       c      c       c                         UU  
+  c       c      c       O      OOccccccOcccccOrrrrrrrOrrrrrrr    UU  
+  c       c      OccccccccccccccOcccccccccccccccccccccccrrrrOOr   UU  
+  c       c     cc              c                      rr cc OrO  OO  
+  c       c    cc               c                     rr cc  Occ  U   
+  c       c   cc O       O      c       O  O         rr ccO OO Oc     
+  c       c  cc  c       c      c    cccc  KK       rOccc V OO OOU    
+  c       c cc   c       c      c   cc      O      rr     V  r rcUO   
+  c       ccc    c       cOrrrO c  cc              O  3O OO  r r cOc  
+  c       cc     c       c      O cc                  O  3O  O rr  cc 
+  c      cc     cccccccccOcccccOccccccccccccccccccccccccOccE r cO   c 
+  c     cc     ccc             Oc                          cErcrrcO c 
+  c    cc     ccc              ccc                      OcccOOOrOc Oc 
+  c   Oc  c   Oc c  OK   O  O   ccc    OcccccccccccccccccccccOOEEEEEO 
+      ccccc   cccc   K      KK    ccccccc                             
+                     O       O                                        
+                                                                      

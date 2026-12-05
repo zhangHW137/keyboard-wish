@@ -1,0 +1,13 @@
+{
+  "note": "封装内自带的「无网络多层铜」——read_pcb.py 的 pads[] 里没有它们，但 PCB DRC 会把它们当 Slot Region 查间距。来源：eda.lib_Footprint.getDocumentSource(uuid,'project') 的 FILL 行（layerId 12 = 多层）。坐标相对封装原点，单位 mil，rot=0。",
+  "footprints": {
+    "SW-TH_MX1A-11NW": {
+      "circles": [
+        {"id": "e9", "cx": 225, "cy": -150, "r": 33.5, "layer": 12},
+        {"id": "e10", "cx": -175, "cy": -150, "r": 33.5, "layer": 12},
+        {"id": "e11", "cx": 25, "cy": -150, "r": 78.74, "layer": 12}
+      ],
+      "why": "库封装把 3 个多层铜圆放在轴心正下方 y=-300(相对轴心) 一行，e11 半径 78.74 正好是 4mm 中心柱位置——它是「假中心孔」铜盘，没有 hole 字段所以不出钻孔。走线/过孔必须避开，且两层都避。"
+    }
+  }
+}
