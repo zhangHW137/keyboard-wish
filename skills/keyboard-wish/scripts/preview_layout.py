@@ -29,13 +29,16 @@ EDGE_CANDIDATES = [
 ]
 
 
-def render_svg(plan: dict, scale: int = 8) -> str:
+def render_svg(plan: dict, scale: int = 8, zoom=None) -> str:
     pl = plan["place"]
     W, H = [v * MIL for v in plan["board_mil"]]
     pad_top = 10.0                       # 板顶上方留给 J1 伸出量
-    X = lambda x: x * scale
-    Y = lambda y: (H + pad_top - y) * scale
-    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{(W + 8) * scale}" height="{(H + pad_top + 8) * scale}" font-family="sans-serif">',
+    zx0, zy0 = (0.0, -4.0) if not zoom else (zoom[0], zoom[1])      # zoom=[x0,y0,x1,y1] mm：只画这个窗口
+    X = lambda x: (x - zx0) * scale
+    Y = lambda y: (H + pad_top - y) * scale if not zoom else (zoom[3] - y) * scale
+    vw = (W + 8) if not zoom else (zoom[2] - zoom[0])
+    vh = (H + pad_top + 8) if not zoom else (zoom[3] - zoom[1])
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{vw * scale}" height="{vh * scale}" font-family="sans-serif">',
          f'<rect width="100%" height="100%" fill="#111"/>',
          f'<rect x="{X(0)}" y="{Y(H)}" width="{W * scale}" height="{H * scale}" fill="#0a2a0a" stroke="#d020f0" stroke-width="2"/>']
     for d, v in sorted(pl.items()):
@@ -62,9 +65,9 @@ def render_svg(plan: dict, scale: int = 8) -> str:
         k = [v * MIL for v in k]
         o.append(f'<rect x="{X(k[0]):.1f}" y="{Y(k[3]):.1f}" width="{(k[2] - k[0]) * scale:.1f}" '
                  f'height="{(k[3] - k[1]) * scale:.1f}" fill="none" stroke="orange" stroke-width="2" stroke-dasharray="6,4"/>')
-    for x in range(0, int(W) + 1, 20):
+    for x in (range(0, int(W) + 1, 20) if not zoom else []):
         o.append(f'<text x="{X(x)}" y="{(H + pad_top + 2) * scale}" font-size="11" fill="#ccc" text-anchor="middle">{x}</text>')
-    for y in range(0, int(H) + 1, 20):
+    for y in (range(0, int(H) + 1, 20) if not zoom else []):
         o.append(f'<text x="{X(0) - 14}" y="{Y(y) + 4}" font-size="11" fill="#ccc" text-anchor="end">{y}</text>')
     o.append(f'<text x="10" y="18" font-size="14" fill="#fff">pcb_layout {W}×{H} mm  '
              f'黑=轴体真实障碍(焊盘+铜圆)  红=二极管  橙虚线=天线段  红虚线=板框切割区  单位 mm  issues={len(plan.get("issues", []))}</text>')
@@ -88,12 +91,16 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True, help="输出 .svg")
     ap.add_argument("--png", default=None, help="可选：同时输出 .png（需 Edge）")
     ap.add_argument("--scale", type=int, default=8)
+    ap.add_argument("--zoom", default=None, help="x0,y0,x1,y1（mm）：只画这个窗口，便于看单个轴体")
     ns = ap.parse_args(argv)
     plan = __import__("json").loads(Path(ns.place).read_text(encoding="utf-8"))
-    Path(ns.out).write_text(render_svg(plan, ns.scale), encoding="utf-8")
+    zoom = [float(v) for v in ns.zoom.split(",")] if ns.zoom else None
+    Path(ns.out).write_text(render_svg(plan, ns.scale, zoom), encoding="utf-8")
     print(f"SVG → {ns.out}")
     if ns.png:
         W, H = [v * MIL for v in plan["board_mil"]]
+        if zoom:
+            W, H = zoom[2] - zoom[0], zoom[3] - zoom[1] + 10
         ok = svg_to_png(Path(ns.out), Path(ns.png), int((W + 8) * ns.scale), int((H + 18) * ns.scale))
         print(("PNG → " + ns.png) if ok else "[warn] 未找到 Edge，未生成 PNG")
     return 0

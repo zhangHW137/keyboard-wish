@@ -47,6 +47,7 @@ DFM_SMD_TO_TH_GAP_MM = 1.27     # R7  贴片 ↔ 插件焊盘（IPC-7351B）
 DFM_D_TO_PAD_MM = 1.0           # 二极管焊盘 ↔ 轴体引脚焊盘/铜圆（本 Skill 取值，≥ R5）
 DFM_COPPER_TO_EDGE_MM = 0.3     # R2  嘉立创锣边：焊盘/铜距板边
 BIG_GAP_MM = 1.0                # LCD / MCU / 接插件 ↔ 任意器件
+VIA_DIA_FOR_CHECK = 20.0        # L 断言用：布线器常规过孔外径（mil）
 # ==========================================================================================
 
 SW_AXIS = (-0.636, 3.811)                # 轴心相对封装原点 (mm)，来自 mx_axis.py（两圆交点，反例验证）
@@ -59,7 +60,7 @@ SW_ROT = 0                               # rot=0：固定脚在轴心左右 (±5
 DIODE_OFF_MM = (1.0, -11.8)
 DIODE_ROT = 180                          # D 的 K 脚（pad2）转向轴体 pad2
 D_PAD_HALF_MM = (90.552 * MIL, 38.565 * MIL)   # SOD-123 焊盘包围盒半宽（mil→mm，实测 fp fullBBox）
-LCD_X_MM = 150.0                         # 屏幕中心 x（布线教训：右移让 DC/CS/RST 脚靠近 U1 顶 pin）
+LCD_X_MM = 134.0                         # 屏幕中心 x（布线教训：右移让 DC/CS/RST 脚靠近 U1 顶 pin）
 LCD_TOP_GAP_MM = 2.0                     # 屏顶距 J1 本体后端
 MCU_ROT = 180                            # 主控：rot=180 → 天线朝板下沿、ROW 朝键区、LCD 引脚朝屏幕
 MCU_KEEPOUT_DEPTH_MM = 7.0               # 天线净空：本体多出的那一段（6.96mm）不铺铜、不放件、不走线
@@ -67,7 +68,9 @@ MCU_KEEPOUT_DEPTH_MM = 7.0               # 天线净空：本体多出的那一�
 #   天线不能伸出板边时：馈点贴板边（模组侧缘距板边 Max 2、天线顶端距板边 Max 1），
 #   切掉天线【另一侧】Min 15mm 宽、天线【下方】6mm 深的底板；模组不得放在板中心四面挖空。
 #   用户决定（2026-12-06）：板内 + 切割净空区。
-MCU_EDGE_GAP_MM = 1.0                    # 模组馈点侧缘距板右边（官方 Max 2）
+MCU_EDGE_GAP_MM = 1.69                   # 模组馈点侧缘（本体右缘）距板右边：官方 Max 2 ✓。
+                                         # 用户决定 2026-12-06（方案 A）：1.0 时右列 20 pin 无出线通道（焊盘右缘距板边 0.63mm 放不下过孔），
+                                         # 1.69 让「焊盘右缘 + 6 + 过孔半径 10 + 6 + 板边 20mil」刚好放一列过孔（由 _u1_via_channel_ok 断言）
 ANT_CUT_SIDE_MM = 15.0                   # 官方 Min 15：天线另一侧切割宽度
 ANT_CUT_DEPTH_MM = 6.0                   # 官方 6：天线下方切割深度
 J1_X_MM = 160.0                          # USB-C 与主控同列
@@ -81,10 +84,12 @@ J1_SIG_PAD_Y_MM = 2.475                  # 信号脚列相对原点 y（rot=0）
 # 用户决定（2026-12-06）：5mm 网格（0805 本体间隙 ≥ 3mm），去耦电容就近
 POWER_GRID_MM = 5.0
 POWER_ROW_Y = (24.0, 18.0, 12.0)         # 从上到下
+# 用户决定（2026-12-06）：LCD 左移让出 U1 → 电源区放屏下方 x 118–135（最右 135 距切割区左缘 139.7 有 4.7mm）
 POWER_PLACE = {
-    "U2": (128.0, 24.0, 0), "C1": (133.0, 24.0, 0), "C2": (138.0, 24.0, 0), "C3": (143.0, 24.0, 0),
-    "C5": (128.0, 18.0, 0), "R1": (133.0, 18.0, 0), "C4": (138.0, 18.0, 0), "U3": (143.0, 18.0, 0),
-    "R4": (143.0, 12.0, 0),
+    "U2": (118.0, 24.0, 0), "C1": (123.0, 24.0, 0), "C2": (128.0, 24.0, 0), "C3": (133.0, 24.0, 0),
+    "C5": (118.0, 18.0, 0), "R1": (123.0, 18.0, 0), "U3": (133.0, 18.0, 0),
+    "R4": (133.0, 12.0, 0),
+    "C4": (150.0, 10.0, 0),          # U1 去耦：贴近 U1 3V3 脚（DFA 去耦走线 ≤2mm 为目标；U1 左焊盘列 155.1，C4 右焊盘 150.8）
 }
 # USB/CC 电阻列的「从上到下」顺序必须与 J1 脚「从左到右」顺序一致（走线从 J1 下方扇出向右下，不交叉）：
 #   J1 脚：A5 CC1 | B7/A7 DN | A6/B6 DP | B5 CC2  →  R 列：R5(CC1) 最上、R2(DP)、R3(DN)、R6(CC2) 最下
@@ -146,8 +151,7 @@ def _derive_key_origin(bodies):
     板高 BOARD_H_MM 必须等于「顶行轮廓顶边 + DFM_CONN_TO_EDGE_MM」，否则报 issue（调用方）。"""
     fb = bodies.get("footprints", {}).get("SW00")
     sw = fb["body_mm"]
-    ax = _rot(SW_AXIS[0], SW_AXIS[1], SW_ROT)
-    rel = (sw[0] - ax[0], sw[1] - ax[1], sw[2] - ax[0], sw[3] - ax[1])   # 轮廓相对轴心 (mm)
+    rel = (sw[0] - SW_AXIS[0], sw[1] - SW_AXIS[1], sw[2] - SW_AXIS[0], sw[3] - SW_AXIS[1])   # 轮廓相对轴心 (mm)，rot=0
     return rel
 
 
@@ -177,17 +181,19 @@ def plan(comps, keymap, bodies, coppers):
     H_expected = KY0 + sw_rel[3] + DFM_CONN_TO_EDGE_MM            # 顶行轮廓顶边 + 边距
     if abs(H_expected - BOARD_H_MM) > 0.05:
         issues.append(f"BOARD_H_MM={BOARD_H_MM} 与键区推导值 {H_expected:.2f} 不一致（改常量，不要手调）")
-    sw_axis = _rot(SW_AXIS[0], SW_AXIS[1], SW_ROT)
-    # 轴体真实障碍（相对轴心 mm）：2 个引脚焊盘（圆）+ 3 个多层铜圆（圆，坐标从 coppers 数据换算）
+    sw_axis = _rot(SW_AXIS[0] / MIL, SW_AXIS[1] / MIL, SW_ROT)     # mm → mil（曾漏除 MIL：原点偏 25/150mil，轴心离栅格）
+    # 轴体真实障碍（相对轴心，单位 mil）：2 个引脚焊盘（圆）+ 3 个多层铜圆（圆，坐标从 coppers 数据换算）。
+    # 教训：这里曾 mm − mil 混算（pads 相对坐标转了 mm，sw_axis 却是 mil），obstacles 全飞到板外，
+    # 断言 I 拿假障碍比较自然「全过」。本脚本内几何量统一用 mil，mm 只在常量声明处出现。
     sw_pads_rel = []
     for p_ in by["SW00"]["pads"]:
-        px = (p_["x"] - by["SW00"]["x"]) * MIL - sw_axis[0]
-        py = (p_["y"] - by["SW00"]["y"]) * MIL - sw_axis[1]
-        dia = max(p_["pad"][1], p_["pad"][2]) * MIL
+        px = (p_["x"] - by["SW00"]["x"]) - sw_axis[0]
+        py = (p_["y"] - by["SW00"]["y"]) - sw_axis[1]
+        dia = max(p_["pad"][1], p_["pad"][2])
         sw_pads_rel.append((px, py, dia / 2))
     cu = coppers["footprints"]["SW-TH_MX1A-11NW"]["circles"]
-    sw_cu_rel = [(c["cx"] * MIL - sw_axis[0], c["cy"] * MIL - sw_axis[1], c["r"] * MIL) for c in cu]
-    sw_obstacles_rel = sw_pads_rel + sw_cu_rel            # [(cx, cy, r)] 相对轴心
+    sw_cu_rel = [(c["cx"] - sw_axis[0], c["cy"] - sw_axis[1], c["r"]) for c in cu]
+    sw_obstacles_rel = sw_pads_rel + sw_cu_rel            # [(cx, cy, r)] 相对轴心，mil
 
     # ---- ① 键区 rows×cols：轴心对齐 19.05 栅格。rot=0 时轴心 = 原点 + SW_AXIS → 原点 = 轴心 − SW_AXIS
     sw_bbox_rel_mil = [mm(sw_rel[0]), mm(sw_rel[1]), mm(sw_rel[2]), mm(sw_rel[3])]
@@ -199,7 +205,7 @@ def plan(comps, keymap, bodies, coppers):
                     "axis_mil": [axis_x, axis_y],
                     "bbox_mil": [axis_x + sw_bbox_rel_mil[0], axis_y + sw_bbox_rel_mil[1],
                                  axis_x + sw_bbox_rel_mil[2], axis_y + sw_bbox_rel_mil[3]],
-                    "obstacles_mil": [[axis_x + o[0] / MIL, axis_y + o[1] / MIL, o[2] / MIL] for o in sw_obstacles_rel]}
+                    "obstacles_mil": [[axis_x + o[0], axis_y + o[1], o[2]] for o in sw_obstacles_rel]}
         put(f"D{k['row']}{k['col']}", axis_x + mm(DIODE_OFF_MM[0]), axis_y + mm(DIODE_OFF_MM[1]), DIODE_ROT, "matrix",
             [-D_PAD_HALF_MM[0] / MIL, -D_PAD_HALF_MM[1] / MIL, D_PAD_HALF_MM[0] / MIL, D_PAD_HALF_MM[1] / MIL], "diode")
 
@@ -286,6 +292,12 @@ def plan(comps, keymap, bodies, coppers):
         ax, ay = place[d]["axis_mil"]
         if abs((ax - KX0 / MIL) / PITCH - k["col"]) > 1e-6 or abs((KY0 / MIL - ay) / PITCH - k["row"]) > 1e-6:
             issues.append(f"{d} 轴心 ({ax:.1f},{ay:.1f}) 不在 19.05 栅格")
+        # C2. 从「写入 EDA 的原点 + 封装内轴心偏移」反推轴心，必须与 axis_mil 一致（教训：sw_axis 曾漏除 MIL，
+        #     axis_mil 由 KX0/KY0 直接算出所以 C 抓不到，但写进 EDA 的原点错了 25/150mil）
+        fx = place[d]["x"] + _rot(SW_AXIS[0] / MIL, SW_AXIS[1] / MIL, place[d]["rot"])[0]
+        fy = place[d]["y"] + _rot(SW_AXIS[0] / MIL, SW_AXIS[1] / MIL, place[d]["rot"])[1]
+        if abs(fx - ax) > 0.01 or abs(fy - ay) > 0.01:
+            issues.append(f"{d} 原点+SW_AXIS 反推轴心 ({fx:.1f},{fy:.1f}) ≠ axis_mil ({ax:.1f},{ay:.1f})")
     if n_keys != rows * cols:
         issues.append(f"键数 {n_keys} ≠ {rows}×{cols}")
     # D. 板框 ≤ A6
@@ -326,6 +338,18 @@ def plan(comps, keymap, bodies, coppers):
     for c in comps:
         if c["d"] not in place:
             issues.append(f"{c['d']} 未规划位置")
+    # I0. 障碍表自检：每个轴体的 obstacles 必须全部落在板框内，且焊盘圆 == 原点 + comps 焊盘相对坐标（经器件旋转）。
+    #     教训：单位混算让 obstacles 飞到板外 y≈−3000，I 拿假障碍比较「全过」。
+    for d in [n for n in names if place[n]["kind"] == "switch"]:
+        for (cx, cy, r) in place[d]["obstacles_mil"]:
+            if not (0 <= cx <= W and 0 <= cy <= H):
+                issues.append(f"{d} 障碍 ({cx:.0f},{cy:.0f}) 不在板框内（坐标换算错）")
+        exp = sorted((round(place[d]["x"] + _rot(p_["x"] - by["SW00"]["x"], p_["y"] - by["SW00"]["y"], place[d]["rot"])[0], 1),
+                      round(place[d]["y"] + _rot(p_["x"] - by["SW00"]["x"], p_["y"] - by["SW00"]["y"], place[d]["rot"])[1], 1))
+                     for p_ in by["SW00"]["pads"])
+        got = sorted((round(cx, 1), round(cy, 1)) for (cx, cy, r) in place[d]["obstacles_mil"][:len(sw_pads_rel)])   # 前 N 个是焊盘圆，其后是铜圆
+        if exp != got:
+            issues.append(f"{d} 障碍表焊盘 {got} ≠ 由 comps 推导 {exp}")
     # I. 二极管 ↔ 轴体真实障碍：D 焊盘矩形（用 bbox）与每个轴体的引脚焊盘圆、铜圆圆圆-矩间距 ≥ DFM_D_TO_PAD_MM；
     #    且 D 不得与「非本键」轴体轮廓相交（只允许待在自己那颗的轮廓里）
     for d in [n for n in names if place[n]["kind"] == "diode"]:
@@ -357,6 +381,16 @@ def plan(comps, keymap, bodies, coppers):
             (da, (xa, ya, _)), (db_, (xb, yb, _)) = pp[i], pp[j]
             if abs(xa - xb) < POWER_GRID_MM - 1e-6 and abs(ya - yb) < POWER_GRID_MM - 1e-6:
                 issues.append(f"电源区 {da}({xa},{ya}) 与 {db_}({xb},{yb}) 网格间距 < {POWER_GRID_MM}mm")
+    # L. U1 右列引脚出线通道：旋转后 x 最大的那列焊盘，其右缘 → 板右边 必须放下一列过孔（Ø20）+ 两侧间距 + 板边 keepout
+    #    教训①：馈点贴边 1.0mm 时通道只有 0.63mm，右列 20 pin 无处打孔，四层布线 44/51。
+    #    教训②：曾用「comps 里 x > 原点」选右列——rot=180 后那列在左边，断言永远通过（变异测试抓出）。
+    u1_rot = place["U1"]["rot"]
+    u1_abs = [(place["U1"]["x"] + rot_bbox(pad_bbox(p_, by["U1"]["x"], by["U1"]["y"]), u1_rot)[2]) for p_ in by["U1"]["pads"]]
+    pad_r = max(u1_abs)
+    channel = (W - pad_r) * MIL
+    need = (6 + VIA_DIA_FOR_CHECK / 2 + 6) * MIL + 0.5           # 6mil 间距 + 过孔半径 + 6mil + 板边 0.5mm
+    if channel < need:
+        issues.append(f"U1 右列出线通道 {channel:.2f}mm < 需要 {need:.2f}mm（过孔 Ø{VIA_DIA_FOR_CHECK} + 间距 + 板边）")
     # K. 天线切割区内无器件本体/焊盘；模组馈点侧缘距板边 ≤ 2（官方 Max 2）
     for c in cutouts:
         for d in names:
@@ -377,7 +411,8 @@ def plan(comps, keymap, bodies, coppers):
     if place["U1"]["bbox_mil"][1] * MIL > 1.0:
         issues.append(f"U1 天线顶端距板底 {place['U1']['bbox_mil'][1]*MIL:.2f}mm > 官方 Max 1")
     meta = {"board_mil": [W, H], "board_mm": [BOARD_W_MM, BOARD_H_MM], "cutouts_mil": cutouts, "key_origin_mil": [KX0 / MIL, KY0 / MIL],
-            "key_origin_mm": [KX0, KY0], "sw_body_rel_axis_mm": list(sw_rel), "sw_obstacles_rel_axis_mm": sw_obstacles_rel,
+            "key_origin_mm": [KX0, KY0], "sw_body_rel_axis_mm": list(sw_rel),
+            "sw_obstacles_rel_axis_mm": [[v * MIL for v in o] for o in sw_obstacles_rel], "sw_obstacles_rel_axis_mil": sw_obstacles_rel,
             "antenna_keepout_mil": keepout, "sw_rot": SW_ROT, "sw_axis_rot_mil": list(sw_axis),
             "dfm": {"body_to_edge": DFM_BODY_TO_EDGE_MM, "conn_to_edge": DFM_CONN_TO_EDGE_MM, "smd_gap": DFM_SMD_GAP_MM,
                     "smd_to_th": DFM_SMD_TO_TH_GAP_MM, "d_to_pad": DFM_D_TO_PAD_MM, "copper_to_edge": DFM_COPPER_TO_EDGE_MM}}

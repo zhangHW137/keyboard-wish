@@ -8,7 +8,10 @@
   本脚本只做刚体变换（平移 + 绕原点旋转 + 器件自身旋转），不碰 EDA。
 
 用法：
-  python relocate_comps.py --comps pcb_comps.json --place pcb_place.json --out pcb_comps_relocated.json
+  python relocate_comps.py --comps pcb_comps.json --place pcb_place.json --out pcb_comps_relocated.json \
+      [--holes-out mx_holes.json]
+  典型链路（布局改完 → 不碰 EDA 就知道能不能布）：
+    pcb_layout.py → preview_layout.py（看图）→ relocate_comps.py → pcb_route.py
 输入 pcb_comps.json 必须是 read_pcb.py 的输出（每颗带 x/y/rot/pads[]，pads 为绝对 mil）。
 输出与 read_pcb.py 同结构，可直接喂 pcb_route.py --comps。
 限制：器件 rot 只认 0/90/180/270（本项目全部如此）。
@@ -32,6 +35,8 @@ def main(argv=None):
     ap.add_argument("--comps", required=True, help="read_pcb.py 输出（布局前原始读数）")
     ap.add_argument("--place", required=True, help="pcb_layout.py 输出")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--holes-out", default=None,
+                    help="可选：同时按 place 里每个轴体的 axis_mil 离线生成 72 个 NPTH（与 add_mx_holes.py 的 readback[] 同结构），供 pcb_route.py --holes")
     ns = ap.parse_args(argv)
     comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
     place = json.loads(Path(ns.place).read_text(encoding="utf-8"))
@@ -69,8 +74,26 @@ def main(argv=None):
             pads.append(q)
         nc["pads"] = pads
         out.append(nc)
+    if ns.holes_out:
+        # MX 5 针：中心孔 Ø4.0 在轴心；两个塑料定位脚孔 Ø1.7 在轴心 ±200mil（KiCad MX 轴体孔位常数，与 mx_axis.py 一致）
+        holes = []
+        for d, v in place.items():
+            if v.get("kind") != "switch" or "axis_mil" not in v:
+                continue
+            ax, ay = v["axis_mil"]
+            holes.append({"key": f"{d}.center", "x": ax, "y": ay, "d": 4.0 / 0.0254, "met": False})
+            holes.append({"key": f"{d}.fixA", "x": ax + 200.0, "y": ay, "d": 1.7 / 0.0254, "met": False})
+            holes.append({"key": f"{d}.fixB", "x": ax - 200.0, "y": ay, "d": 1.7 / 0.0254, "met": False})
+        Path(ns.holes_out).write_text(json.dumps({"note": "relocate_comps.py 离线生成（未经 EDA 回读）", "readback": holes},
+                                                  ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"NPTH {len(holes)} 个 → {ns.holes_out}")
     Path(ns.out).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"变换 {len(out)} 颗 → {ns.out}" + (f"；未规划位置：{missing}" if missing else ""))
+    # 落盘校验：曾出现「打印成功但 write 行被覆盖、文件不存在」的假成功（2026-12-06），所以写完必须回读核对
+    n_on_disk = len(json.loads(Path(ns.out).read_text(encoding="utf-8")))
+    if n_on_disk != len(out):
+        print(f"ERROR 落盘数量不符：内存 {len(out)} / 磁盘 {n_on_disk}")
+        return 2
+    print(f"变换 {len(out)} 颗 → {ns.out}（已回读核对 {n_on_disk} 颗）" + (f"；未规划位置：{missing}" if missing else ""))
     return 0 if not missing else 1
 
 
