@@ -151,7 +151,10 @@ def _fanout(pt, net, grid, lines, links, pads_all, force_bot=False):
                 cands.append((L, ix0, iy0))
         return cands
     vec = {"R": (1, 0), "L": (-1, 0), "U": (0, 1), "D": (0, -1)}
-    for d in dirs:
+    # 'UD' 器件的扇出方向序：LCD 信号脚必须先向下（v4 十四跑教训：先试 'U' 一通就返回 → SDA 先上到 y=1620 再折回，
+    #   顶层多出一段无意义的竖线，还把 LCD 背面横线区占住）。LCD 焊盘下方才是它的目标区（电源区/U1 都在下方）。
+    order_d = ["D", "U"] if dirs == "UD" else None
+    for d in (order_d or [dirs]):
         dx, dy = vec[d]
         # 沿方向逐格找第一个「两侧都空」的格点（出膨胀区）
         for step in range(1, int(FAN_MAX // PITCH) + 1):
@@ -330,6 +333,18 @@ def _u1_left_edge(u1):
     return min(p["x"] - p["pad"][1] / 2 for p in left)
 
 
+def _u1_right_edge(u1):
+    """U1 右列焊盘的右缘 x（绝对 mil）。"""
+    rx = max(p["x"] for p in u1["pads"])
+    right = [p for p in u1["pads"] if p["x"] == rx]
+    return max(p["x"] + p["pad"][1] / 2 for p in right)
+
+
+def _u1_rightcol_x(u1):
+    """U1 右列焊盘中心 x。"""
+    return max(p["x"] for p in u1["pads"])
+
+
 # 布局相关几何（main() 开头由焊盘读数推导后赋值；_waypoints/_col_geom 只读）
 U1V = 0.0      # U1 右列出线过孔列 x
 U1P = {}       # {pin: (x, y)} U1 各脚中心
@@ -348,21 +363,68 @@ def _col_geom(k):
     """
     pin = {0: 4, 1: 5, 2: 6, 3: 7, 4: 8, 5: 10}[k]
     py = round(U1P[pin][1])
-    yh = py                 # 横线与过孔同心向左（横线无法「比过孔低」——它从过孔出发）；相邻 pin 过孔间距 50 → 铜间距 50-20-10=20 ✓
-    # 左端 x 的两版教训：
-    #   ① 六根 stub 左端同一 x（U1 左缘-80）：COL5 的 A* 进线在 IN2 沿 x=5890 竖穿 y300–750 → 占死 COL0–4 引路点（39/51）。
-    #   ② 左端收进 U1 本体下方（左缘+70+30k）：A* 进线在本体下方 IN2 竖穿压过其它 COL 横线（自检 2 条 -10 真短路）。
-    #   → 现在：层改 IN1，左端放 U1 左侧并按 pin 高度错开（见下）。
-    # 层：IN1（横向偏好层）。教训（v4 二跑 41/51 + 自检 2 条真短路）：放 IN2 时 A* 进线也在 IN2 竖走，
-    #   x=6160 竖穿 y320–650 压过 COL0/COL1 横线（-10）。ROW 总线走 TOP/L16，COL 主干走 IN1 → 进线/主干/ROW 三者异层。
-    xk, hl = U1V, IN1
-    # 左端 x：U1 左缘左侧、「高 pin 更靠左」（v3 经验：A* 到达左端前从右上方斜下、过孔落在引路点附近，
-    #   高 pin 更靠左 → 每个过孔落点都在更高 y 横线左端的左侧、离更低 y 横线 ≥90）。
-    # 方向（曾写反 (5-k)，自检 6 条 -10 真短路）：高 pin（k 大、y 高）的引路竖线要往下穿过所有更低横线所在的高度，
-    #   所以高 pin 的左端必须比所有低 pin 的左端更靠左（xl 随 k 递减），竖线 x=xl-30 才落在低 pin 横线的左端之外。
-    xl = _u1_left_edge(GEO["u1"]) - 60 - 30 * k          # COL5 5854 … COL0 6004（高 pin 更靠左）
-    return {"xk": xk, "yh": yh, "py": py, "xl": xl, "hl": hl,
-            "xa": xl - 30, "ya": max(yh - 120, round(U1P[3][1]) + 20)}   # 引路：左端左侧 30 同 y → 竖直下 ≥120，但不低于 EN(pin3) y+20（EN 的 IN1 横线穿 U1 本体下方）
+    # ===== v4 定稿拓扑（十三跑教训：COL 横线 y 与左列换层过孔 y 重叠是死结）=====
+    #   U1 右列 pin y (450–750) 与左列有网脚 y (350/400/550/600/650/700) 重叠 4 个值；ROW/SDA/SCL 在 (6020, y) 打孔进左列 pad，
+    #   过孔贯通所有层 → 任何层上同 y 的 COL 横线经过 x=6020 都撞（自检 via_copper -5 ×3）。
+    #   解：COL 横线分两段，出 U1 本体左侧那段（IN1）的 y 避开左列换层过孔集合：
+    #     段① BOT：过孔(U1V,py) → BOT 横到竖线 x_k=6700+20k → BOT 竖到 y_h → BOT 横到本体左侧 x=6140（pad 右缘 6109+31）
+    #     段② IN1：过孔(6140, y_h) → IN1 横到左端 xl（y_h ∈ {450,500} ∪ {760,800,840,880}，均不在左列过孔集合）
+    #   交叉检查（全部通过）：x_k 随 k 递增、y_h 随 k 递增 → BOT 段的竖线/横线互不穿越；IN1 段平行。
+    yh = {0: 450, 1: 500, 2: 760, 3: 800, 4: 840, 5: 880}[k]
+    yh = yh + (py - round(U1P[pin][1]))        # 保持与焊盘读数联动（当前为 0）
+    xk = round((_u1_rightcol_x(GEO["u1"]) - 70 + 20 * k) / 10) * 10       # BOT 竖线列：右列 pad 中心 -70 起（6699+20k；≤6804 避开 U1V 过孔列）
+    _lp = next(p for p in GEO["u1"]["pads"] if p["x"] == min(q["x"] for q in GEO["u1"]["pads"]))
+    xi = round((_lp["x"] + _lp["pad"][1] / 2 + 31) / 10) * 10             # 段①→② 换层列：左列 pad 右缘 +31（过孔缘距 pad 21 ≥16）
+    hl = IN1
+    # 左端 x（IN1 段右→左）：U1 左缘左侧、「高 pin 更靠左」（引路竖线 x=xl-30 下行时落在低 pin 横线左端之外）。
+    xl = _u1_left_edge(GEO["u1"]) - 60 - 30 * k          # COL5 5854 … COL0 6004
+    return {"xk": xk, "yh": yh, "py": py, "xl": xl, "hl": hl, "xi": xi, "xb": BOT,
+            "xa": xl - 30, "ya": max(yh - 120, round(U1P[3][1]) + 20)}   # 引路：左端左侧 30 同 y → 竖直下 ≥120，但不低于 EN(pin3) y+20
+
+
+SIG_NETS = ("LCD_SDA", "LCD_SCL", "LCD_RST", "LCD_CS", "LCD_DC")   # rank 0..4
+SIG_LCD_PIN = {"LCD_SDA": 10, "LCD_SCL": 9, "LCD_RST": 11, "LCD_CS": 8, "LCD_DC": 7}
+SIG_U1_PIN = {"LCD_SDA": 33, "LCD_SCL": 32, "LCD_RST": 26, "LCD_CS": 25, "LCD_DC": 24}
+
+
+def _sig_geom(net):
+    """LCD → U1 信号 5 根的显式铺线几何（v4 十四跑定稿；全部由焊盘读数推导）。
+
+    区域死结（十三跑 46/51 根因）：信号 5 根要「向右下到 U1」，电源 3 根（LEDK/VBUS/3V3，LCD 最右三脚）要「向下进电源区」，
+    两者在 LCD 焊盘正下方的顶层必然交叉。解 = 按组分配层：
+      信号 5 根：TOP 短竖下 → 过孔 → IN1「横到竖列 → 竖到目标高 → 横到 U1」→ 过孔 → TOP 进 pad
+      电源 3 根：TOP 直落（不加路点）
+    无交叉条件：第一段横线高度与竖列 x 同序（rank 0 的 SDA 最高最左、rank 4 的 DC 最低最右）；
+      所有第一段横线「向左」（竖列在各自焊盘左侧），外圈长内圈短。
+    为什么显式铺线而不是路点（十四跑首跑实测）：A* 在路点之间自由选路——SDA 在 (5070,1440)→(5050,1460) 斜插绕过路点，
+      膨胀区盖住 SCL 的路点 → 「格点被占 L15:LCD_SDA」。同 COL 的教训：关键主干不能交给 A* 猜。
+    """
+    r = SIG_NETS.index(net)
+    lx, ly = GEO["pads"][f"LCD1_{SIG_LCD_PIN[net]}"]
+    ux, uy = GEO["pads"][f"U1_{SIG_U1_PIN[net]}"]
+    y1 = round((ly - 80 - 30 * r) / 10) * 10                  # 第一段 IN1 横线高（取整到栅格）
+    xs = round((GEO["pads"]["LCD1_11"][0] - 100 + 30 * r) / 10) * 10   # 竖列 x：RST 焊盘左侧 100 起
+    if SIG_U1_PIN[net] in (33, 32):                             # SDA/SCL 进左列
+        y2 = round(uy / 10) * 10
+        xv = round((ux - 60) / 10) * 10                         # 过孔列：与 ROW 换层过孔同列 (6020)，y 650/700 与 ROW 350–600 错开
+    else:
+        # RST/CS/DC 进顶排：从**上方**进（_exit_dirs 15–26 = 'U' 的本意）。
+        #   十四跑二跑教训：曾从下方进（过孔放 pad 正下方 y≈950、TOP 竖上）——① 三根横线同高 y=950 在 IN1 重叠（自检 -10 ×6）；
+        #   ② TOP 竖上段穿过模组本体顶层禁布区（屏蔽罩下有晶振/flash，pcb-rules §12）——显式铺线绕过了 A* 的禁布检查，自检也不查。
+        #   正确做法：IN1 横线在 pad 上方 60/90/120（三根阶梯、平行不交叉）→ 过孔 → TOP 竖下进 pad（exit dir 'U'）。
+        #   高度带检查：pad 上缘 1018 → 横线 ≥1060；R5 (y 1142) 在 x 6673 远离 → 1120 最高 ✓；LCD 焊盘下方区到 y 1060 之间 IN1 无其它线。
+        y2 = round((uy + 60 + 30 * (r - 2)) / 10) * 10
+        xv = round(ux / 10) * 10
+    # 横/竖段所在内层（十四跑三跑教训）：SDA/SCL 走 **IN2**、RST/CS/DC 走 **IN1**。
+    #   曾五根全放 IN1：SDA/SCL 的 IN1 横线 y 650/700 横贯 x 5051–6020，而 COL2–5 的「两段引路」竖线（x 5824–5984，从 y_h 下行到键区）
+    #   必须穿过它才能出 U1 左侧 → 同层交叉，COL2/COL3 引路路点「格点被占 L15:LCD_SDA」（49/51）。
+    #   IN2 上 ROW 横线 y 350–600 在 SDA/SCL 横线 650/700 下方 ✓；ROW 的 BOT 竖线换层点在 x≤5350 或 x 4260–4460 ✓。
+    #   分层结果：IN1 = COL 本体外段 + RST/CS/DC + DN/DP_MCU；IN2 = ROW 横线 + SDA/SCL + USB_DN/CC 走廊。两组互不穿越。
+    hl = IN2 if SIG_U1_PIN[net] in (33, 32) else IN1
+    # 焊盘中心 x **不取整**：LCD 12 脚间距 27.6，取整到 10mil 栅格后相邻脚距在 20/30 交替 → 过孔↔邻脚竖线铜间距只剩 5（自检抓到）。
+    #   SMD 焊盘宽 19.7 容得下 10mil 线从中心出；显式铺线不过 A*，坐标无需落栅格。
+    xp = lx
+    return {"xp": xp, "yp": ly, "y1": y1, "xs": xs, "y2": y2, "xv": xv, "uy": uy, "ux": ux, "hl": hl}
 
 
 def _waypoints(net, a, b, grid):
@@ -410,21 +472,23 @@ def _waypoints(net, a, b, grid):
     _x0 = round(min(max(_pw) + 70, _cut_l - 80) / 10) * 10          # 电源区右缘外、切割区左缘内
     # LCD SCL/SDA 的 IN2 竖线列 x：LCD 焊盘行最右一根有网脚（LEDK，x≈5400）右侧 200——它的 TOP 斜线向右下走，正下方不能打孔。
     #   教训：曾放 ROW0 竖线右侧 50（x=5400）→ 正好是 LEDK 焊盘正下方，TOP 斜线 (5400,1360)→(5550,1210) 挡住换层点。
-    _lcd_right = max(P[r][0] for r in P if r.startswith("LCD1_"))    # LCD 焊盘行最右一根（GND_12）
-    _xs = round((_lcd_right + 180) / 10) * 10
+    # ===== LCD 焊盘下方「信号 5 根 + 电源 3 根」联合拓扑（v4 十四跑定稿，人定；几何全部由读数推导）=====
+    #   区域事实（comps_v4 读数）：LCD 12 脚一行 y=1538、x 5124–5427；电源区 C2/C3 上缘 971；U1 pin24/25/26(DC/CS/RST) 在顶排 y≈1000、
+    #   pin32/33(SCL/SDA) 在左列 y 700/650。LCD 焊盘只能上下出（间距 27.6）。
+    #   死结（十三跑 46/51 的根因）：信号 5 根要「向右下到 U1」，电源 3 根（LEDK/VBUS/3V3 在 LCD 最右）要「向下进电源区」，
+    #   两者在 LCD 焊盘正下方（x 5150–5450, y 950–1540）的顶层必然交叉——谁先布谁封死另一组。
+    #   解（按组分配层，不逐根补路点）：
+    #     信号 5 根 = TOP 短竖下 → 过孔 → **IN1**「横到竖列 → 竖到目标高 → 横到 U1」→ 过孔 → TOP 进 pad。
+    #       无交叉充要条件：第一段横线高度与竖列 x 同序（rank 低者 y 高、x 左）：SDA(r0) SCL(r1) RST(r2) CS(r3) DC(r4)。
+    #       所有第一段横线都「向左」到竖列（竖列 x 在各自焊盘左侧），外圈长、内圈短，互不穿越。
+    #     电源 3 根 = **TOP 直落**电源区（焊盘正下方，x 5344–5400 → C3/U3），与信号异层，交叉全部合法。
+    #   与其它网的 IN1 冲突面（实测检查）：COL 的 IN1 段 y_h ≤ 880 且 x ≥ 5854 → 在信号竖列右侧、横线 y=940 下方 ✓；
+    #   （ROW 走 IN2 ✓）；EN/3V3 进 U1 右列的 IN1 线在 y ≤ 940 下方横穿 → SDA/SCL 竖线底端 650/700 处可能相遇，布线顺序上信号先占位。
+    #   ROW 走 IN2 ✓。几何与推导见 _sig_geom()（信号 5 根显式铺线，不走路点）。
+    # LCD → U1 信号 5 根：**显式铺线**（见 _sig_geom / main() 的 reps_extra 注入段），不走路点。
+    #   十四跑教训：路点式四段钉层 → A* 在路点间斜插绕行，膨胀区盖住相邻网的路点（「格点被占 L15:LCD_SDA」）。
+    #   电源 3 根（LEDK/VBUS/3V3 → LCD）不加路点：TOP 直落电源区（信号已全部让到 IN1，TOP 只剩它们）。
     W = {
-        # LCD → U1 左列（5 根，人定拓扑；v4 七~十跑教训）。
-        #   LCD 脚序（x 递增）GND 5124 / RST 5152 / SDA 5179 / SCL 5207 / CS 5234 / DC 5262 / GND… / 3V3 5344 / VBUS 5372 / LEDK 5400 / GND 5427；
-        #   U1 目标脚（y）：RST 950 / CS 900 / DC 850（上段）… SCL 700 / SDA 650（下段）。U1 在 LCD 右侧 800mil。
-        #   当前有效版本（48/51 自检 0）：RST/CS/DC 单路点 (U1x-200, U1y+200) TOP 45° 进上段（A* 会从 LCD 背面 TOP 绕行，可接受）；
-        #     SCL/SDA 焊盘下方 80 → IN2 横到电源区右侧（_xs 列）→ 竖下到目标 y → 横到 U1 左侧 60 → TOP 进下段（当前仍被 RST/CS 的绕行线封住出口，待解）。
-        #   试过并回退：把 RST/CS/DC 改成「焊盘竖上到 LCD 背面 TOP y+80/110/140 再横」→ A* 路径变化连锁把 ROW2/ROW3 挤到 IN1、
-        #     与 COL 的 IN1 横线撞车，自检 16 条真短路（45/51）。教训：布线顺序与层分配互相牵扯，改一组路点必须全量重跑看自检。
-        ("LCD_RST", "LCD1_11", "U1_26"): [(_x("U1_26") - 200, _y("U1_26") + 200, TOP)],
-        ("LCD_CS", "LCD1_8", "U1_25"): [(_x("U1_25") - 200, _y("U1_25") + 200, TOP)],
-        ("LCD_DC", "LCD1_7", "U1_24"): [(_x("U1_24") - 200, _y("U1_24") + 200, TOP)],
-        ("LCD_SCL", "LCD1_9", "U1_32"): [(_x("LCD1_9"), _y("LCD1_9") - 80, TOP), (_xs + 30, _y("LCD1_9") - 80, IN2), (_xs + 30, _y("U1_32"), IN2), (_x("U1_32") - 60, _y("U1_32"), IN2)],
-        ("LCD_SDA", "LCD1_10", "U1_33"): [(_x("LCD1_10"), _y("LCD1_10") - 80, TOP), (_xs, _y("LCD1_10") - 80, IN2), (_xs, _y("U1_33"), IN2), (_x("U1_33") - 60, _y("U1_33"), IN2)],
         # J1 → R 列（v4：J1 口朝板顶、信号脚在下 y≈2705；R 列 x≈6673 y 1142–2087；两者之间只有空气）。
         #   同走廊同层的两根线必撞（实测 USB_DN 路点被 USB_DP 占、CC2 被 CC1 占）→ 四根线用「层 × 侧」区分：
         #     CC1  TOP 右走廊（J1 最右 6348 → R5 最下 1142）   CC2  BOT 左走廊（J1 最左 6230 → R6 最上 2087）
@@ -452,11 +516,20 @@ def _waypoints(net, a, b, grid):
         })
     else:
         # ===== 4 层板：3V3/EN（pin2/3）、USB_DN/DP_MCU（pin13/14）进 U1 右侧 =====
-        #   pad 59×35 的过孔禁布半径 30+16=46 → 过孔只能放到 U1V 列；IN1 走到 (U1V, pin_y) 打孔、顶层短横进。
-        #   实测不加约束：COL4 顶层沿过孔列竖走封死 pin10/13 过孔位；COL5 IN2 沿过孔列竖下封死 pin13/14。
+        #   pad 59×35 的过孔禁布半径 30+16=46 → 过孔只能放到 U1V 列；最后一步顶层短横进。
+        #   3V3/EN 走 **BOT 低走**（v4 十四跑实测）：IN1 上从电源区（x≈5200）横穿到 U1V 列 (6820) 没有任何可用 y——
+        #     y 350/400 在 x=6020 被 ROW0/ROW1 换层过孔占；450/500 是 COL0/COL1 的 IN1 段；550–700 是 ROW2/3/SDA/SCL 过孔；
+        #     760–880 是 COL2–5 的 IN1 段（十四跑首跑 3V3 IN1 横线 y=880 与 COL5 y_h=880 铜间距 -10 真短路）。
+        #     BOT 上 COL 的 BOT 段全部 y≥450、ROW 竖线在 x≤5350 列 → y 330/340 横线畅通（天线 keepout 上缘 275.6+EDGE 20=295.6 之下禁布）。
+        #   DN/DP_MCU（pin13/14 y 900/950）走 IN1：该高度 x>6250 的 IN1 上只有 RST/CS/DC 横线到 x 6149–6249 就止（过孔），不冲突。
         #   COL0–5 不用路点——主干「显式铺线」（见 main() 的 reps_extra 注入段）。
         #   pin_y 从焊盘读数取（U1P['pin号']），不手抄：布局 v4 J1 rot=180 教训——手抄的 y 在布局一改就全错。
-        for _pin in (2, 3, 13, 14):
+        _ko_top = max(k[3] for k in GEO["place"].get("cutouts_mil", [[0, 0, 0, 0]]))   # 切割区上缘（236）
+        _ant_top = GEO["place"]["antenna_keepout_mil"][3]                               # 天线区上缘（275.6）
+        _y_low = round((_ant_top + EDGE + TRACE_W / 2 + 10) / 10) * 10                   # BOT 低走横线 y：295.6+5+10 → 320
+        for _pin, _yl in ((2, _y_low), (3, _y_low + 20)):
+            W[(None, None, f"U1_{_pin}")] = [(None, _yl, BOT), (U1V, U1P[_pin][1], BOT)]   # x=None：起点正下方换到 BOT
+        for _pin in (13, 14):
             W[(None, None, f"U1_{_pin}")] = [(U1V, U1P[_pin][1], IN1)]
         # ===== ROW0–3 键区端 → U1 左列：整体层规划（人定，不交给 A*）=====
         #   背景：键区 ROW 行序（y 2445/1695/945/195）与 U1 左列脚序（350/400/600/550）交叉——ROW0 最上行到最低脚，
@@ -466,9 +539,11 @@ def _waypoints(net, a, b, grid):
         #     BOT 竖线 ↔ IN2 横线 异层 → 交叉全部合法；TOP 只留焊盘扇出和最后一小段进 pad。
         #   x 约束：电源区（U2/U3/C1/C2/C3/C5/R1/R4，SMD 仅 TOP）左右两侧各留 ≥70；ROW0 在右（x_0，上方已算）、ROW1/2/3 在左。
         _x1, _x2, _x3 = (round((_x - d) / 10) * 10 for _x, d in ((min(_pw), 100), (min(_pw), 200), (min(_pw), 300)))
+        #   第四路点 (U1 左列 x-60, 同 y, IN2)：把横线终点也钉在 IN2——否则 A* 比较「IN2 横走 1600mil 的 WRONG_WAY 惩罚 240」
+        #   vs「打孔到 IN1 无惩罚 + 2 过孔 160」后选 IN1，与 COL 的 IN1 横线撞车（v4 十二跑自检 5：ROW2/ROW3 L15 ↔ COL 0mil）。
         for _net, _d, _pin, _xv in (("ROW0", "D05_1", "U1_39", _x0), ("ROW1", "D15_1", "U1_38", _x1),
                                     ("ROW2", "D25_1", "U1_34", _x2), ("ROW3", "D35_1", "U1_35", _x3)):
-            W[(_net, None, _pin)] = [(_xv, _y(_d), BOT), (_xv, _y(_pin), BOT), (_xv, _y(_pin), IN2)]
+            W[(_net, None, _pin)] = [(_xv, _y(_d), BOT), (_xv, _y(_pin), BOT), (_xv, _y(_pin), IN2), (_x(_pin) - 60, _y(_pin), IN2)]
         # LCD_SDA/SCL 的路点已在上方通用表（TOP 竖下 → IN2 → TOP 进 pad）。
         #   曾在此钉 TOP 路点 (pad 左缘-65, y)：被 ROW 进 pad 的 TOP 短横挡住、「A* 到不了」。
         # COL0–5 进 stub 左端前的「两段引路」路点（几何由 _col_geom 统一推导）。
@@ -485,10 +560,19 @@ def _waypoints(net, a, b, grid):
         if n is not None and n != net:
             continue
         if ra in (None, a) and rb in (None, b):
-            return list(wps)
+            return _fit_layers(wps)
         if ra in (None, b) and rb in (None, a):
-            return [None] + list(reversed(wps))  # 反向：首路点 None = 直接从当前点出发
+            return _fit_layers([None] + list(reversed(wps)))  # 反向：首路点 None = 直接从当前点出发
     return []
+
+
+def _fit_layers(wps):
+    """路点层适配当前层数。两层板没有 IN1/IN2：内层路点一律落到底层（两层时 BOT 是唯一可换层的一层）。
+    教训（v4 十四跑）：通用表里的 LCD/CC/DN/DP 路点用了 IN1/IN2 常量，--layers 2 时直接 KeyError 15/16 崩溃——
+    布局 v4 是按 4 层设计的（模组贴边、右列只有一列过孔位），两层模式对 v4 只保证「不崩且如实报告未连通数」。"""
+    if len(ALL_LAYERS) == 4:
+        return list(wps)
+    return [None if wp is None else (wp[0], wp[1], (BOT if wp[2] in (IN1, IN2) else wp[2])) for wp in wps]
 
 
 def _route_via(grid, s_, g_, net, wps, sd, gd):
@@ -871,7 +955,9 @@ def main(argv=None):
     #   教训（v2 布局首跑）：VBUS 先布 → 它的 LCD1_3→J1 过路线把 U1 左上角竖向通道占了，3V3 到 LCD1_4 走不通；
     #   COL5 的斜线 + VBUS y=600 横线 + LEDK y=710 横线三面夹死 REXT（R4→U3 只有 280mil）。
     #   规则：**电源区内部短线先于跨区过路线**——REXT、3V3 分支先占住自己的区域，再让过路线绕。
-    LCD_FIRST = ["LCD_RST", "LCD_CS", "LCD_DC", "LCD_SCL", "LCD_SDA", "LEDK",
+    #   LCD 五根：SDA/SCL 走 IN2（焊盘下方打孔）必须先布——否则 RST/CS 的 TOP 绕行线（CS 绕到 x=5100 的横线 y=1440）
+    #   穿过 SDA/SCL 焊盘正下方，封死换层点（v4 四层 48/51 的直接原因）。RST/CS/DC 走 LCD 背面 TOP，后布不受影响。
+    LCD_FIRST = ["LCD_SDA", "LCD_SCL", "LCD_RST", "LCD_CS", "LCD_DC", "LEDK",
                  "REXT",                     # 电源区短线先于跨区过路线（见上方教训）
                  "VBUS", "3V3",              # 屏上方 y 1640–1760 只有 ~120mil 高度，3V3/LEDK/VBUS 三根到 LCD 的电源线
                  "USB_DP", "USB_DN", "CC1", "CC2", "EN", "COL0"]   #   都要绕那里；VBUS 端点最多（U3/C1/U2/J1/LCD）先占，3V3 后绕
@@ -920,21 +1006,59 @@ def main(argv=None):
             u1p = next((q for q in pts if q["ref"] == f"U1_{ {0:4,1:5,2:6,3:7,4:8,5:10}[k] }"), None)
             if u1p:
                 g = _col_geom(k)
-                py, xk, yh, xl, hl = g["py"], g["xk"], g["yh"], g["xl"], g["hl"]
-                segs_fixed = [(TOP, xk, py, u1p["x"], u1p["y"]), (hl, xk, py, xl, yh)]
+                py, xk, yh, xl, hl, xi = g["py"], g["xk"], g["yh"], g["xl"], g["hl"], g["xi"]
+                # 五段（见 _col_geom 文档）：TOP 短横进 pad | BOT 横到竖线 | BOT 竖到 y_h | BOT 横到本体左侧 xi | 过孔 | IN1 横到左端
+                segs_fixed = [(TOP, U1V, py, u1p["x"], u1p["y"]),
+                              (BOT, U1V, py, xk, py), (BOT, xk, py, xk, yh), (BOT, xk, yh, xi, yh),
+                              (hl, xi, yh, xl, yh)]
                 for (L, x1, y1, x2, y2) in segs_fixed:
+                    if x1 == x2 and y1 == y2:
+                        continue
                     lines.append({"net": net, "layer": L, "x1": x1, "y1": y1, "x2": x2, "y2": y2, "w": TRACE_W, "direct": True})
                     grid.block_seg(x1, y1, x2, y2, net, L)
-                vias.append({"net": net, "x": xk, "y": py, "hole": VIA_HOLE, "dia": VIA_DIA})
-                grid.block_circle(xk, py, VIA_DIA / 2, [net], list(ALL_LAYERS))
-                grid.block_circle(xk, py, VIA_DIA / 2, [net], ["via"], VIA_DIA / 2 + CLEAR)
+                for (vx, vy, vl) in ((U1V, py, None), (xi, yh, None)):
+                    vias.append({"net": net, "x": vx, "y": vy, "hole": VIA_HOLE, "dia": VIA_DIA})
+                    grid.block_circle(vx, vy, VIA_DIA / 2, [net], list(ALL_LAYERS))
+                    grid.block_circle(vx, vy, VIA_DIA / 2, [net], ["via"], VIA_DIA / 2 + CLEAR)
                 merged.add(u1p["ref"])
-                for (qx, qy) in ((xk, py), (xl, yh)):
+                for (qx, qy) in ((U1V, py), (xk, py), (xk, yh), (xi, yh), (xl, yh)):
                     ix, iy = grid.idx(qx, qy)
                     for L in ([hl] if (qx, qy) == (xl, yh) else ALL_LAYERS):
                         cur = grid.occ[L][iy][ix]
                         grid.occ[L][iy][ix] = (set(cur) if cur else set()) | {net}
                 reps_extra.append({"x": xl, "y": yh, "ref": f"U1_{net}_stub", "layers": [hl]})
+        # ===== 4 层板：LCD → U1 信号 5 根「显式铺线」（拓扑与推导见 _sig_geom）=====
+        #   五段：TOP 短竖下 | IN1 横到竖列 | IN1 竖到目标高 | IN1 横到 U1 侧 | TOP 进 pad（左列：短横；顶排：短竖上）
+        #   两个过孔：(xp, y1) 焊盘正下方、(xv, y2) U1 侧。全部两端焊盘 merged → 该网不再进 Prim（单链路网）。
+        if len(ALL_LAYERS) == 4 and net in SIG_NETS:
+            g = _sig_geom(net)
+            u1p = next((q for q in pts if q["ref"] == f"U1_{SIG_U1_PIN[net]}"), None)
+            lcdp = next((q for q in pts if q["ref"] == f"LCD1_{SIG_LCD_PIN[net]}"), None)
+            if u1p and lcdp:
+                xp, yp, y1, xs, y2, xv, hl = g["xp"], g["yp"], g["y1"], g["xs"], g["y2"], g["xv"], g["hl"]
+                if SIG_U1_PIN[net] in (33, 32):
+                    segs_fixed = [(TOP, xp, yp, xp, y1), (hl, xp, y1, xs, y1), (hl, xs, y1, xs, y2),
+                                  (hl, xs, y2, xv, y2), (TOP, xv, y2, u1p["x"], u1p["y"])]
+                else:
+                    segs_fixed = [(TOP, xp, yp, xp, y1), (hl, xp, y1, xs, y1), (hl, xs, y1, xs, y2),
+                                  (hl, xs, y2, xv, y2), (TOP, xv, y2, xv, u1p["y"])]
+                for (L, x1, y1_, x2, y2_) in segs_fixed:
+                    if x1 == x2 and y1_ == y2_:
+                        continue
+                    lines.append({"net": net, "layer": L, "x1": x1, "y1": y1_, "x2": x2, "y2": y2_, "w": TRACE_W, "direct": True})
+                    grid.block_seg(x1, y1_, x2, y2_, net, L)
+                for (vx, vy) in ((xp, y1), (xv, y2)):
+                    vias.append({"net": net, "x": vx, "y": vy, "hole": VIA_HOLE, "dia": VIA_DIA})
+                    grid.block_circle(vx, vy, VIA_DIA / 2, [net], list(ALL_LAYERS))
+                    grid.block_circle(vx, vy, VIA_DIA / 2, [net], ["via"], VIA_DIA / 2 + CLEAR)
+                # 栅格放行（同 COL 段）：拐点格点对本网开放，末点对目标层开放
+                for (qx, qy) in ((xp, y1), (xs, y1), (xs, y2), (xv, y2)):
+                    ix, iy = grid.idx(qx, qy)
+                    for L in ALL_LAYERS:
+                        cur = grid.occ[L][iy][ix]
+                        grid.occ[L][iy][ix] = (set(cur) if cur else set()) | {net}
+                merged.update({u1p["ref"], lcdp["ref"]})
+                links.append({"net": net, "from": lcdp["ref"], "to": u1p["ref"], "segs": len(segs_fixed), "vias": 2, "direct": True})
         for dev, qs in by_dev.items():
             base = qs[0]
             # USB-C 同名脚（A6/B6、A7/B7）中间隔着异网脚，不能直连；标准画法：各自从焊盘下端往下，
