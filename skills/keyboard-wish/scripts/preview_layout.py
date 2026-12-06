@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""把 pcb_layout.py 的规划画成 SVG 预览图（不依赖 EDA 会话、不依赖第三方库）。
+
+为什么要这一步（规则：「返回值说成功 ≠ 真成功，要看图」）：
+  布局 v3 的 4 个硬伤（轴体超框 / USB 朝内 / 二极管压轴体 / 阻容挤）断言全过，
+  用户一眼从渲染图看出——断言只能证明「写了的规则」，图能暴露「没写的」。
+  这个脚本把规划 JSON 画成 SVG：轴体真实障碍（焊盘 + 铜圆）画黑、二极管画红、
+  天线净空画橙虚线，带 mm 刻度。布局改完先看这张图，再写进 EDA。
+
+用法：
+  python preview_layout.py --place pcb_place.json --out layout.svg [--png layout.png]
+  --png 需要 Edge（headless --screenshot），没有就只出 SVG。
+退出码：0 成功；2 输入错误。
+"""
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+MIL = 0.0254
+COLOR = {"switch": "#999999", "diode": "#e04040", "passive": "#30c090", "lcd": "#3080ff",
+         "mcu": "#ff9020", "connector": "#c060ff"}
+EDGE_CANDIDATES = [
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+]
+
+
+def render_svg(plan: dict, scale: int = 8) -> str:
+    pl = plan["place"]
+    W, H = [v * MIL for v in plan["board_mil"]]
+    pad_top = 10.0                       # 板顶上方留给 J1 伸出量
+    X = lambda x: x * scale
+    Y = lambda y: (H + pad_top - y) * scale
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{(W + 8) * scale}" height="{(H + pad_top + 8) * scale}" font-family="sans-serif">',
+         f'<rect width="100%" height="100%" fill="#111"/>',
+         f'<rect x="{X(0)}" y="{Y(H)}" width="{W * scale}" height="{H * scale}" fill="#0a2a0a" stroke="#d020f0" stroke-width="2"/>']
+    for d, v in sorted(pl.items()):
+        b = [x * MIL for x in v["bbox_mil"]]
+        k = v["kind"]
+        o.append(f'<rect x="{X(b[0]):.1f}" y="{Y(b[3]):.1f}" width="{(b[2] - b[0]) * scale:.1f}" '
+                 f'height="{(b[3] - b[1]) * scale:.1f}" fill="{COLOR.get(k, "#fff")}" '
+                 f'fill-opacity="{0.18 if k == "switch" else 0.75}" stroke="#fff" stroke-width="0.6"/>')
+        if k == "switch":
+            for (cx, cy, r) in v.get("obstacles_mil", []):
+                o.append(f'<circle cx="{X(cx * MIL):.1f}" cy="{Y(cy * MIL):.1f}" r="{r * MIL * scale:.1f}" fill="#000"/>')
+            o.append(f'<text x="{X(v["axis_mil"][0] * MIL):.1f}" y="{Y(v["axis_mil"][1] * MIL) + 4:.1f}" '
+                     f'font-size="11" fill="#ff0" text-anchor="middle">+</text>')
+        else:
+            o.append(f'<text x="{X((b[0] + b[2]) / 2):.1f}" y="{Y((b[1] + b[3]) / 2) + 3:.1f}" '
+                     f'font-size="{6 if k == "diode" else 9}" fill="#fff" text-anchor="middle">{d}</text>')
+    for c in plan.get("cutouts_mil", []):          # 板框切割区（天线净空）：画成背景色 + 红虚线
+        c = [v * MIL for v in c]
+        o.append(f'<rect x="{X(c[0]):.1f}" y="{Y(c[3]):.1f}" width="{(c[2] - c[0]) * scale:.1f}" '
+                 f'height="{(c[3] - c[1]) * scale:.1f}" fill="#111" stroke="#ff3030" stroke-width="1.5" stroke-dasharray="5,4"/>')
+        o.append(f'<text x="{X((c[0] + c[2]) / 2):.1f}" y="{Y(c[1]) - 5:.1f}" font-size="11" fill="#ff6060" text-anchor="middle">切割区(天线净空)</text>')
+    k = plan.get("antenna_keepout_mil")
+    if k:
+        k = [v * MIL for v in k]
+        o.append(f'<rect x="{X(k[0]):.1f}" y="{Y(k[3]):.1f}" width="{(k[2] - k[0]) * scale:.1f}" '
+                 f'height="{(k[3] - k[1]) * scale:.1f}" fill="none" stroke="orange" stroke-width="2" stroke-dasharray="6,4"/>')
+    for x in range(0, int(W) + 1, 20):
+        o.append(f'<text x="{X(x)}" y="{(H + pad_top + 2) * scale}" font-size="11" fill="#ccc" text-anchor="middle">{x}</text>')
+    for y in range(0, int(H) + 1, 20):
+        o.append(f'<text x="{X(0) - 14}" y="{Y(y) + 4}" font-size="11" fill="#ccc" text-anchor="end">{y}</text>')
+    o.append(f'<text x="10" y="18" font-size="14" fill="#fff">pcb_layout {W}×{H} mm  '
+             f'黑=轴体真实障碍(焊盘+铜圆)  红=二极管  橙虚线=天线段  红虚线=板框切割区  单位 mm  issues={len(plan.get("issues", []))}</text>')
+    o.append("</svg>")
+    return "\n".join(o)
+
+
+def svg_to_png(svg: Path, png: Path, width: int, height: int) -> bool:
+    edge = next((p for p in EDGE_CANDIDATES if Path(p).exists()), None)
+    if not edge:
+        return False
+    url = "file:///" + str(svg.resolve()).replace("\\", "/")
+    subprocess.run([edge, "--headless", "--disable-gpu", "--hide-scrollbars", f"--window-size={width},{height}",
+                    f"--screenshot={png}", url], capture_output=True, timeout=60)
+    return png.exists()
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--place", required=True, help="pcb_layout.py 输出")
+    ap.add_argument("--out", required=True, help="输出 .svg")
+    ap.add_argument("--png", default=None, help="可选：同时输出 .png（需 Edge）")
+    ap.add_argument("--scale", type=int, default=8)
+    ns = ap.parse_args(argv)
+    plan = __import__("json").loads(Path(ns.place).read_text(encoding="utf-8"))
+    Path(ns.out).write_text(render_svg(plan, ns.scale), encoding="utf-8")
+    print(f"SVG → {ns.out}")
+    if ns.png:
+        W, H = [v * MIL for v in plan["board_mil"]]
+        ok = svg_to_png(Path(ns.out), Path(ns.png), int((W + 8) * ns.scale), int((H + 18) * ns.scale))
+        print(("PNG → " + ns.png) if ok else "[warn] 未找到 Edge，未生成 PNG")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
