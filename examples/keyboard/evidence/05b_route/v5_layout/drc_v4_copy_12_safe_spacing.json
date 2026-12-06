@@ -1,0 +1,151 @@
+{
+ "note": "pcb_drc.py 汇总",
+ "n_top": 2,
+ "by_type": [
+  {
+   "errorType": "No Connection",
+   "errorObjType": null,
+   "count": 184
+  },
+  {
+   "errorType": "Safe Spacing",
+   "errorObjType": null,
+   "count": 12
+  }
+ ],
+ "real_violations": 12,
+ "rows": [
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e4 ↔ : e291",
+   "min": 0,
+   "need": 1.1800000000000002,
+   "objs": [
+    "c078f14045ac6eab",
+    "1ff3edaa3f2e4ff7"
+   ]
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e4 ↔ : e294",
+   "min": 0,
+   "need": 1.1800000000000002,
+   "objs": [
+    "c078f14045ac6eab",
+    "34570a40d9d4d1c8"
+   ]
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e4 ↔ : e297",
+   "min": 0,
+   "need": 1.1800000000000002,
+   "objs": [
+    "c078f14045ac6eab",
+    "8d3e3bca211e1154"
+   ]
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e4 ↔ : e300",
+   "min": 0,
+   "need": 1.1800000000000002,
+   "objs": [
+    "c078f14045ac6eab",
+    "1b65b99e991baa55"
+   ]
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e4 ↔ : e303",
+   "min": 0,
+   "need": 1.1800000000000002,
+   "objs": [
+    "c078f14045ac6eab",
+    "6ef3cb07f4e615dc"
+   ]
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e4 ↔ : e306",
+   "min": 0,
+   "need": 1.1800000000000002,
+   "objs": [
+    "c078f14045ac6eab",
+    "e8fdaf36df31a71c"
+   ]
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e4 ↔ : e291",
+   "min": 0,
+   "need": 0.6929000000000001,
+   "objs": [
+    "c078f14045ac6eab",
+    "1ff3edaa3f2e4ff7"
+   ]
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e4 ↔ : e294",
+   "min": 0,
+   "need": 0.6929000000000001,
+   "objs": [
+    "c078f14045ac6eab",
+    "34570a40d9d4d1c8"
+   ]
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e4 ↔ : e297",
+   "min": 0,
+   "need": 0.6929000000000001,
+   "objs": [
+    "c078f14045ac6eab",
+    "8d3e3bca211e1154"
+   ]
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e4 ↔ : e300",
+   "min": 0,
+   "need": 0.6929000000000001,
+   "objs": [
+    "c078f14045ac6eab",
+    "1b65b99e991baa55"
+   ]
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e4 ↔ : e303",
+   "min": 0,
+   "need": 0.6929000000000001,
+   "objs": [
+    "c078f14045ac6eab",
+    "6ef3cb07f4e615dc"
+   ]
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e4 ↔ : e306",
+   "min": 0,
+   "need": 0.6929000000000001,
+   "objs": [
+    "c078f14045ac6eab",
+    "e8fdaf36df31a71c"
+   ]
+  }
+ ]
+}

@@ -68,7 +68,7 @@ def main(argv=None) -> int:
             obj = ed.get("obj1Suffix", "") + " ↔ " + ed.get("obj2Suffix", "")
             by_obj[(key[0], key[1], obj)] += 1
             rows.append({"type": key[0], "objType": key[1], "obj": obj, "min": ed.get("minDistance"), "need": ed.get("clearance"),
-                         "objs": [ed.get("obj1"), ed.get("obj2")]})
+                         "objs": [ed.get("obj1"), ed.get("obj2")], "pos": ed.get("position")})   # pos=内部单位，只用于分区域，不当绝对坐标
     real = sum(v for k, v in by_type.items() if k[0] != "No Connection")
     rep = {"note": "pcb_drc.py 汇总", "n_top": r.get("n"), "by_type": [{"errorType": k[0], "errorObjType": k[1], "count": v} for k, v in by_type.most_common()],
            "real_violations": real, "rows": rows}

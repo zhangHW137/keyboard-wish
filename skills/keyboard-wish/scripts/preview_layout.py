@@ -50,6 +50,9 @@ def render_svg(plan: dict, scale: int = 8, zoom=None) -> str:
         if k == "switch":
             for (cx, cy, r) in v.get("obstacles_mil", []):
                 o.append(f'<circle cx="{X(cx * MIL):.1f}" cy="{Y(cy * MIL):.1f}" r="{r * MIL * scale:.1f}" fill="#000"/>')
+            # NPTH（中心孔 Ø4.0 + 两固定脚 Ø1.7）：画成红边空心圈。教训：v4 预览没画孔，「本体全在板内」看了图却漏掉中心孔超板顶。
+            for (cx, cy, drill) in v.get("npth_mil", []):
+                o.append(f'<circle cx="{X(cx * MIL):.1f}" cy="{Y(cy * MIL):.1f}" r="{drill / 2 * scale:.1f}" fill="none" stroke="#ff4040" stroke-width="1.2"/>')
             o.append(f'<text x="{X(v["axis_mil"][0] * MIL):.1f}" y="{Y(v["axis_mil"][1] * MIL) + 4:.1f}" '
                      f'font-size="11" fill="#ff0" text-anchor="middle">+</text>')
         else:

@@ -11,9 +11,10 @@ NPTH 的做法（实测 4.1.126）：
   - layer 12 = 多层；padNumber 空串；net 空串；焊盘直径 = 孔径（非金属化孔的「焊盘」只是阻焊开窗，同径即可）
   - 回读 getState_Metallization() 必须是 false，否则就是 PTH 了
 
-幂等：按坐标匹配删除本脚本上次放的 NPTH（±0.5mil），再重放。
+幂等（自包含，不依赖外部报告）：板上所有「独立 NPTH 且不在本次目标位置/孔径上」的一律删除；目标位上已有同径孔则保留不重建。
+  --prev-report 只做交叉校验。教训：旧版靠「上次报告的 id」删旧孔，两次实战都传错文件 → 删旧 0 → 板上 144 个孔。
 用法：
-  python add_mx_holes.py --session <id> --axis mx_axis.json --out mx_holes_report.json [--dry-run]
+  python add_mx_holes.py --session <id> --axis mx_axis.json --out mx_holes_report.json [--dry-run] [--prev-report 上次报告]
 退出码：0 全部建成且回读一致；1 有问题；2 输入错误。
 """
 from __future__ import annotations
@@ -31,18 +32,28 @@ JS = r"""
 const a = __CLI__.args;
 const out = { deleted: 0, created: [], errors: [] };
 const isNpth = p => { try { return p.getState_Layer() === 12 && p.getState_Metallization() === false && !p.getState_Net() && !(p.getState_PadNumber?.() || '').length; } catch (e) { return false; } };
-// 1. 幂等：删除「上次报告里记录的」+「落在目标位置上的」独立 NPTH。只按目标位置删不够——布局一改，旧孔就不在目标位置上了
+const onTarget = p => a.holes.some(h => Math.abs(p.getState_X() - h.x) < 0.5 && Math.abs(p.getState_Y() - h.y) < 0.5 && Math.abs(((p.getState_Hole() || [])[1] || 0) - h.d) < 0.5);
+// 1. 幂等（自包含，2026-12-06 改）：板上所有「不在本次目标位置上」的独立 NPTH 一律视为旧孔删除。
+//    旧逻辑 = 删 prevIds + 删落在目标位置上的 → 依赖调用方传对「上一次真实写入报告」。两次实战都传错（传了更早一轮的报告 /
+//    预检文件）：旧孔 id 对不上 → 删旧 0 → 板上 144 个孔（新旧各 72）且 DRC 报重叠。现在不依赖外部文件；
+//    prevIds 只用于交叉校验（报告里说上次建了这些，若它们仍在板上且不在目标位，必须都被删掉）。
+const stale = [];
+const kept = [];
 if (!a.dryRun) {
-  const del = [];
-  for (const id of (a.prevIds || [])) { try { const p = await eda.pcb_PrimitivePad.get(id); if (p && p.getState_PrimitiveId() === id && isNpth(p)) del.push(id); } catch (e) {} }
+  const del = new Set();
   for (const p of (await eda.pcb_PrimitivePad.getAll() || [])) {
     if (!isNpth(p)) continue;
-    if ((a.prevIds || []).includes(p.getState_PrimitiveId())) continue;
-    if (a.holes.some(h => Math.abs(p.getState_X() - h.x) < 0.5 && Math.abs(p.getState_Y() - h.y) < 0.5)) del.push(p.getState_PrimitiveId());
+    if (onTarget(p)) { kept.push(p.getState_PrimitiveId()); continue; }    // 已在目标位且孔径一致 → 保留，不重建
+    const id = p.getState_PrimitiveId();
+    del.add(id);
+    if ((a.prevIds || []).includes(id)) stale.push(id);
   }
-  if (del.length) { await eda.pcb_PrimitivePad.delete([...new Set(del)]); out.deleted = new Set(del).size; }
-  // 2. 放孔
+  if (del.size) { await eda.pcb_PrimitivePad.delete([...del]); out.deleted = del.size; }
+  // 2. 只补目标位上还没有的孔
+  const keptXY = [];
+  for (const p of (await eda.pcb_PrimitivePad.getAll() || [])) if (kept.includes(p.getState_PrimitiveId())) keptXY.push([p.getState_X(), p.getState_Y(), (p.getState_Hole() || [])[1] || 0]);
   for (const h of a.holes) {
+    if (keptXY.some(([x, y, d]) => Math.abs(x - h.x) < 0.5 && Math.abs(y - h.y) < 0.5 && Math.abs(d - h.d) < 0.5)) continue;
     try {
       const p = await eda.pcb_PrimitivePad.create(12, '', h.x, h.y, 0, ['ELLIPSE', h.d, h.d], '', ['ROUND', h.d], 0, 0, 0, false, 0);
       out.created.push(p.getState_PrimitiveId());
@@ -53,6 +64,7 @@ if (!a.dryRun) {
 const after = (await eda.pcb_PrimitivePad.getAll() || []).filter(isNpth);
 out.readback = after.map(p => ({ id: p.getState_PrimitiveId(), x: p.getState_X(), y: p.getState_Y(), d: (p.getState_Hole() || [])[1], met: p.getState_Metallization() }));
 out.totalNpth = after.length;
+out.staleFromPrev = stale;
 return out;
 """
 
@@ -63,7 +75,7 @@ def main(argv=None) -> int:
     ap.add_argument("--axis", required=True, help="mx_axis.py 输出（须用布局后的 pcb_comps 生成）")
     ap.add_argument("--out", required=True)
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--prev-report", default=None, help="上次 add_mx_holes.py 的 --out 报告（取 readback[].id 做幂等删除）")
+    ap.add_argument("--prev-report", default=None, help="上次 add_mx_holes.py 的 --out 报告（仅做交叉校验；删除已自包含，不依赖此文件）")
     ap.add_argument("--cli", default=None)
     ns = ap.parse_args(argv)
     ax = json.loads(Path(ns.axis).read_text(encoding="utf-8"))
@@ -78,6 +90,10 @@ def main(argv=None) -> int:
         prev_ids = [p["id"] for p in json.loads(Path(ns.prev_report).read_text(encoding="utf-8")).get("readback", []) if p.get("id")]
     r = invoke(find_cli(ns.cli), ns.session, JS, args={"holes": holes, "dryRun": ns.dry_run, "prevIds": prev_ids}, timeout_ms=300000)
     bad = list(r.get("errors", []))
+    # 最终态校验在下面（回读集合 == 目标集合）。这里只拦「删了旧孔但 create 全部报错」的真故障；
+    # 「删旧 72 / 本次 create 0」是合法的（目标位孔上一轮已建好，走保留分支），曾误报过。
+    if r.get("errors") and not r.get("created"):
+        bad.append(f"删除了 {r.get('deleted')} 个旧孔且全部 create 失败（板上 NPTH 可能不足，检查 errors）")
     got = {(round(p["x"], 1), round(p["y"], 1), round(p["d"], 1)) for p in r.get("readback", [])}
     want = {(round(h["x"], 1), round(h["y"], 1), round(h["d"], 1)) for h in holes}
     missing = want - got

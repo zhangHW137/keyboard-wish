@@ -56,6 +56,11 @@ WRONG_WAY = 0.0
 DEBUG = False
 # 过孔净空松弛（mil）：0 = 严格按「外径/2 + CLEAR」。栅格 10mil 量化后过孔-走线实际铜间距在 2..6 之间，由 EDA 真 DRC 终裁
 VIA_SLACK = 0.0
+# NPTH 孔缘额外净空（mil）：嘉立创《生产制作工艺详解》—— NPTH「孔补偿 0.15mm 后距线 0.2mm 以上」。
+#   钻孔会偏大，所以按孔缘算要 ≥ 0.2 + 0.15 = 0.35mm；走线靠 CLEAR(6mil=0.152) 让开，障碍半径再加 (0.35−0.152)=0.198mm。
+#   教训（2026-12-06 布局 v5）：按真实半径登记时实测走线距中心孔缘最小 0.205mm，刚好卡在 0.2 而没算补偿。pcb-rules.md §12 R9。
+NPTH_HOLE_COMP_MM, NPTH_TO_TRACE_MM = 0.15, 0.2     # 官方：孔补偿 0.15 / 补偿后距线 0.2
+NPTH_EXTRA = round(((NPTH_HOLE_COMP_MM + NPTH_TO_TRACE_MM) / 0.0254 - CLEAR), 2)   # mil：= 0.35mm − CLEAR(6mil) = 7.76
 INFLATE = 12.5   # 精确值：线宽/2 + CLEAR。曾用保守 20，结果 J1(间距 19.7)/LCD(27.6) 焊盘被邻脚膨胀区整个盖住出不去
 OCC_TRACE, OCC_VIA = 11.0, 16.0   # 过孔：外径/2+CLEAR=16
 DIAG = math.sqrt(2.0)
@@ -852,8 +857,9 @@ def main(argv=None):
             grid.block_circle(o["x"], o["y"], o["r"], [], list(ALL_LAYERS))
             pads_all.append((o["x"], o["y"], ("circle", o["r"] * 2, 0, 0), "", list(ALL_LAYERS), f"{c['d']}_fill_{o['id']}"))
     for h_ in holes:
-        grid.block_circle(h_["x"], h_["y"], h_["d"] / 2, [], list(ALL_LAYERS))
-        pads_all.append((h_["x"], h_["y"], ("circle", h_["d"], 0, 0), "", list(ALL_LAYERS), "NPTH"))
+        # 障碍按「孔缘 + NPTH_EXTRA」登记（见 NPTH_EXTRA 注释）；pads_all 里仍存真实直径给复核器/看图用
+        grid.block_circle(h_["x"], h_["y"], h_["d"] / 2 + NPTH_EXTRA, [], list(ALL_LAYERS))
+        pads_all.append((h_["x"], h_["y"], ("circle", h_["d"] + 2 * NPTH_EXTRA, 0, 0), "", list(ALL_LAYERS), "NPTH"))
     # 路点表用的焊盘中心字典（ref → (x,y)）；J1 外壳 bbox
     GEO["pads"] = {ref: (x, y) for (x, y, _s, _n, _l, ref) in pads_all if ref != "NPTH"}
     _j1 = next((c for c in comps if c["d"] == "J1"), None)
@@ -914,7 +920,7 @@ def main(argv=None):
                 continue
             if any(k[0] - EDGE <= px <= k[2] + EDGE and k[1] - EDGE <= py <= k[3] + EDGE for k in keep):
                 continue
-            if any(math.hypot(px - q["x"], py - q["y"]) <= q["d"] / 2 + CLEAR for q in holes):
+            if any(math.hypot(px - q["x"], py - q["y"]) <= q["d"] / 2 + NPTH_EXTRA for q in holes):
                 continue
             cur = grid.occ[L][iy][ix]
             grid.occ[L][iy][ix] = (set(cur) if cur else set()) | {net}

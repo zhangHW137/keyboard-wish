@@ -1,0 +1,13 @@
+走线 → NPTH 真实孔缘 最小间距（规则：≥ 0.2 + 孔补偿 0.15 = 0.35mm）
+  0.385mm K32 L1 SW32.center Ø4.0
+  0.390mm K00 L1 SW00.center Ø4.0
+  0.390mm K33 L16 SW33.center Ø4.0
+  0.390mm K10 L1 SW10.center Ø4.0
+  0.390mm K20 L1 SW20.center Ø4.0
+  0.390mm K30 L1 SW30.center Ø4.0
+  违规(<0.35): 0
+过孔铜 → NPTH 真实孔缘 最小间距
+  0.589mm K01 SW01.fixA Ø1.7
+  0.589mm K11 SW11.fixA Ø1.7
+  0.589mm K21 SW21.fixA Ø1.7
+孔-孔缘间距 <1mm 的对: []

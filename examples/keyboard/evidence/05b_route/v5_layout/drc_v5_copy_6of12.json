@@ -1,0 +1,109 @@
+{
+ "note": "pcb_drc.py 汇总",
+ "n_top": 2,
+ "by_type": [
+  {
+   "errorType": "No Connection",
+   "errorObjType": null,
+   "count": 184
+  },
+  {
+   "errorType": "Safe Spacing",
+   "errorObjType": null,
+   "count": 6
+  }
+ ],
+ "real_violations": 6,
+ "rows": [
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e5 ↔ : e55e11",
+   "min": 0,
+   "need": 1.1800000000000002,
+   "objs": [
+    "60c547605bde17cc",
+    "1270f566adc07ac2e11"
+   ],
+   "pos": {
+    "x": 40.49606,
+    "y": 0
+   }
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e5 ↔ : e56e11",
+   "min": 0,
+   "need": 1.1800000000000002,
+   "objs": [
+    "60c547605bde17cc",
+    "383f9a11c75f0659e11"
+   ],
+   "pos": {
+    "x": 115.49606000000001,
+    "y": 0
+   }
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e5 ↔ : e57e11",
+   "min": 0,
+   "need": 1.1800000000000002,
+   "objs": [
+    "60c547605bde17cc",
+    "6a638ddad7280e46e11"
+   ],
+   "pos": {
+    "x": 190.49606,
+    "y": 0
+   }
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e5 ↔ : e58e11",
+   "min": 0,
+   "need": 1.1800000000000002,
+   "objs": [
+    "60c547605bde17cc",
+    "9da3c4daeddaeca6e11"
+   ],
+   "pos": {
+    "x": 265.49606,
+    "y": 0
+   }
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e5 ↔ : e59e11",
+   "min": 0,
+   "need": 1.1800000000000002,
+   "objs": [
+    "60c547605bde17cc",
+    "3a01c71244ded45ae11"
+   ],
+   "pos": {
+    "x": 340.49606,
+    "y": 0
+   }
+  },
+  {
+   "type": "Safe Spacing",
+   "objType": null,
+   "obj": ": e5 ↔ : e60e11",
+   "min": 0,
+   "need": 1.1800000000000002,
+   "objs": [
+    "60c547605bde17cc",
+    "5e50b7230a533e13e11"
+   ],
+   "pos": {
+    "x": 415.49606000000006,
+    "y": 0
+   }
+  }
+ ]
+}

@@ -37,7 +37,7 @@ from pathlib import Path
 MIL = 0.0254
 PITCH = 19.05 / MIL                      # 750 mil
 BOARD_W_MM = 174.0                       # 板宽（A6 上限 239×86）
-BOARD_H_MM = 75.4                       # 板高：由轴体轮廓推导（见 _derive_key_origin），用户决定 2026-12-06
+BOARD_H_MM = 75.2                       # 板高：由轴体本体推导（见 _derive_key_origin）= 15.63 + 3×19.05 + 2×1.2 = 75.18，向上取 0.2 栅格。用户决定 2026-12-06
 
 # ===================== DFM 规范常量（来源见 pcb-rules.md §12.1） =====================
 DFM_BODY_TO_EDGE_MM = 1.5       # R1  IPC-2221A 4.1.2 元件本体距板边
@@ -46,19 +46,26 @@ DFM_SMD_GAP_MM = 1.0            # R5  贴片本体间距（JLC 最小 0.25；可
 DFM_SMD_TO_TH_GAP_MM = 1.27     # R7  贴片 ↔ 插件焊盘（IPC-7351B）
 DFM_D_TO_PAD_MM = 1.0           # 二极管焊盘 ↔ 轴体引脚焊盘/铜圆（本 Skill 取值，≥ R5）
 DFM_COPPER_TO_EDGE_MM = 0.3     # R2  嘉立创锣边：焊盘/铜距板边
+DFM_HOLE_TO_EDGE_MM = 1.18      # R9  孔缘（含 NPTH）距板边：嘉立创 DRC 规则实测 need 值（2026-12-06，真 DRC 抓出轴体中心孔 Ø4.0 超板顶）
 BIG_GAP_MM = 1.0                # LCD / MCU / 接插件 ↔ 任意器件
 VIA_DIA_FOR_CHECK = 20.0        # L 断言用：布线器常规过孔外径（mil）
 # ==========================================================================================
 
 SW_AXIS = (-0.636, 3.811)                # 轴心相对封装原点 (mm)，来自 mx_axis.py（两圆交点，反例验证）
 SW_ROT = 0                               # rot=0：固定脚在轴心左右 (±5.08,0)，引脚朝 −y（朝用户）
+# 轴体真实本体：CHERRY MX 数据表 Width/Depth 15.63mm × 15.63mm（以轴心为中心的正方形；KiCad 官方封装 F.Fab 同样以轴心 ±6.35 画顶盖）。
+# 教训（2026-12-06，真 DRC 抓出）：立创库封装 SW-TH_MX1A-11NW 的 bodyBBox 是以「封装原点」为基准画的 15.85mm 方框，
+#   中心在轴心外 (1.27, −7.62)mm → 用它推「顶行轮廓顶边离板顶 1.2mm」会让轴心落到离板顶仅 1.5mm，Ø4.0 中心孔超出板顶 19.5mil。
+#   v1–v4 全部建立在这个偏框上。结论：库 bodyBBox 只能当「存在性/焊盘范围」参考，与机械本体相关的边距一律用厂商规格。
+SW_BODY_MM = 15.63                       # 厂商规格（datasheets/MX2A 数据表 Dimensions）
 # 二极管相对轴心 (mm)。用户决定（2026-12-06）：放轴体轮廓内空带。
-#   轴体引脚焊盘（相对轴心）：pad2 (3.81, −3.54)、pad1 (−2.54, −5.08)，Ø2.2
-#   封装铜圆坐标在 footprint_coppers.json 里是「相对封装原点」；换算到相对轴心要减 SW_AXIS —— 由 plan() 里代码完成并断言
-#   （教训：这里曾心算成 y −11.43，实际 −7.62；几何数一律从数据取）。
-#   断言 I 会检查每颗 D 的焊盘/本体与所有轴体引脚焊盘、铜圆、下一排轴体轮廓的间距 ≥ DFM_D_TO_PAD_MM。
-DIODE_OFF_MM = (1.0, -11.8)
-DIODE_ROT = 180                          # D 的 K 脚（pad2）转向轴体 pad2
+#   rot=0 时轴体全部引脚/铜圆都在轴心下方（y −2.54 … −9.6，见 sw_obstacles_rel_axis_mm），轴心上方 ±7.815 的本体投影内无任何铜。
+#   v4 及之前 DIODE_OFF_MM=(1.0, −11.8) 是建立在偏框上的：真实 15.63 方体下它在 y −11.8 已伸出本体、底排超板底、中排侵入下一排本体（断言 I 抓出）。
+#   v5：(1.0, +3.5) —— 焊盘框 y +2.52…+4.48，距 pad2 上缘(−1.44) 3.96mm，距上一排轴体最近引脚(本轴 +6.41) 1.93mm ≥ DFM_SMD_TO_TH_GAP。
+#   D 的 K 脚在封装 −x 侧（comps 实测：K00 pad x=−66.9，ROW0 pad x=+66.9）；轴体 pad2（网 K00）在轴心 +3.81 → rot=180 让 K 朝 +x 对准轴体 pad2。
+#   （教训：rot=0 时曾凭猜测写注释；引脚朝向一律读 comps 焊盘坐标，不猜。）
+DIODE_OFF_MM = (1.0, 3.5)
+DIODE_ROT = 180                         # K 脚朝 +x，对准轴体 pad2（轴心 +3.81）
 D_PAD_HALF_MM = (90.552 * MIL, 38.565 * MIL)   # SOD-123 焊盘包围盒半宽（mil→mm，实测 fp fullBBox）
 LCD_X_MM = 134.0                         # 屏幕中心 x（布线教训：右移让 DC/CS/RST 脚靠近 U1 顶 pin）
 LCD_TOP_GAP_MM = 2.0                     # 屏顶距 J1 本体后端
@@ -147,20 +154,35 @@ def self_test():
 
 
 def _derive_key_origin(bodies):
-    """键区轴心原点：让最下行轴体轮廓底边离板底 DFM_CONN_TO_EDGE_MM，最左列轮廓左边离板左同值。
-    板高 BOARD_H_MM 必须等于「顶行轮廓顶边 + DFM_CONN_TO_EDGE_MM」，否则报 issue（调用方）。"""
-    fb = bodies.get("footprints", {}).get("SW00")
-    sw = fb["body_mm"]
-    rel = (sw[0] - SW_AXIS[0], sw[1] - SW_AXIS[1], sw[2] - SW_AXIS[0], sw[3] - SW_AXIS[1])   # 轮廓相对轴心 (mm)，rot=0
-    return rel
+    """轴体本体相对轴心的包围盒 (xmin, ymin, xmax, ymax) mm，rot=0。
+    用厂商规格 SW_BODY_MM（以轴心为中心）。不再用库 bodyBBox 推机械边距（它以封装原点为基准，中心偏轴心 7.8mm，见 SW_BODY_MM 注释）；
+    但仍回读库 bodyBBox 并把「框中心相对轴心偏移」写进返回值，供调用方报警与留证。"""
+    h = SW_BODY_MM / 2
+    fb = (bodies.get("footprints", {}) or {}).get("SW00") or {}
+    sw = fb.get("body_mm") or [0, 0, 0, 0]
+    lib_center_rel_axis = ((sw[0] + sw[2]) / 2 - SW_AXIS[0], (sw[1] + sw[3]) / 2 - SW_AXIS[1])
+    return (-h, -h, h, h), lib_center_rel_axis
 
 
-def plan(comps, keymap, bodies, coppers):
+def npth_rel_axis(holes_spec):
+    """NPTH 相对轴心 [(dx, dy, drill_mm)]，几何从 data/mx_switch_5pin_holes.json 读（孔位是相对立创封装原点的 mm）。"""
+    c = holes_spec["holes_mm"]["center"]
+    out = []
+    for k in ("center", "fixA", "fixB"):
+        hh = holes_spec["holes_mm"][k]
+        if hh.get("plated"):
+            continue
+        out.append((hh["x"] - c["x"], hh["y"] - c["y"], hh["drill"]))
+    return out
+
+
+def plan(comps, keymap, bodies, coppers, holes_spec):
     """返回 (place{d: {x,y,rot,group,bbox_mil,kind}}, issues[list[str]], meta)。bbox 为绝对 mil 轴对齐包围盒。"""
     by = {c["d"]: c for c in comps}
     place, issues = {}, []
     W, H = BOARD_W_MM / MIL, BOARD_H_MM / MIL
     mm = lambda v: v / MIL
+    notes = []
 
     def body_of(d, fallback):
         fb = bodies.get("footprints", {}).get(d)
@@ -174,13 +196,15 @@ def plan(comps, keymap, bodies, coppers):
                     "bbox_mil": [x + b[0], y + b[1], x + b[2], y + b[3]]}
 
     # ---- 键区几何（全部从数据推导）----
-    sw_rel = _derive_key_origin(bodies)                 # (xmin, ymin, xmax, ymax) 相对轴心 mm
+    sw_rel, lib_center_rel_axis = _derive_key_origin(bodies)    # (xmin, ymin, xmax, ymax) 相对轴心 mm（厂商规格）
+    if math.hypot(*lib_center_rel_axis) > 0.5:
+        notes.append(f"库封装 bodyBBox 中心偏离轴心 {lib_center_rel_axis[0]:.2f},{lib_center_rel_axis[1]:.2f} mm（不可用于机械边距，已改用厂商规格 {SW_BODY_MM}mm）")
     rows, cols = keymap["rows"], keymap["cols"]
     KX0 = DFM_CONN_TO_EDGE_MM - sw_rel[0]                        # 左列轮廓左边 = DFM_CONN_TO_EDGE
     KY0 = DFM_CONN_TO_EDGE_MM - sw_rel[1] + (rows - 1) * 19.05   # 底行轮廓底边 = DFM_CONN_TO_EDGE
     H_expected = KY0 + sw_rel[3] + DFM_CONN_TO_EDGE_MM            # 顶行轮廓顶边 + 边距
-    if abs(H_expected - BOARD_H_MM) > 0.05:
-        issues.append(f"BOARD_H_MM={BOARD_H_MM} 与键区推导值 {H_expected:.2f} 不一致（改常量，不要手调）")
+    if not (0 <= BOARD_H_MM - H_expected <= 0.25):
+        issues.append(f"BOARD_H_MM={BOARD_H_MM} 与键区推导值 {H_expected:.2f} 不一致（板高应 = 顶行本体顶边 + 边距，向上取到 0.2mm 栅格；改常量，不要手调）")
     sw_axis = _rot(SW_AXIS[0] / MIL, SW_AXIS[1] / MIL, SW_ROT)     # mm → mil（曾漏除 MIL：原点偏 25/150mil，轴心离栅格）
     # 轴体真实障碍（相对轴心，单位 mil）：2 个引脚焊盘（圆）+ 3 个多层铜圆（圆，坐标从 coppers 数据换算）。
     # 教训：这里曾 mm − mil 混算（pads 相对坐标转了 mm，sw_axis 却是 mil），obstacles 全飞到板外，
@@ -194,6 +218,7 @@ def plan(comps, keymap, bodies, coppers):
     cu = coppers["footprints"]["SW-TH_MX1A-11NW"]["circles"]
     sw_cu_rel = [(c["cx"] - sw_axis[0], c["cy"] - sw_axis[1], c["r"]) for c in cu]
     sw_obstacles_rel = sw_pads_rel + sw_cu_rel            # [(cx, cy, r)] 相对轴心，mil
+    npth_rel = npth_rel_axis(holes_spec)                  # [(dx, dy, drill_mm)] NPTH 相对轴心，mm
 
     # ---- ① 键区 rows×cols：轴心对齐 19.05 栅格。rot=0 时轴心 = 原点 + SW_AXIS → 原点 = 轴心 − SW_AXIS
     sw_bbox_rel_mil = [mm(sw_rel[0]), mm(sw_rel[1]), mm(sw_rel[2]), mm(sw_rel[3])]
@@ -205,7 +230,9 @@ def plan(comps, keymap, bodies, coppers):
                     "axis_mil": [axis_x, axis_y],
                     "bbox_mil": [axis_x + sw_bbox_rel_mil[0], axis_y + sw_bbox_rel_mil[1],
                                  axis_x + sw_bbox_rel_mil[2], axis_y + sw_bbox_rel_mil[3]],
-                    "obstacles_mil": [[axis_x + o[0], axis_y + o[1], o[2]] for o in sw_obstacles_rel]}
+                    "obstacles_mil": [[axis_x + o[0], axis_y + o[1], o[2]] for o in sw_obstacles_rel],
+                    "npth_mil": [[axis_x + _rot(mm(o[0]), mm(o[1]), SW_ROT)[0], axis_y + _rot(mm(o[0]), mm(o[1]), SW_ROT)[1], o[2]] for o in npth_rel]}
+                    # npth_mil: [[cx, cy, drill_mm]] 轴体 NPTH 绝对 mil（断言 M 用；几何来自 data/mx_switch_5pin_holes.json）
         put(f"D{k['row']}{k['col']}", axis_x + mm(DIODE_OFF_MM[0]), axis_y + mm(DIODE_OFF_MM[1]), DIODE_ROT, "matrix",
             [-D_PAD_HALF_MM[0] / MIL, -D_PAD_HALF_MM[1] / MIL, D_PAD_HALF_MM[0] / MIL, D_PAD_HALF_MM[1] / MIL], "diode")
 
@@ -241,7 +268,7 @@ def plan(comps, keymap, bodies, coppers):
     # A. 全部在板框内
     for d in names:
         b = place[d]["bbox_mil"]
-        if b[0] < 0 or b[1] < 0 or b[2] > W + 0.5 or b[3] > H + 0.5 and d != "J1":
+        if d != "J1" and (b[0] < 0 or b[1] < 0 or b[2] > W + 0.5 or b[3] > H + 0.5):
             issues.append(f"{d} 超出板框：bbox mm x[{b[0]*MIL:.1f},{b[2]*MIL:.1f}] y[{b[1]*MIL:.1f},{b[3]*MIL:.1f}]，板 {BOARD_W_MM}×{BOARD_H_MM}")
     # A2. 本体距板边：接插件/按键 DFM_CONN_TO_EDGE_MM，其余 DFM_BODY_TO_EDGE_MM；J1 只查左右下三边（口部伸出板顶）；
     #     U1 不走这里，按乐鑫官方摆法单独断言（K）
@@ -374,6 +401,15 @@ def plan(comps, keymap, bodies, coppers):
                 dist = math.hypot(cx - nx, cy - ny) * MIL - r * MIL
                 if dist < DFM_SMD_TO_TH_GAP_MM - 1e-6:
                     issues.append(f"{d} 与 {sw} 焊盘/铜圆 间距 {dist:.2f}mm < {DFM_SMD_TO_TH_GAP_MM}mm")
+    # M. 孔缘到板边：轴体全部 NPTH（中心孔 Ø4.0 + 两固定脚 Ø1.7，几何从 holes_spec 读）孔缘距板边 ≥ DFM_HOLE_TO_EDGE_MM。
+    #    教训（2026-12-06）：A2 只查器件 bbox（焊盘+铜圆）到板边 ≥1.2，没查 NPTH 孔缘；真 DRC 抓出顶排 6 个中心孔超板顶 19.5mil。
+    #    任何「器件带 NPTH/槽孔」的布局都要单独查孔缘——bbox 不含 NPTH。
+    for d in [n for n in names if place[n]["kind"] == "switch"]:
+        for (cx, cy, drill) in place[d]["npth_mil"]:
+            r = mm(drill) / 2
+            edge = min(cx - r, W - (cx + r), cy - r, H - (cy + r)) * MIL
+            if edge < DFM_HOLE_TO_EDGE_MM - 0.01:
+                issues.append(f"{d} NPTH Ø{drill} ({cx*MIL:.1f},{cy*MIL:.1f}) 孔缘距板边 {edge:.2f}mm < {DFM_HOLE_TO_EDGE_MM}mm")
     # J. 电源区网格：POWER_PLACE 相邻 ≥ POWER_GRID_MM（用户决定 5mm）
     pp = list(POWER_PLACE.items())
     for i in range(len(pp)):
@@ -411,11 +447,13 @@ def plan(comps, keymap, bodies, coppers):
     if place["U1"]["bbox_mil"][1] * MIL > 1.0:
         issues.append(f"U1 天线顶端距板底 {place['U1']['bbox_mil'][1]*MIL:.2f}mm > 官方 Max 1")
     meta = {"board_mil": [W, H], "board_mm": [BOARD_W_MM, BOARD_H_MM], "cutouts_mil": cutouts, "key_origin_mil": [KX0 / MIL, KY0 / MIL],
-            "key_origin_mm": [KX0, KY0], "sw_body_rel_axis_mm": list(sw_rel),
+            "key_origin_mm": [KX0, KY0], "sw_body_rel_axis_mm": list(sw_rel), "sw_body_source": f"厂商规格 CHERRY MX {SW_BODY_MM}mm 以轴心为中心（库 bodyBBox 中心偏轴心 {lib_center_rel_axis[0]:.2f},{lib_center_rel_axis[1]:.2f}mm，不可用）",
+            "npth_rel_axis_mm": list(npth_rel), "h_expected_mm": H_expected,
             "sw_obstacles_rel_axis_mm": [[v * MIL for v in o] for o in sw_obstacles_rel], "sw_obstacles_rel_axis_mil": sw_obstacles_rel,
             "antenna_keepout_mil": keepout, "sw_rot": SW_ROT, "sw_axis_rot_mil": list(sw_axis),
             "dfm": {"body_to_edge": DFM_BODY_TO_EDGE_MM, "conn_to_edge": DFM_CONN_TO_EDGE_MM, "smd_gap": DFM_SMD_GAP_MM,
-                    "smd_to_th": DFM_SMD_TO_TH_GAP_MM, "d_to_pad": DFM_D_TO_PAD_MM, "copper_to_edge": DFM_COPPER_TO_EDGE_MM}}
+                    "smd_to_th": DFM_SMD_TO_TH_GAP_MM, "d_to_pad": DFM_D_TO_PAD_MM, "copper_to_edge": DFM_COPPER_TO_EDGE_MM,
+                    "hole_to_edge": DFM_HOLE_TO_EDGE_MM, "sw_body_mm": SW_BODY_MM}, "notes": notes}
     return place, issues, meta
 
 
@@ -425,6 +463,7 @@ def main(argv=None) -> int:
     ap.add_argument("--axis", required=True, help="mx_axis.py 输出（校验轴心常量一致）")
     ap.add_argument("--bodies", required=True, help="data/footprint_bodies.json")
     ap.add_argument("--coppers", required=True, help="data/footprint_coppers.json")
+    ap.add_argument("--holes", required=True, help="data/mx_switch_5pin_holes.json（NPTH 几何，断言 M 用）")
     ap.add_argument("--keymap", required=True)
     ap.add_argument("--out", required=True)
     ns = ap.parse_args(argv)
@@ -437,13 +476,16 @@ def main(argv=None) -> int:
     axis = json.loads(Path(ns.axis).read_text(encoding="utf-8"))
     bodies = json.loads(Path(ns.bodies).read_text(encoding="utf-8"))
     coppers = json.loads(Path(ns.coppers).read_text(encoding="utf-8"))
+    holes_spec = json.loads(Path(ns.holes).read_text(encoding="utf-8"))
     keymap = json.loads(Path(ns.keymap).read_text(encoding="utf-8"))
     if abs(axis["axis_offset_mm"][0] - SW_AXIS[0]) > 0.01 or abs(axis["axis_offset_mm"][1] - SW_AXIS[1]) > 0.01:
         print("mx_axis 与 pcb_layout 的轴心常量不一致", file=sys.stderr); return 2
-    place, issues, meta = plan(comps, keymap, bodies, coppers)
+    place, issues, meta = plan(comps, keymap, bodies, coppers, holes_spec)
     out = {"note": "pcb_layout.py 规划（mil，原点=板左下角，rotation 逆时针）", **meta, "place": place, "issues": issues}
     Path(ns.out).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"规划 {len(place)} 颗，板框 {BOARD_W_MM}×{BOARD_H_MM} mm → {ns.out}")
+    for n in meta.get("notes", []):
+        print("  ℹ", n)
     for i in issues:
         print("  ✗", i)
     print("断言：", "全部通过" if not issues else f"{len(issues)} 条失败")
