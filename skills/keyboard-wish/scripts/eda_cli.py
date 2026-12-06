@@ -18,7 +18,7 @@ CANDIDATES = [
     "C:/Program Files/lceda-pro/lceda-pro.exe",
     "C:/Program Files/JLCEDA Pro/lceda-pro.exe",
 ]
-PROCESS_TIMEOUT_SEC = 180
+PROCESS_TIMEOUT_SEC = 1800
 
 
 class CliError(RuntimeError):
@@ -75,18 +75,30 @@ def invoke(cli, session, code, args=None, timeout_ms=60000):
     """在会话中执行一段 async 函数体源码，返回信封中的 value。
 
     args 为 dict，经 --args 以 JSON 对象传入，源码内用 __CLI__.args 读取。
+    args 序列化后超过 _ARGS_INLINE_LIMIT 字符时，自动改为把 `const __CLI__ = {args: ...};` 内嵌进源码，
+    走 --code-file（Windows 命令行上限约 32KB，超了在 spawn 阶段就报 WinError 206，连 JSON 信封都没有）。
+    2026-12-06 实测：布线写入 531 段线 + 96 过孔 ≈ 80KB，必须内嵌。
     """
     fd, path = tempfile.mkstemp(suffix=".js", text=True)
+    inline = args is not None and len(json.dumps(args, ensure_ascii=True)) > _ARGS_INLINE_LIMIT
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            if inline:
+                # __CLI__ 是 CLI 注入的保留标识符，不能重新声明（SYNTAX_ERROR: already been declared）。
+                # 不传 --args 时 CLI 给的 __CLI__.args 是 undefined，这里给它赋值即可。
+                fh.write("var __KW_ARGS = " + json.dumps(args, ensure_ascii=True) + ";\n"
+                         "__CLI__.args = __KW_ARGS;\n")
             fh.write(code)
         cmd = ["invoke", "--session", session, "--code-file", path, "--timeout", str(timeout_ms)]
-        if args is not None:
+        if args is not None and not inline:
             cmd += ["--args", json.dumps(args, ensure_ascii=True)]
         env = run(cli, *cmd)
     finally:
         Path(path).unlink(missing_ok=True)
     return env["value"]
+
+
+_ARGS_INLINE_LIMIT = 20000   # Windows 命令行上限约 32KB，留余量
 
 
 def open_session(cli, path=None, headless=True):

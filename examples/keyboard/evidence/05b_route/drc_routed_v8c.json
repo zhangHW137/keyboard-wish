@@ -1,0 +1,70 @@
+{
+ "note": "pcb_drc.py 汇总（DRC 前已刷新飞线）",
+ "refreshed": true,
+ "real_violations": 0,
+ "n_no_connection": 6,
+ "by_path": [],
+ "no_connection": [
+  {
+   "net": "GND",
+   "obj": "(GND): U1_41",
+   "objType": "SMD Pad",
+   "objId": "1b3d648e968e9d9de100",
+   "pos": {
+    "x": 642.84676,
+    "y": 60.42174
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): U1_41",
+   "objType": "SMD Pad",
+   "objId": "1b3d648e968e9d9de102",
+   "pos": {
+    "x": 648.35876,
+    "y": 60.42174
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): U2_2",
+   "objType": "SMD Pad",
+   "objId": "f8d274f6d85e0a5de5",
+   "pos": {
+    "x": 464.56692999999996,
+    "y": 89.94619
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): C5_2",
+   "objType": "SMD Pad",
+   "objId": "4ed7838e3171ff16e15",
+   "pos": {
+    "x": 468.50392999999997,
+    "y": 70.86614
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): R4_2",
+   "objType": "SMD Pad",
+   "objId": "a7b6d5d8189171e5e10",
+   "pos": {
+    "x": 527.5590500000001,
+    "y": 47.24409
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): U3_1",
+   "objType": "SMD Pad",
+   "objId": "ed925cb37b3ae4c5e18",
+   "pos": {
+    "x": 519.88205,
+    "y": 66.63414
+   }
+  }
+ ],
+ "rows": []
+}

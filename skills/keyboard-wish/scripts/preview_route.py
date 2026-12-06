@@ -16,6 +16,9 @@
   keepout    线段采样点/过孔是否进入板框切割区/天线区（含 EDGE 余量）
   board      线段采样点/过孔是否进板边 keepout
   via_pad    过孔到异网焊盘铜间距（用各过孔自身 dia）
+  via_trace  过孔到异网走线铜间距（过孔贯穿全层，不分层查）
+  via_size   过孔孔径/外径 ≥ 工程 DRC 规则 viaSize（孔 0.3mm / 外径 0.5mm）
+  via_via    过孔-过孔孔缘距 ≥ hole2Hole 0.3mm（同网也算）
 
 用法：
   python preview_route.py --route route_plan.json --comps comps.json --place pcb_place.json \
@@ -36,6 +39,14 @@ MIL = 0.0254
 EDGE = 20.0          # 走线到板边（与 pcb_route 同值；复核器独立写死，不复用被复核者的常量）
 CLEAR = 6.0
 TOL = 12.0           # 连通性判定容差（mil）：栅格 10 + 焊盘中心取整误差
+# 工程 DRC 规则（JLCPCB Capability，r6/rule_config.json 实读）：viaSize 孔 ≥0.3mm / 外径 ≥0.5mm；hole2Hole 0.3mm。
+#   DRC 报文里的 minDistance/clearance/position 单位是 mil/10（内部画布单位），viaSize 的 radius/minRadius 才是 mm。
+VIA_HOLE_MIN = 0.3 / MIL      # 11.81
+VIA_DIA_MIN = 0.5 / MIL       # 19.69
+HOLE2HOLE_MIL = 0.3 / MIL
+# 封装多层铜圆 ↔ 走线/过孔（规则 Safe Spacing：Slot Region×Track 0.3mm、Slot Region×Via 0.152mm）
+FP_CU_TRACE = 0.3 / MIL
+FP_CU_VIA = 0.152 / MIL     # 11.81
 LCOL = {1: "#ff4040", 2: "#40a0ff", 15: "#ffd040", 16: "#40ff90"}
 LNAME = {1: "TOP", 2: "BOT", 15: "IN1", 16: "IN2"}
 EDGE_CANDIDATES = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
@@ -172,8 +183,8 @@ def _connected(pads, lines, vias, net, src, dst):
     return False
 
 
-def verify(route: dict, comps: list, place: dict):
-    out = {"conn": [], "top_keep": [], "keepout": [], "board": [], "via_pad": []}
+def verify(route: dict, comps: list, place: dict, coppers=None):
+    out = {"conn": [], "top_keep": [], "keepout": [], "board": [], "via_pad": [], "via_trace": [], "via_via": [], "via_size": [], "fp_cu": []}
     W, H = place["board_mil"]
     lines, vias = route["lines"], route["vias"]
     pads = {}
@@ -213,10 +224,60 @@ def verify(route: dict, comps: list, place: dict):
             gap = _shape_dist(v["x"], v["y"], q["shape"]) - v["dia"] / 2
             if gap < CLEAR - 0.01:
                 out["via_pad"].append(f"{tag} ↔ {ref}({q['net'] or '无网'}) 铜间距 {gap:.1f} < {CLEAR}")
+        # 过孔尺寸 ≥ 工程 DRC 规则 viaSize（孔 ≥0.3mm / 外径 ≥0.5mm）。
+        #   教训（2026-12-06 布线写入后真 DRC）：规划用 孔10/外20，自检 0 问题，真 DRC 报 96 条 Via Diameter。
+        #   受控实验（r6/via_drc_experiment2.json）：10/20、11/24 报；12/24 起不报。这里按规则值断言，不按「实验没报」。
+        if v["hole"] < VIA_HOLE_MIN - 0.01:
+            out["via_size"].append(f"{tag} 孔径 {v['hole']:.1f}mil < 规则最小 0.3mm({VIA_HOLE_MIN:.1f}mil)")
+        if v["dia"] < VIA_DIA_MIN - 0.01:
+            out["via_size"].append(f"{tag} 外径 {v['dia']:.1f}mil < 规则最小 0.5mm({VIA_DIA_MIN:.1f}mil)")
+    # 过孔-过孔孔缘距 ≥ hole2Hole 0.3mm（规则 Other Spacing；同网也算——真 DRC 不区分网络）。
+    #   教训：A* 在 10mil 栅格留下「过孔 → 同层走 1 格 → 过孔」的锯齿，两孔圆心 10mil、孔缘距 <0，自检当时没有这条断言。
+    for i in range(len(vias)):
+        for j in range(i + 1, len(vias)):
+            a, b = vias[i], vias[j]
+            edge = math.hypot(a["x"] - b["x"], a["y"] - b["y"]) - a["hole"] / 2 - b["hole"] / 2
+            if edge < HOLE2HOLE_MIL - 0.01:
+                out["via_via"].append(f"过孔 {a['net']}({a['x']:.0f},{a['y']:.0f}) ↔ 过孔 {b['net']}({b['x']:.0f},{b['y']:.0f}) "
+                                      f"孔缘距 {edge:.1f} < {HOLE2HOLE_MIL:.1f}mil(0.3mm)")
     for lk in route.get("links", []):
         a, b = lk["from"], lk["to"]
         if a in pads and b in pads and not _connected(pads, lines, vias, lk["net"], a, b):
             out["conn"].append(f"{lk['net']} {a}→{b} 同网线段未几何连通")
+    # 过孔 ↔ 异网走线（铜间距 ≥ CLEAR）。教训（2026-12-06 route_v4）：via_pad 只查焊盘不查走线，
+    #   J1 汇合过孔压在异网竖线上（铜间距 2.6 / −16.4）时本复核器报 0——盲区。过孔贯穿所有层，所以不分层查。
+    for v in vias:
+        for l in lines:
+            if l["net"] == v["net"]:
+                continue
+            gap = _pt_seg(v["x"], v["y"], l["x1"], l["y1"], l["x2"], l["y2"]) - v["dia"] / 2 - l["w"] / 2
+            if gap < CLEAR - 0.01:
+                out["via_trace"].append(f"过孔 {v['net']} ({v['x']:.0f},{v['y']:.0f}) ↔ 走线 {l['net']} L{l['layer']} "
+                                        f"({l['x1']:.0f},{l['y1']:.0f})-({l['x2']:.0f},{l['y2']:.0f}) 铜间距 {gap:.1f} < {CLEAR}")
+    # 走线/过孔 ↔ 封装内「无网络多层铜圆」（layerId 12 的 FILL CIRCLE，data/footprint_coppers.json）。
+    #   教训（2026-12-06 route_v5 真 DRC）：USB-C 两个中间固定脚孔是这样画的，不是 PAD，getAllPins 列不出、comps 里没有；
+    #   规划器没登记 → VBUS 过孔/竖线压上去 → 真 DRC 报 Slot Region to Track/Via、Hole to Slot Region 10 条，本复核器报 0——盲区。
+    #   铜圆贯穿全层、无网络 → 不分层、不分网查。规则：Slot Region to Track 0.3mm（11.81）/ to Via 0.152（6）。
+    fp_cus = []
+    for c in comps:
+        fp = coppers.get("footprints", {}).get(c.get("fp")) if coppers else None
+        if not fp:
+            continue
+        rot = math.radians(c.get("rot", 0))
+        for o in fp["circles"]:
+            rx, ry = o["cx"] * math.cos(rot) - o["cy"] * math.sin(rot), o["cx"] * math.sin(rot) + o["cy"] * math.cos(rot)
+            fp_cus.append({"ref": c["d"], "x": c["x"] + rx, "y": c["y"] + ry, "r": o["r"]})
+    for l in lines:
+        for q in fp_cus:
+            gap = _pt_seg(q["x"], q["y"], l["x1"], l["y1"], l["x2"], l["y2"]) - q["r"] - l["w"] / 2
+            if gap < FP_CU_TRACE - 0.01:
+                out["fp_cu"].append(f"走线 {l['net']} L{l['layer']} ({l['x1']:.0f},{l['y1']:.0f})-({l['x2']:.0f},{l['y2']:.0f}) ↔ {q['ref']} 封装铜圆"
+                                    f"({q['x']:.0f},{q['y']:.0f} r{q['r']:.1f}) 铜间距 {gap:.1f} < {FP_CU_TRACE:.1f}")
+    for v in vias:
+        for q in fp_cus:
+            gap = math.hypot(v["x"] - q["x"], v["y"] - q["y"]) - q["r"] - v["dia"] / 2
+            if gap < FP_CU_VIA - 0.01:
+                out["fp_cu"].append(f"过孔 {v['net']} ({v['x']:.0f},{v['y']:.0f}) ↔ {q['ref']} 封装铜圆({q['x']:.0f},{q['y']:.0f}) 铜间距 {gap:.1f} < {FP_CU_VIA:.1f}")
     return out
 
 
@@ -282,6 +343,8 @@ def main(argv=None) -> int:
     ap.add_argument("--scale", type=float, default=6.0)
     ap.add_argument("--zoom", default=None, help="x0,y0,x1,y1（mm）：只画这个窗口")
     ap.add_argument("--no-verify", action="store_true", help="只画图不复核")
+    ap.add_argument("--coppers", default=str(Path(__file__).resolve().parent.parent / "data" / "footprint_coppers.json"),
+                    help="封装多层铜圆数据（scan_footprint_coppers.py 生成）")
     ns = ap.parse_args(argv)
     route = json.loads(Path(ns.route).read_text(encoding="utf-8"))
     comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
@@ -299,10 +362,12 @@ def main(argv=None) -> int:
         print(("PNG → " + ns.png) if ok else "[warn] 未找到 Edge，未生成 PNG")
     if ns.no_verify:
         return 0
-    res = verify(route, comps, place)
+    # 封装多层铜圆数据：与 pcb_route.py 同一份 data/footprint_coppers.json（scan_footprint_coppers.py 生成）
+    coppers = json.loads(Path(ns.coppers).read_text(encoding="utf-8")) if ns.coppers and Path(ns.coppers).exists() else None
+    res = verify(route, comps, place, coppers)
     nbad = sum(len(v) for v in res.values())
     print(f"独立复核：连通 {len(res['conn'])}  模组顶层禁布 {len(res['top_keep'])}  切割/天线区 {len(res['keepout'])}  "
-          f"板边 {len(res['board'])}  过孔-焊盘 {len(res['via_pad'])}  → 违规 {nbad}")
+          f"板边 {len(res['board'])}  过孔-焊盘 {len(res['via_pad'])}  过孔-走线 {len(res['via_trace'])}  过孔尺寸 {len(res['via_size'])}  过孔-过孔 {len(res['via_via'])}  封装铜圆 {len(res['fp_cu'])}  → 违规 {nbad}")
     for k, v in res.items():
         for i in v[:15]:
             print(f"  ! [{k}] {i}")
