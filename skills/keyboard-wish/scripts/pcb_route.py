@@ -847,6 +847,11 @@ def main(argv=None):
     pads_all = []  # (x,y,shape,net,layers,ref)
     for c in comps:
         for p in c["pads"]:
+            # 封装内 NPTH（封装修正后 SW 每颗 3 个：met=false、无脚号、无网络）不在这里登记——
+            # 统一由下面 --holes 按「孔缘 + NPTH_EXTRA」登记一次。否则同一孔登记两遍（一遍无 EXTRA），
+            # pads_all / GEO["pads"] 里多出 72 个假焊盘，复核器会把它们当真实铜盘报间距。
+            if p.get("met") is False and not (p.get("n") or "") and not (p.get("net") or ""):
+                continue
             shp = _pad_shape(p)
             # SMD 只在顶层；TH 焊盘贯穿全部铜层（4 层板时含内层）
             layers = list(ALL_LAYERS) if (p.get("hole") or p.get("layer") == 12) else [TOP]

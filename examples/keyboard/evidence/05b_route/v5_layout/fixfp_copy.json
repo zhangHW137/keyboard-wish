@@ -1,0 +1,94 @@
+{
+ "note": "fix_mx_footprint.py 修正工程库 MX 封装并回读",
+ "dry_run": false,
+ "footprint": {
+  "fp": "4ad0ca604c2c223c",
+  "lib": "3d07145acd531253c28c28ccd2f5d62c5575af46d6ee6a126ab340df9eaafc78",
+  "name": "SW-TH_MX1A-11NW"
+ },
+ "body_mm": 15.63,
+ "box_mil": [
+  -332.716,
+  -157.638,
+  "L",
+  -332.716,
+  457.716,
+  282.638,
+  457.716,
+  282.638,
+  -157.638,
+  -332.716,
+  -157.638
+ ],
+ "holes_mil": [
+  {
+   "x": -25.039,
+   "y": 150.039,
+   "d": 157.48
+  },
+  {
+   "x": 174.961,
+   "y": 150.039,
+   "d": 66.929
+  },
+  {
+   "x": -225.039,
+   "y": 150.039,
+   "d": 66.929
+  }
+ ],
+ "n_fills12_before": 3,
+ "n_fills12_after": 0,
+ "signal_pads": [
+  [
+   "1",
+   -125,
+   -50
+  ],
+  [
+   "2",
+   125,
+   50
+  ]
+ ],
+ "npth": [
+  {
+   "id": "7d53eedb53f8a711",
+   "num": "",
+   "x": -25,
+   "y": 150,
+   "met": false,
+   "hole": 157.48
+  },
+  {
+   "id": "79540db459fd8bfb",
+   "num": "",
+   "x": 175,
+   "y": 150,
+   "met": false,
+   "hole": 66.929
+  },
+  {
+   "id": "bb6e6e3a2f79c7df",
+   "num": "",
+   "x": -225,
+   "y": 150,
+   "met": false,
+   "hole": 66.929
+  }
+ ],
+ "updated": true,
+ "closed": true,
+ "srcLen": 34361,
+ "steps": [
+  "openInEditor ok",
+  "方框 e5 L48 归位",
+  "方框 e6 L3 归位",
+  "删铜圆 e9,e10,e11 ok=true",
+  "NPTH 7d53eedb53f8a711 (-25.039,150.039) Ø157.48",
+  "NPTH 79540db459fd8bfb (174.961,150.039) Ø66.929",
+  "NPTH bb6e6e3a2f79c7df (-225.039,150.039) Ø66.929",
+  "updateDocumentSource true"
+ ],
+ "errors": []
+}

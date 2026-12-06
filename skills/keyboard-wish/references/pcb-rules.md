@@ -87,7 +87,7 @@ await eda.pcb_PrimitiveRegion.create(12, poly, [2,5], '天线禁布区', 10, fal
 await eda.pcb_PrimitiveFill.create(layer, poly, net, 0, lineWidth, lock);
 ```
 - 类名首字母大写；`PCB_PrimitiveCopperArea` / `PCB_PrimitiveSolidifyRegion` 不存在，搜 `Pour`。
-- MX 封装 `SW-TH_MX1A-11NW` 自带 3 个多层铜圆 FILL（`getDocumentSource` 的 FILL 行；`getGeometry` 不返回）：相对轴心 e9 (+250,−300) r33.5、e10 (−150,−300) r33.5、e11 (0,−300) r78.74。已固化 `data/footprint_coppers.json`。**走线 y=−300 横线会穿 e9/e10，ROW 横线要 y ≤ −430**。
+- 【已废，2026-12-06】MX 封装 `SW-TH_MX1A-11NW` 曾自带 3 个多层铜圆 FILL（相对假轴心 y=−300 一行），已用 `fix_mx_footprint.py` 从工程库封装删除并改为 3 个 NPTH pad（§14）。`data/footprint_coppers.json` 的 SW circles 现为空（旧坐标在 `circles_fixed_footprint`）。未修正的封装仍带铜圆——`pcb_layout.py` 会按 comps 里 SW 是否含 NPTH 判断并报数据不一致。
 - 串联电阻朝向由「两侧信号从哪边来」决定：rot=90 时 R0805 pad1 在下 pad2 在上。R2/R3（USB 串阻）USB 在上、MCU 在下 → **rot=270**；R5/R6（CC 下拉）pad1 CC 在下 → rot=90。
 
 ## 10. 两层栅格 A* 布线器 `pcb_route.py`——能力边界（实测，会计键盘 64 颗 / 51 网络）
@@ -192,7 +192,7 @@ pad 59×59 的过孔禁布半径 30+16=46 → 过孔只能放 pad 外侧 ≥46 �
 - 三个多层铜圆 `FILL e9/e10/e11`（12 层）：Ø1.70/Ø4.00/Ø1.70，圆心 (−175,−150)/(25,−150)/(225,−150) mil → 相对真轴心 **(−3.81,−7.62)/(+1.27,−7.62)/(+6.35,−7.62) mm**。直径与 KiCad 孔位（Ø4.0 中心、Ø1.7 两固定脚）一致、x 间距 5.08 吻合，但整组以「假轴心」(1.27,−7.62) 为中心——库作者把轴心放错了位置。
 - 结论：**方框和铜圆共用同一个错误中心 (1.27,−7.62)**，相对真轴心偏 (+1.27,−7.62)。用它推「顶行离板顶 1.2」→ 轴心被推到离板顶 1.5mm、Ø4.0 中心孔超板顶 19.5mil（v1–v4 都建立在这个偏框上）。
 - **布局一律用厂商规格 `SW_BODY_MM=15.63` 以轴心为中心**（`_derive_key_origin` 回读库框并报警「中心偏轴心」）。库 bodyBBox 只能当存在性/焊盘范围参考。
-- **遗留**：EDA 里 SW 的器件外形（48 层）与丝印方框仍是偏的 → 真 DRC 报底排 6 颗 SW30–35 外形贴板底（min 0 / need 1.18）。正解是修工程库封装（方框平移到以轴心为中心；铜圆改为 NPTH 或移到真孔位），见 §14。
+- **已解决（2026-12-06）**：工程库封装已修正（方框以轴心为中心 15.63、铜圆删除、3 个 NPTH pad 落在真孔位），`importChanges` 同步后真 DRC 实质违规 0。做法与坑见 §14.3–14.7。
 - 教训：§12.2 旧版其实已经写下「15.6 见方以轴心为中心」，却因为库 bbox「看起来包含引脚区」而选择信库。**库 bodyBBox 与厂商规格矛盾时，以厂商规格为准，并去读封装源码找原因**——一个 15.6 正方形不可能同时是「轴体+引脚区」。
 
 ### 12.3 USB-C 16pin 母座（TYPE-C-31-M-12）朝向判定
@@ -232,11 +232,12 @@ sed 's/^MCU_EDGE_GAP_MM = 1.69 /MCU_EDGE_GAP_MM = 1.0  /' pcb_layout.py > /tmp/_
 每条新断言提交前都要有这一行证据。
 
 ### 12.5 轴体障碍坐标（相对轴心，mm；由 `plan()` 从 comps + coppers 数据推导，勿手抄）
-pad2 (3.81, −2.54) r1.1 · pad1 (−2.54, −5.08) r1.1 · 铜圆 (6.35, −7.62) r0.85 · (−3.81, −7.62) r0.85 · (1.27, −7.62) r2.0。
+铜障碍只有两个引脚：pad2 (3.81, −2.54) r1.1 · pad1 (−2.54, −5.08) r1.1（旋转 0）。三个孔是 NPTH（中心 (0,0) Ø4.0、固定脚 (±5.08,0) Ø1.7），由 `npth_rel` / 断言 M / `pcb_route --holes`（+`NPTH_EXTRA`）管，**不在铜障碍表里**（封装修正后它们是 `met:false` 的 pad，遍历焊盘时要剔除，否则同一孔登记两遍）。
 注意 `footprint_coppers.json` 的坐标是**相对封装原点**，换算到相对轴心要减 `SW_AXIS`（曾心算成 y −11.43，实际 −7.62）。
 
 ### 12.6 布局完成后先看图（`preview_layout.py`）
 断言只能证明写了的规则。`preview_layout.py` 把规划 JSON 画成 SVG（轴体真实障碍黑、二极管红、天线段橙虚线、切割区红虚线、mm 刻度），可选 `--png`（Edge headless）。**布局改完先看这张图再写进 EDA**。
+**写进 EDA 之后再画一次 `--comps <read_pcb 输出>`**：把 EDA 真实回读（器件原点 ×、焊盘 ▪、NPTH ○，青色）叠在规划上，与规划 (x,y,rot) 差 >1mil 的器件标 ⚠ 并在标题计数。headless 会话截图不重绘时（§14.7），这是唯一可信的「看图」。教训：封装修正后先用旧 place 画了一次叠加图——规划层的灰框/黑圆还是旧铜圆位置，图看着像对的，其实是两套数据叠在一起；**数据链（coppers → place）必须先同步再看图**。
 
 ## 13. 布线层规划与独立复核（布局 v4 四层 51/51 实测，2026-12-06）
 布局 v4（模组贴板右边 1.69mm、LCD 左移 16mm、J1 口朝板顶）之后四层预检从 48/51 掉到 44/51，十三跑逐个补路点无解，最终靠下面 6 条规则到 51/51 / 自检 0 / 独立复核 0。
@@ -284,6 +285,19 @@ const src = await eda.lib_Footprint.getDocumentSource(f.uuid, f.libraryUuid);   
 - `data/footprint_bodies.json` 里 SW00 的 uuid 是**器件** uuid（`src:"project"`），不是封装 uuid；取封装 uuid 要走 `getState_Footprint()`。
 - `POLY e5`（层 48 器件外形）才是 DRC「板框↔器件外形」查的那条线；`lib_Footprint.getGeometry().bodyBBox` 就是它的包围盒。
 ### 14.3 改法（接口已核实可用，`doc api` 实读）
-`lib_Footprint.getDocumentSource` ↔ `lib_Footprint.updateDocumentSource(footprintUuid, libraryUuid, documentSource)` 对称；改完要让 PCB 上的器件更新封装。修改类操作**先在工程副本上做**，用户确认后再替换正式工程。
+`lib_Footprint.getDocumentSource` ↔ `lib_Footprint.updateDocumentSource(footprintUuid, libraryUuid, documentSource)` 对称。修改类操作**先在工程副本上做**，用户确认后再替换正式工程。脚本：`fix_mx_footprint.py`（方框归位 + 删铜圆 + 建 3 个 NPTH，回读核对后写回）。
 ### 14.4 DRC 摊平器要带 `position`
 `pcb_drc.py` 的 rows 现在带 `pos`（内部单位，只用于分区域：例如 y=0 且 x 间距 75 → 底排轴心）。定位仍以 `obj1/obj2` id 为准。
+### 14.5 封装改了，已放置的器件不会自己跟（2026-12-06 实测，踩了 5 个坑）
+PCB 文档源码里器件记录是 `"footprintPrimitives":true`——**放置时把封装图元拷了一份进 PCB**（`PRIMITIVE` 记录、子图元 id = `<器件 id><封装内 id>`），不是引用库。所以改库之后：
+1. **`PCB_PrimitiveComponent.modify` 没有 footprint 字段**（ModifyOptions 只有 layer/x/y/rotation/lock/BOM/位号/名称/供应商），`IPCB_PrimitiveComponent` 也没有 `setState_Footprint`。CLI 层**没有「原地换封装」接口**，别找了。
+2. **`pcb_PrimitiveComponent.create({libraryUuid, uuid})` 放出来的是游离器件**：没有位号、没有网络、位号从 SW6/U4 这类自动编，会把网表打断。删 24 颗重放是错路。
+3. **正解 = `eda.pcb_Document.importChanges(undefined, true)`**（原理图 → PCB 强制全量导入，跳过弹窗、等导入完成再返回）。返回 `true` 后 PCB 文档源码里 SW00 的 `pinSwapInfo` 立刻出现 5 个脚——**文档数据已更新**。
+4. **但 `getAllPinsByPrimitiveId` / `getAllPins` 的运行时缓存当场不刷新**：导入后同会话里读 SW00 仍是 2 焊盘、新 `create` 一颗也只 2 焊盘，看起来像「没生效」。**关掉会话重开**（`session close --destroy` → `open`）后再读，24 颗全是 5 焊盘（2 PTH + 3 NPTH `met:false`）。所以这条链的验收必须在**新会话**里做：`read_pcb` 每颗 SW 5 pad、`mx_axis` 轴心→center 0.000 / →fixA/fixB 5.080。
+5. 封装里的 NPTH 与独立 NPTH 在 `Pad.getAll()` 里**长得一样**（`getParentComponentPrimitiveId` 都为空），只能按 id 区分：封装内 = `<16 位器件 id>` 开头，独立 = 随机 16 位。`add_mx_holes.py` 已按此区分，并且**目标位被封装孔占用时同位独立孔也删**（否则两份孔重叠，真 DRC 报孔重叠）。
+### 14.6 封装修正后的数据链要同步（否则假障碍）
+- `data/footprint_coppers.json` 的 SW `circles` 清空（旧铜圆坐标留在 `circles_fixed_footprint` 追溯）；`pcb_layout.py` 加断言：封装已含 NPTH 时 circles 必须为空。
+- `pcb_layout.py` / `pcb_route.py` 遍历 comps 焊盘时**跳过 NPTH pad**（`met:false` 且无脚号）——孔的净空只由 `npth_rel` / `--holes` + `NPTH_EXTRA` 登记一次，不重复。
+- 同一目标位「独立孔 vs 封装孔」坐标差 0.1mil（取整），**比对坐标必须按距离配对**（0.5mil 邻域），`round()` 后做集合差会把 72 个全判成「缺」+「多」（实际发生过）。
+### 14.7 headless 会话截图不重绘
+`getCurrentRenderedAreaImage` 在 headless 会话里返回旧帧（连续 4 张 md5 相同，`zoomToRegion` 也无效）。`render_pcb.py --region` 只对 `--headless false` 会话有效。headless 时「看图」改用 `preview_layout.py --comps`（规划 + EDA 回读叠加，⚠ 标出错位器件），数据来自 `read_pcb` 真实读数。

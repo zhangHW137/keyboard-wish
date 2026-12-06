@@ -1,0 +1,13 @@
+{
+ "note": "pcb_drc.py 汇总",
+ "n_top": 1,
+ "by_type": [
+  {
+   "errorType": "No Connection",
+   "errorObjType": null,
+   "count": 184
+  }
+ ],
+ "real_violations": 0,
+ "rows": []
+}

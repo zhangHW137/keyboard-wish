@@ -1,13 +1,32 @@
 {
-  "note": "封装内自带的「无网络多层铜」——read_pcb.py 的 pads[] 里没有它们，但 PCB DRC 会把它们当 Slot Region 查间距。来源：eda.lib_Footprint.getDocumentSource(uuid,'project') 的 FILL 行（layerId 12 = 多层）。坐标相对封装原点，单位 mil，rot=0。",
-  "footprints": {
-    "SW-TH_MX1A-11NW": {
-      "circles": [
-        {"id": "e9", "cx": 225, "cy": -150, "r": 33.5, "layer": 12},
-        {"id": "e10", "cx": -175, "cy": -150, "r": 33.5, "layer": 12},
-        {"id": "e11", "cx": 25, "cy": -150, "r": 78.74, "layer": 12}
-      ],
-      "why": "库封装把 3 个多层铜圆放在轴心正下方 y=-300(相对轴心) 一行，e11 半径 78.74 正好是 4mm 中心柱位置——它是「假中心孔」铜盘，没有 hole 字段所以不出钻孔。走线/过孔必须避开，且两层都避。"
+ "note": "封装内自带的「无网络多层铜」——read_pcb.py 的 pads[] 里没有它们，但 PCB DRC 会把它们当 Slot Region 查间距。来源：eda.lib_Footprint.getDocumentSource(uuid,'project') 的 FILL 行（layerId 12 = 多层）。坐标相对封装原点，单位 mil，rot=0。 2026-12-06：SW 封装修正后 circles 清空（见 why）；旧坐标在 circles_fixed_footprint。",
+ "footprints": {
+  "SW-TH_MX1A-11NW": {
+   "why": "【历史】库封装曾把 3 个多层铜圆 FILL 放在假轴心下方（相对真轴心 (−3.81,−7.62)/(+1.27,−7.62)/(+6.35,−7.62) mm），v1–v4 布局都把它当障碍。2026-12-06 用 fix_mx_footprint.py 修正工程库封装：删铜圆、方框归位、改 3 个 NPTH pad。修正后封装无多层铜圆，circles=[]。原坐标留在 circles_fixed_footprint 仅作追溯。若 comps 里 SW 仍是 2 焊盘（用未修正的封装），pcb_layout.py 会报 issues 提醒数据不一致。",
+   "circles_fixed_footprint": [
+    {
+     "id": "e9",
+     "cx": 225,
+     "cy": -150,
+     "r": 33.5,
+     "layer": 12
+    },
+    {
+     "id": "e10",
+     "cx": -175,
+     "cy": -150,
+     "r": 33.5,
+     "layer": 12
+    },
+    {
+     "id": "e11",
+     "cx": 25,
+     "cy": -150,
+     "r": 78.74,
+     "layer": 12
     }
+   ],
+   "circles": []
   }
+ }
 }

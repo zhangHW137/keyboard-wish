@@ -29,7 +29,7 @@ EDGE_CANDIDATES = [
 ]
 
 
-def render_svg(plan: dict, scale: int = 8, zoom=None) -> str:
+def render_svg(plan: dict, scale: int = 8, zoom=None, comps=None) -> str:
     pl = plan["place"]
     W, H = [v * MIL for v in plan["board_mil"]]
     pad_top = 10.0                       # 板顶上方留给 J1 伸出量
@@ -58,6 +58,27 @@ def render_svg(plan: dict, scale: int = 8, zoom=None) -> str:
         else:
             o.append(f'<text x="{X((b[0] + b[2]) / 2):.1f}" y="{Y((b[1] + b[3]) / 2) + 3:.1f}" '
                      f'font-size="{6 if k == "diode" else 9}" fill="#fff" text-anchor="middle">{d}</text>')
+    n_diff = 0
+    if comps:
+        # 「规划 vs EDA 实际」叠加：青色 = read_pcb 回读的实际状态（器件原点 ×、焊盘实心方块、NPTH 红叉），与规划错位一眼可见。
+        # 用途：封装修正/导入变更后确认 PCB 上真摆对了；headless 会话截图不重绘时，这是唯一可信的「看图」。
+        for c in comps:
+            d = c["d"]
+            if d not in pl:
+                continue
+            v = pl[d]
+            o.append(f'<line x1="{X(c["x"] * MIL) - 5:.1f}" y1="{Y(c["y"] * MIL) - 5:.1f}" x2="{X(c["x"] * MIL) + 5:.1f}" y2="{Y(c["y"] * MIL) + 5:.1f}" stroke="#40f0f0" stroke-width="1.2"/>')
+            o.append(f'<line x1="{X(c["x"] * MIL) - 5:.1f}" y1="{Y(c["y"] * MIL) + 5:.1f}" x2="{X(c["x"] * MIL) + 5:.1f}" y2="{Y(c["y"] * MIL) - 5:.1f}" stroke="#40f0f0" stroke-width="1.2"/>')
+            for p in c.get("pads", []):
+                is_npth = (p.get("met") is False) and not (p.get("n") or "")
+                if is_npth:
+                    hd = (p.get("hole") or [None, 0])[1] * MIL
+                    o.append(f'<circle cx="{X(p["x"] * MIL):.1f}" cy="{Y(p["y"] * MIL):.1f}" r="{hd / 2 * scale:.1f}" fill="none" stroke="#40f0f0" stroke-width="1.0"/>')
+                else:
+                    o.append(f'<rect x="{X(p["x"] * MIL) - 2:.1f}" y="{Y(p["y"] * MIL) - 2:.1f}" width="4" height="4" fill="#40f0f0"/>')
+            if abs(c["x"] - v["x"]) > 1 or abs(c["y"] - v["y"]) > 1 or abs((c["rot"] - v["rot"]) % 360) > 0.01:
+                n_diff += 1
+                o.append(f'<text x="{X(c["x"] * MIL):.1f}" y="{Y(c["y"] * MIL) - 7:.1f}" font-size="9" fill="#ff0" text-anchor="middle">⚠{d}</text>')
     for c in plan.get("cutouts_mil", []):          # 板框切割区（天线净空）：画成背景色 + 红虚线
         c = [v * MIL for v in c]
         o.append(f'<rect x="{X(c[0]):.1f}" y="{Y(c[3]):.1f}" width="{(c[2] - c[0]) * scale:.1f}" '
@@ -73,7 +94,8 @@ def render_svg(plan: dict, scale: int = 8, zoom=None) -> str:
     for y in (range(0, int(H) + 1, 20) if not zoom else []):
         o.append(f'<text x="{X(0) - 14}" y="{Y(y) + 4}" font-size="11" fill="#ccc" text-anchor="end">{y}</text>')
     o.append(f'<text x="10" y="18" font-size="14" fill="#fff">pcb_layout {W}×{H} mm  '
-             f'黑=轴体真实障碍(焊盘+铜圆)  红=二极管  橙虚线=天线段  红虚线=板框切割区  单位 mm  issues={len(plan.get("issues", []))}</text>')
+             f'黑=轴体真实障碍(焊盘+铜圆)  红=二极管  橙虚线=天线段  红虚线=板框切割区  单位 mm  issues={len(plan.get("issues", []))}'
+             + (f'  青=EDA 回读实际(器件 ×/焊盘 ▪/NPTH ○)  ⚠=与规划错位 {n_diff} 颗' if comps else '') + '</text>')
     o.append("</svg>")
     return "\n".join(o)
 
@@ -95,10 +117,12 @@ def main(argv=None) -> int:
     ap.add_argument("--png", default=None, help="可选：同时输出 .png（需 Edge）")
     ap.add_argument("--scale", type=int, default=8)
     ap.add_argument("--zoom", default=None, help="x0,y0,x1,y1（mm）：只画这个窗口，便于看单个轴体")
+    ap.add_argument("--comps", default=None, help="read_pcb.py 输出：叠加 EDA 实际回读（规划 vs 实际）")
     ns = ap.parse_args(argv)
     plan = __import__("json").loads(Path(ns.place).read_text(encoding="utf-8"))
+    comps = __import__("json").loads(Path(ns.comps).read_text(encoding="utf-8")) if ns.comps else None
     zoom = [float(v) for v in ns.zoom.split(",")] if ns.zoom else None
-    Path(ns.out).write_text(render_svg(plan, ns.scale, zoom), encoding="utf-8")
+    Path(ns.out).write_text(render_svg(plan, ns.scale, zoom, comps), encoding="utf-8")
     print(f"SVG → {ns.out}")
     if ns.png:
         W, H = [v * MIL for v in plan["board_mil"]]

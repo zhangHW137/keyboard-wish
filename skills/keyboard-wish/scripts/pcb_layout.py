@@ -211,11 +211,18 @@ def plan(comps, keymap, bodies, coppers, holes_spec):
     # 断言 I 拿假障碍比较自然「全过」。本脚本内几何量统一用 mil，mm 只在常量声明处出现。
     sw_pads_rel = []
     for p_ in by["SW00"]["pads"]:
+        if p_.get("met") is False and not (p_.get("n") or ""):
+            continue        # 封装内 NPTH 不是铜障碍（孔的净空由 npth_rel / 断言 M 管，布线时 pcb_route 按 NPTH_EXTRA 登记）
         px = (p_["x"] - by["SW00"]["x"]) - sw_axis[0]
         py = (p_["y"] - by["SW00"]["y"]) - sw_axis[1]
         dia = max(p_["pad"][1], p_["pad"][2])
         sw_pads_rel.append((px, py, dia / 2))
+    # 封装内多层铜圆：封装修正（fix_mx_footprint.py）后 SW 封装已无 FILL 铜圆，circles 应为空。
+    # 数据文件里若还留着旧铜圆，这里会继续把它当障碍画在旧位置（假轴心），所以下面断言：封装已修正（有 NPTH pad）时 circles 必须为空。
     cu = coppers["footprints"]["SW-TH_MX1A-11NW"]["circles"]
+    has_npth_in_fp = any(p_.get("met") is False and not (p_.get("n") or "") for p_ in by["SW00"]["pads"])
+    if has_npth_in_fp and cu:
+        issues.append(f"SW 封装已含 NPTH（已修正），但 --coppers 里仍有 {len(cu)} 个旧铜圆——请把 data/footprint_coppers.json 的 SW circles 清空后重跑（旧铜圆画在假轴心位置，是假障碍）")
     sw_cu_rel = [(c["cx"] - sw_axis[0], c["cy"] - sw_axis[1], c["r"]) for c in cu]
     sw_obstacles_rel = sw_pads_rel + sw_cu_rel            # [(cx, cy, r)] 相对轴心，mil
     npth_rel = npth_rel_axis(holes_spec)                  # [(dx, dy, drill_mm)] NPTH 相对轴心，mm
@@ -371,9 +378,10 @@ def plan(comps, keymap, bodies, coppers, holes_spec):
         for (cx, cy, r) in place[d]["obstacles_mil"]:
             if not (0 <= cx <= W and 0 <= cy <= H):
                 issues.append(f"{d} 障碍 ({cx:.0f},{cy:.0f}) 不在板框内（坐标换算错）")
+        _sw_cu = [p_ for p_ in by["SW00"]["pads"] if not (p_.get("met") is False and not (p_.get("n") or ""))]   # 同 sw_pads_rel：剔除封装内 NPTH
         exp = sorted((round(place[d]["x"] + _rot(p_["x"] - by["SW00"]["x"], p_["y"] - by["SW00"]["y"], place[d]["rot"])[0], 1),
                       round(place[d]["y"] + _rot(p_["x"] - by["SW00"]["x"], p_["y"] - by["SW00"]["y"], place[d]["rot"])[1], 1))
-                     for p_ in by["SW00"]["pads"])
+                     for p_ in _sw_cu)
         got = sorted((round(cx, 1), round(cy, 1)) for (cx, cy, r) in place[d]["obstacles_mil"][:len(sw_pads_rel)])   # 前 N 个是焊盘圆，其后是铜圆
         if exp != got:
             issues.append(f"{d} 障碍表焊盘 {got} ≠ 由 comps 推导 {exp}")
