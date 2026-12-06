@@ -45,6 +45,8 @@ TRACE_W = 10.0
 CLEAR = 6.0
 EDGE = 20.0
 VIA_HOLE, VIA_DIA = 10.0, 20.0
+VIA_HOLE_J1, VIA_DIA_J1 = 8.0, 18.0   # J1 (USB-C 16pin) 同名脚汇合过孔：用户决定局部 Ø18/孔 8（嘉立创 4 层常规最小 0.45mm=17.7）
+                                      #   原因：A6/B6 竖线间缝 39.4，Ø20 两侧各 4.7 < 6；Ø18 + DP 竖线 9mil → 6.2
 VIA_COST = 80.0          # 换层代价（单位 = PITCH 格）：≈ 多走 800mil，逼它只在必要时打过孔
 INNER_HOP = 2.0          # 多层板内层之间换层的额外代价因子（抑制 IN1↔IN2 抖动；见 astar 换层注释）
 TURN_COST = 3.0
@@ -852,15 +854,18 @@ def main(argv=None):
                     yb = a["y"] - 51.2 / 2 - (32 if is_dn else 80)   # DN 3040 / DP 2992
                     # J1 处两对同名脚的过孔几何（4 层）：pad 间距 19.7、缝 7.9 → 同名脚竖线间的缝只有 30（A6 6289 右缘 6294 ～ B6 6329 左缘 6324），
                     #   Ø20 过孔 + 两侧 6 = 32 > 30 → 差 2mil 几何无解。B7 过孔左移 10 会擦 A5(CC1) pad（实测 4.2 且堵死 CC1 起点）→ 不动。
-                    #   自检保留 2 条（A7 过孔↔B6 竖线 2.7、B7 过孔↔A6 竖线 4.7）作为待决项：
-                    #   选项 (a) J1 局部过孔 Ø18（嘉立创 4 层常规最小 0.45mm=17.7 ✓）(b) J1 局部间距规则 4mil。
+                    #   解（用户决定）：J1 汇合过孔局部 Ø18/孔 8（VIA_DIA_J1）+ DP 竖线 9mil，其余过孔 Ø20、走线 10mil。
                     for q in qs:
-                        vx = q["x"] + (2 if (is_dn and q["x"] > 6300) else 0)
-                        lines.append({"net": net, "layer": TOP, "x1": q["x"], "y1": q["y"], "x2": vx, "y2": yb, "w": TRACE_W, "direct": True})
+                        # 几何（实测坐标）：A6 6289.4 / B6 6328.8（缝 39.4）、A7 过孔放正中 6309.1、B7 6269.7
+                        #   DN 过孔 Ø18：A7 两侧各 (39.4-18)/2 - 线宽/2 → DP 竖线 10mil 时 5.7 ✗；**DP 竖线宽 9mil** → 6.2 ✓
+                        #   B7 过孔右缘 6278.7 ↔ A6 竖线左缘 6289.4-4.5=6284.9 → 6.2 ✓（用户决定：J1 局部过孔 Ø18/孔 8）
+                        vx = q["x"] + ((6309.1 - q["x"]) if (is_dn and q["x"] > 6300) else 0)
+                        vw = 9.0 if not is_dn else TRACE_W
+                        lines.append({"net": net, "layer": TOP, "x1": q["x"], "y1": q["y"], "x2": vx, "y2": yb, "w": vw, "direct": True})
                         grid.block_seg(q["x"], q["y"], vx, yb, net, TOP)
-                        vias.append({"net": net, "x": vx, "y": yb, "hole": VIA_HOLE, "dia": VIA_DIA})
-                        grid.block_circle(vx, yb, VIA_DIA / 2, [net], list(ALL_LAYERS))
-                        grid.block_circle(vx, yb, VIA_DIA / 2, [net], ["via"], VIA_DIA / 2 + CLEAR)
+                        vias.append({"net": net, "x": vx, "y": yb, "hole": VIA_HOLE_J1, "dia": VIA_DIA_J1})
+                        grid.block_circle(vx, yb, VIA_DIA_J1 / 2, [net], list(ALL_LAYERS))
+                        grid.block_circle(vx, yb, VIA_DIA_J1 / 2, [net], ["via"], VIA_DIA_J1 / 2 + CLEAR)
                     xa = a["x"] + (2 if (is_dn and a["x"] > 6300) else 0)
                     xb = b["x"] + (2 if (is_dn and b["x"] > 6300) else 0)
                     lines.append({"net": net, "layer": tie_L, "x1": xa, "y1": yb, "x2": xb, "y2": yb, "w": TRACE_W, "direct": True})
