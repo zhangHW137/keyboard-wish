@@ -11,7 +11,8 @@
 做法（在工程库的副本上改，不动系统库；全部走 EDA 自己的 API，id/ticket 由 EDA 维护）：
   1. lib_Footprint.openInEditor + dmt_EditorControl.waitForDocumentReady
   2. pcb_PrimitivePolyline.modify(方框, {polygon: 以轴心为中心的 15.63 方框})     ← 48 层与 3 层各一条
-  3. pcb_PrimitiveFill.delete(三个多层铜圆)
+  3. pcb_PrimitiveFill.delete(三个多层铜圆) + pcb_PrimitivePolyline.delete(文档层 13 旧假孔位圆环)
+     3c. 器件标记层(49)定位圆点 e1 归位：API 读不到该层 → getDocumentSource 文本替换（命中必须恰好 1 处）→ setDocumentSource
   4. pcb_PrimitivePad.create(12, '', x, y, 0, ['ELLIPSE',d,d], '', ['ROUND',d], 0,0,0, /*metallization*/false, 0) × 3
   5. 回读校验（方框 4 角、NPTH 数量/位置/非金属化、铜圆为 0、两个引脚焊盘原样）
   6. sys_FileManager.getDocumentSource → lib_Footprint.updateDocumentSource（dry-run 到此为止不写回）
@@ -72,11 +73,31 @@ try {
     await eda.pcb_PrimitivePolyline.modify(p.getState_PrimitiveId(), { polygon: poly });
     out.steps.push(`方框 ${p.getState_PrimitiveId()} L${L} 归位`);
   }
-  // --- 3. 删三个多层铜圆
+  // --- 3. 删三个多层铜圆（12 层 FILL；2026-12-06 第一轮已删，这里幂等）
   const fills = (await eda.pcb_PrimitiveFill.getAll()) || [];
   const del = fills.filter(p => p.getState_Layer() === 12).map(p => p.getState_PrimitiveId());
-  if (del.length !== 3) out.errors.push(`多层铜圆数 ${del.length} ≠ 3`);
   if (del.length) { const ok = await eda.pcb_PrimitiveFill.delete(del); out.steps.push(`删铜圆 ${del.join(",")} ok=${ok}`); }
+  // --- 3b. 删文档层（13）旧假孔位圆环：POLY，getSource = [cx, cy, r] 圆，圆心落在旧假中心那一行（y = fakeCy）。
+  //     第一轮漏删——它们不是 FILL，Fill API 读不到；用户在 EDA 里看到「多出几个圈」才发现。用 Polyline API（不传 layer 才返回全部层）。
+  const polysNow = (await eda.pcb_PrimitivePolyline.getAll()) || [];
+  const ring = polysNow.filter(p => p.getState_Layer() === 13).filter(p => { const v = polyVerts(p); return v.length === 3 && Math.abs(v[1] - a.fakeCy) < 1; });
+  if (ring.length) { const ok = await eda.pcb_PrimitivePolyline.delete(ring.map(p => p.getState_PrimitiveId())); out.steps.push(`删文档层旧圆环 ${ring.map(p => p.getState_PrimitiveId()).join(",")} ok=${ok}`); out.deletedRings = ring.map(p => ({ id: p.getState_PrimitiveId(), v: polyVerts(p) })); }
+  // --- 3c. 器件标记层（49）定位圆点归位：49 层 FILL 不在 Fill/Polyline/Pad 任何 API 的可见范围 → 源码级改。
+  //     做法有限且可控：getDocumentSource → 只替换 a.e1Old 这一条记录的 path 坐标 → 断言命中恰好 1 处 → setDocumentSource。
+  if (a.e1Old && a.e1New) {
+    const s0 = await eda.sys_FileManager.getDocumentSource();
+    const n0 = s0.split(a.e1Old).length - 1;
+    if (n0 === 1) {
+      const s1 = s0.replace(a.e1Old, a.e1New);
+      const set = await eda.sys_FileManager.setDocumentSource(s1);
+      out.steps.push(`定位圆点归位 setDocumentSource=${set}`);
+      if (!set) out.errors.push("定位圆点归位 setDocumentSource 返回 false");
+    } else if (n0 === 0) {
+      const n1 = s0.split(a.e1New).length - 1;
+      out.steps.push(n1 === 1 ? "定位圆点已在归位位置（幂等跳过）" : "定位圆点记录未找到（既不是旧位也不是新位）");
+      if (n1 !== 1) out.errors.push("器件标记层定位圆点 e1 记录未找到");
+    } else out.errors.push(`定位圆点旧坐标命中 ${n0} 处，拒绝盲改`);
+  }
   // --- 4. 放 3 个 NPTH（板上已有同位 NPTH 不重复放）
   const have = ((await eda.pcb_PrimitivePad.getAll()) || []).filter(isNpth).map(p => [p.getState_X(), p.getState_Y(), (p.getState_Hole() || [])[1] || 0]);
   for (const h of a.holes) {
@@ -91,6 +112,7 @@ try {
     polys: ((await eda.pcb_PrimitivePolyline.getAll()) || []).map(p => ({ id: p.getState_PrimitiveId(), layer: p.getState_Layer(), verts: polyVerts(p) })),
     fills: ((await eda.pcb_PrimitiveFill.getAll()) || []).map(p => ({ id: p.getState_PrimitiveId(), layer: p.getState_Layer() })),
   };
+  out.poly13After = out.after.polys.filter(p => p.layer === 13).length;
   // --- 6. 写回库
   const src = await eda.sys_FileManager.getDocumentSource();
   out.srcLen = src ? src.length : 0;
@@ -135,7 +157,20 @@ return { fp: f.uuid, lib: f.libraryUuid, name: f.name };
     box = [ax[0] - h, ax[1] - h, "L", ax[0] - h, ax[1] + h, ax[0] + h, ax[1] + h, ax[0] + h, ax[1] - h, ax[0] - h, ax[1] - h]
     box = [round(v, 3) if isinstance(v, float) else v for v in box]
     holes = [{"x": round(ax[0] + dx / MIL, 3), "y": round(ax[1] + dy / MIL, 3), "d": round(drill / MIL, 3)} for (dx, dy, drill) in NPTH_REL_AXIS_MM]
-    r = invoke(cli, ns.session, JS, args={"fp": fp["fp"], "lib": fp["lib"], "box": box, "holes": holes, "dryRun": ns.dry_run}, timeout_ms=180000)
+    # 旧假中心（库作者把方框/铜圆画在这里）：方框原坐标 x -282.09..332.09 / y -457.09..157.09 → 中心 (25,-150)。
+    # 13 层旧圆环圆心 y 都 = fakeCy；用这个识别「旧假孔位」而不是写死 id（e2/e3/e4 在修正后的封装里已不存在，id 可能复用）。
+    fake_cy = -150.0
+    # 器件标记层定位圆点 e1（49 层 FILL，Fill/Polyline/Pad API 都读不到 → 源码级改）：
+    #   它标的是「方框的左下角」——旧圆心 == 旧方框左下角 (-282.09,-457.09)。归位后放新方框左下角。
+    #   坐标从旧源码记录取，不手抄；半径原样保留。
+    e1_old_xy = (-282.09, -457.09)
+    e1_new = (round(box[0], 3), round(box[1], 3))
+    # 源码是紧凑 JSON（无空格）：json.dumps 默认带空格会匹配不上（dry-run 实际踩过：命中 0 处）
+    _compact = lambda o: json.dumps(o, separators=(",", ":"))
+    e1_old_str = _compact([["CIRCLE", e1_old_xy[0], e1_old_xy[1], 2.361]])
+    e1_new_str = _compact([["CIRCLE", e1_new[0], e1_new[1], 2.361]])
+    r = invoke(cli, ns.session, JS, args={"fp": fp["fp"], "lib": fp["lib"], "box": box, "holes": holes, "dryRun": ns.dry_run,
+                                          "fakeCy": fake_cy, "e1Old": e1_old_str, "e1New": e1_new_str}, timeout_ms=180000)
     src = r.pop("src", None)
     bad = list(r.get("errors", []))
     after = r.get("after") or {}
@@ -146,11 +181,19 @@ return { fp: f.uuid, lib: f.libraryUuid, name: f.name };
             v = p["verts"]
             if len(v) != len(box_num) or any(abs(a_ - b_) > 0.01 for a_, b_ in zip(v, box_num)):
                 bad.append(f"方框 L{p['layer']} 回读 {v} ≠ 规划 {box_num}")
-    # 校验：多层铜圆 = 0；非多层铜圆（锡膏/阻焊）保持原数
+    # 校验：多层铜圆 = 0；文档层旧圆环 = 0
     n12 = [f for f in after.get("fills", []) if f["layer"] == 12]
     if n12:
         bad.append(f"多层铜圆仍有 {len(n12)} 个")
+    if r.get("poly13After", 0) != 0:
+        bad.append(f"文档层（13）旧圆环仍有 {r.get('poly13After')} 个")
     n12_before = [f for f in (r.get("before") or {}).get("fills", []) if f["layer"] == 12]
+    # 校验：源码里定位圆点坐标 = 新坐标（恰好 1 处，且旧坐标 0 处）
+    if src:
+        if src.count(e1_new_str) != 1:
+            bad.append(f"源码中定位圆点新坐标 {e1_new_str} 命中 {src.count(e1_new_str)} 处 ≠ 1")
+        if src.count(e1_old_str) != 0:
+            bad.append("源码中定位圆点旧坐标仍存在")
     # 校验：NPTH 3 个、位置、非金属化
     npth = [p for p in after.get("pads", []) if p["met"] is False]
     if len(npth) != 3:
@@ -165,12 +208,14 @@ return { fp: f.uuid, lib: f.libraryUuid, name: f.name };
         bad.append(f"引脚焊盘被改动：{sig_before} → {sig_after}")
     rep = {"note": "fix_mx_footprint.py 修正工程库 MX 封装并回读", "dry_run": ns.dry_run, "footprint": fp, "body_mm": ns.body_mm,
            "box_mil": box, "holes_mil": holes, "n_fills12_before": len(n12_before), "n_fills12_after": len(n12),
+           "n_poly13_after": r.get("poly13After"), "deleted_rings": r.get("deletedRings", []), "e1_old": e1_old_str, "e1_new": e1_new_str,
            "signal_pads": sig_after, "npth": npth, "updated": r.get("updated"), "closed": r.get("closed"), "srcLen": r.get("srcLen"),
            "steps": r.get("steps", []), "errors": bad}
     Path(ns.out).write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
     if src:
         Path(ns.out).with_suffix(".source.json").write_text(src, encoding="utf-8")
-    print(f"{'核对' if ns.dry_run else '修正'} 封装 {fp['name']}：方框边长 {ns.body_mm}mm 以轴心为中心；铜圆 {len(n12_before)}→{len(n12)}；NPTH {len(npth)}；"
+    print(f"{'核对' if ns.dry_run else '修正'} 封装 {fp['name']}：方框边长 {ns.body_mm}mm 以轴心为中心；铜圆 {len(n12_before)}→{len(n12)}；"
+          f"旧圆环删 {len(r.get('deletedRings', []))} 剩 {r.get('poly13After')}；NPTH {len(npth)}；"
           f"{'已写回' if r.get('updated') else '未写回'}；问题 {len(bad)}")
     for b in bad:
         print("  ✗", b)

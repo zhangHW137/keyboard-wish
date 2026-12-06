@@ -60,6 +60,7 @@ await eda.pcb_PrimitivePad.create(12, '', x, y, 0, ['ELLIPSE', d, d], '', ['ROUN
 - 原理图有 `sch_Document.renderRegion`，PCB 只有 `dmt_EditorControl.getCurrentRenderedAreaImage(tabId)`（Blob），要求可视窗口（`--headless false`）。
 - **窗口在后台时画布不重绘**：`zoomToBoardOutline` / `navigateToRegion` 都返回 true，但截到旧帧（器件还在导入前的位置）。必须先 `lceda-pro activate` 把窗口拉到前台，再等 1.5s。
 - 判断是否新帧：连续两次文件 md5 相同就是没重绘。
+- **2026-12-06 更正：局部放大截图（`--region`）在有头会话上同样不可靠，OS 截屏也抓不到 GPU 画布。**「看图」改用 §14.7 的三种替代：`render_pcb.py --footprint`（库封装渲染图）、`check_pcb_source.py`（离线断言）、`preview_layout.py --comps`（板级叠加）。
 - `getAllOpenedDocuments` 不存在；tabId 用 `openDocument(pcbUuid)` 的返回值。
 - `getPrimitivesInRegion` 返回的 Component X/Y 是另一套比例，不要拿来和 modify 坐标比。
 - `pcb_PrimitiveXxx.get(id)` 对不存在的 id 也返回对象（`getState_PrimitiveId()` 才是真值），判存在要比 id。
@@ -289,7 +290,7 @@ const src = await eda.lib_Footprint.getDocumentSource(f.uuid, f.libraryUuid);   
 ### 14.4 DRC 摊平器要带 `position`
 `pcb_drc.py` 的 rows 现在带 `pos`（内部单位，只用于分区域：例如 y=0 且 x 间距 75 → 底排轴心）。定位仍以 `obj1/obj2` id 为准。
 ### 14.5 封装改了，已放置的器件不会自己跟（2026-12-06 实测，踩了 5 个坑）
-PCB 文档源码里器件记录是 `"footprintPrimitives":true`——**放置时把封装图元拷了一份进 PCB**（`PRIMITIVE` 记录、子图元 id = `<器件 id><封装内 id>`），不是引用库。所以改库之后：
+PCB 文档源码里器件记录是 `"footprintPrimitives":true`——**改库之后已放置的器件不会自己跟着变**（板上引用的仍是导入时的那份），不是实时引用库。所以改库之后：
 1. **`PCB_PrimitiveComponent.modify` 没有 footprint 字段**（ModifyOptions 只有 layer/x/y/rotation/lock/BOM/位号/名称/供应商），`IPCB_PrimitiveComponent` 也没有 `setState_Footprint`。CLI 层**没有「原地换封装」接口**，别找了。
 2. **`pcb_PrimitiveComponent.create({libraryUuid, uuid})` 放出来的是游离器件**：没有位号、没有网络、位号从 SW6/U4 这类自动编，会把网表打断。删 24 颗重放是错路。
 3. **正解 = `eda.pcb_Document.importChanges(undefined, true)`**（原理图 → PCB 强制全量导入，跳过弹窗、等导入完成再返回）。返回 `true` 后 PCB 文档源码里 SW00 的 `pinSwapInfo` 立刻出现 5 个脚——**文档数据已更新**。
@@ -299,5 +300,22 @@ PCB 文档源码里器件记录是 `"footprintPrimitives":true`——**放置时
 - `data/footprint_coppers.json` 的 SW `circles` 清空（旧铜圆坐标留在 `circles_fixed_footprint` 追溯）；`pcb_layout.py` 加断言：封装已含 NPTH 时 circles 必须为空。
 - `pcb_layout.py` / `pcb_route.py` 遍历 comps 焊盘时**跳过 NPTH pad**（`met:false` 且无脚号）——孔的净空只由 `npth_rel` / `--holes` + `NPTH_EXTRA` 登记一次，不重复。
 - 同一目标位「独立孔 vs 封装孔」坐标差 0.1mil（取整），**比对坐标必须按距离配对**（0.5mil 邻域），`round()` 后做集合差会把 72 个全判成「缺」+「多」（实际发生过）。
-### 14.7 headless 会话截图不重绘
-`getCurrentRenderedAreaImage` 在 headless 会话里返回旧帧（连续 4 张 md5 相同，`zoomToRegion` 也无效）。`render_pcb.py --region` 只对 `--headless false` 会话有效。headless 时「看图」改用 `preview_layout.py --comps`（规划 + EDA 回读叠加，⚠ 标出错位器件），数据来自 `read_pcb` 真实读数。
+### 14.7 截图不可靠——「看图」的三种可靠替代（2026-12-06 有头 + headless 都实测）
+- `getCurrentRenderedAreaImage` 在 headless 会话里返回旧帧（连续 4 张 md5 相同，`zoomToRegion` 也无效）。**有头会话同样不可靠**：`zoomToRegion` 三张 md5 相同；`dmt_EditorControl.zoomTo(x, y, scaleRatio, tabId)` 会重绘但截图内容不随视口变。参数按 `doc api`：PCB 坐标单位就是 **mil**、`scaleRatio` 是百分比（`200`=200%），别信「坐标是 mil/10」的实测错觉——那是入参传错造成的。
+- OS 级截屏（GDI `BitBlt` / `PrintWindow(PW_RENDERFULLCONTENT)`）只能截到窗口框架，**GPU 合成的画布是黑的**；`pcb_RayTracerEngine.exportImage`（beta）`init` 后 150s 不返回。不要再在这上面花时间。
+- 替代 ①（封装干不干净）：`render_pcb.py --footprint <位号>` → `lib_Footprint.getRenderImage({footprintUuid, libraryUuid})` 渲染**库封装本体**，headless 会话即可、与缩放无关。PCB 里器件记录只有 `footprintPrimitives:true` + 封装引用，图元渲染时取自库，库干净则所有实例干净。
+- 替代 ②（离线断言，推荐）：`check_pcb_source.py --pcb PCB1.epcb2` 直接解析磁盘文件（见 14.9），不开会话、不受工程锁影响。
+- 替代 ③（板级位置）：`preview_layout.py --comps`（规划 + EDA 回读叠加，⚠ 标出错位器件），数据来自 `read_pcb` 真实读数。
+### 14.8 真 DRC 不查文档层图形——「DRC 0」≠「封装干净」
+第一轮修正后真 DRC 实质违规已是 0，但用户从画面看到按键「多出几个圈」：库封装里 **13 层（DOCUMENT）POLY e2/e3/e4** 是按旧假中心 (25,−150) 画的三个圆环（r 15.75/15.75/37.4），第一轮只删了 12 层 FILL 铜圆，漏了它们。
+- 修法：`pcb_PrimitivePolyline.getAll()` **不传 layer 才返回全部层**（传 13 返回空）；圆的 `getSource()` = `[cx, cy, r]`；`pcb_PrimitivePolyline.delete(ids)`。
+- 49 层（COMPONENT_MARKING）定位圆点 / 50 层（PIN_SOLDERING）焊接指示方块在 Fill/Polyline/Pad 任何 API 都读不到 → **源码级改**：`sys_FileManager.getDocumentSource()` → 文本替换（**命中必须恰好 1 处**，否则拒绝盲改）→ `setDocumentSource` → `lib_Footprint.updateDocumentSource(fp, lib, src)`。源码是**紧凑 JSON**，匹配串要 `json.dumps(o, separators=(",", ":"))`。
+- 归位规则：e1 圆点 == 旧方框左下角（角标记）→ 移到新方框左下角；e7/e8 与引脚同心、引脚没动 → **不平移**。
+- `fix_mx_footprint.py` 已含步骤 3b（删 13 层圆环）/ 3c（e1 归位），回读断言 `poly13After == 0`。
+### 14.9 `.epcb2` 磁盘结构 + 离线核对脚本 `check_pcb_source.py`
+磁盘上的 `PCB1.epcb2` 是明文：记录以 `|\n` 分隔，每条 `{"type":..,"ticket":..,"id":..}||{body}`；文件 = 多个子文档顺序拼接，每个以 `DOCHEAD` 开头（`body.docType` ∈ SYMBOL / FOOTPRINT / DEVICE / PCB）。
+- **PCB 用到的封装以 FOOTPRINT 子文档内嵌在文件里**；PCB 子文档的 COMPONENT 记录只有坐标/角度/attrs/`footprintPrimitives:true`，没有封装图元。位号 = `ATTR(key=Designator).value`，封装引用 = `ATTR(key=Footprint).value`。
+- **已删图元会留墓碑**：header 还在、body 为空（`FILL e9/e10/e11`、`POLY e2/e3/e4`）。解析时 body 为空的记录不是图元，别当违规也别当存在。
+- `check_pcb_source.py --pcb PCB1.epcb2 [--designator-regex '^SW\d+$']`：断言封装引用唯一、FOOTPRINT 已内嵌、文档层 POLY=0、多层铜 FILL=0、PAD/NPTH/POLY/FILL 数量（期望值 MX 封装 2/3/2/3，其它封装 `--expect` 覆盖）。退出码 0/1/2。变异测试 7 项全抓住（含真实历史样本：第一轮修正后的 PCB 报「文档层(13) POLY ×3」）。
+- **工程库 uuid 是工程 uuid 的派生值**：同一工程复制到别的目录，工程库 uuid 就变（实测 3 次 3 个值），封装/器件 uuid 不变。脚本里库 uuid 必须从 `器件.getState_Footprint().libraryUuid` 动态取。`lib_Footprint.getDocumentSource(footprintUuid: string, libraryUuid: string)` 是两个字符串参数，不是对象。
+- 替换正式工程的安全做法：备份（Python 全树 md5 校验）→ 关自己的会话 → 复制 → 全树 md5 比对 → **用全新 headless 会话对正式路径重跑验收链**（`ensure_pcb_active` → `read_pcb` → `mx_axis` → `add_mx_holes --dry-run` → `pcb_drc` → `check_pcb_source`）。Git Bash 的 `find -exec md5sum` 会报 "environment too large" 并给出空的假结果，用 Python。

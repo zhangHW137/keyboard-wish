@@ -1,0 +1,51 @@
+{
+ "file": "D:/OneDrive/Desktop/00.dianzi/会计键盘-v1/pcb/PCB1.epcb2",
+ "n_switches": 24,
+ "footprint_uuids": [
+  "4ad0ca604c2c223c"
+ ],
+ "bad": [],
+ "4ad0ca604c2c223c": {
+  "by_layer": [
+   [
+    "FILL",
+    49,
+    1
+   ],
+   [
+    "FILL",
+    50,
+    2
+   ],
+   [
+    "PAD",
+    12,
+    5
+   ],
+   [
+    "POLY",
+    3,
+    1
+   ],
+   [
+    "POLY",
+    48,
+    1
+   ]
+  ],
+  "tombstones": [
+   "FILL e10",
+   "FILL e11",
+   "FILL e9",
+   "POLY e2",
+   "POLY e3",
+   "POLY e4"
+  ],
+  "pad": 2,
+  "npth": 3,
+  "poly": 2,
+  "fill": 3,
+  "poly_doc": 0,
+  "fill_cu": 0
+ }
+}

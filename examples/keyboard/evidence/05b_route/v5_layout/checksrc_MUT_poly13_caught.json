@@ -1,0 +1,59 @@
+{
+ "file": "C:/Users/zhang/AppData/Local/Temp/jlc_contest/r5/MUT_poly13.epcb2",
+ "n_switches": 24,
+ "footprint_uuids": [
+  "4ad0ca604c2c223c"
+ ],
+ "bad": [
+  "封装 4ad0ca604c2c223c: 文档层(13) POLY ×1（旧假孔位圆环，DRC 不查）",
+  "封装 4ad0ca604c2c223c: poly=3 ≠ 期望 2"
+ ],
+ "4ad0ca604c2c223c": {
+  "by_layer": [
+   [
+    "FILL",
+    49,
+    1
+   ],
+   [
+    "FILL",
+    50,
+    2
+   ],
+   [
+    "PAD",
+    12,
+    5
+   ],
+   [
+    "POLY",
+    13,
+    1
+   ],
+   [
+    "POLY",
+    3,
+    1
+   ],
+   [
+    "POLY",
+    48,
+    1
+   ]
+  ],
+  "tombstones": [
+   "FILL e10",
+   "FILL e11",
+   "FILL e9",
+   "POLY e2",
+   "POLY e3",
+   "POLY e4"
+  ],
+  "pad": 2,
+  "npth": 3,
+  "poly": 3,
+  "fill": 3,
+  "poly_doc": 1,
+  "fill_cu": 0
+ }
+}
