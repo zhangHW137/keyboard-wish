@@ -37,6 +37,7 @@ from pathlib import Path
 
 MIL = 0.0254
 EDGE = 20.0          # 走线到板边（与 pcb_route 同值；复核器独立写死，不复用被复核者的常量）
+THERMAL_STUB_MAX = 70.0   # 模组 GND 热焊盘 → GND 过孔的短引线长度上限（mil），与 pcb_route.GND_THERMAL_MAX 同值
 CLEAR = 6.0
 TOL = 12.0           # 连通性判定容差（mil）：栅格 10 + 焊盘中心取整误差
 # 工程 DRC 规则（JLCPCB Capability，r6/rule_config.json 实读）：viaSize 孔 ≥0.3mm / 外径 ≥0.5mm；hole2Hole 0.3mm。
@@ -183,6 +184,47 @@ def _connected(pads, lines, vias, net, src, dst):
     return False
 
 
+def _rect_dist(px, py, k):
+    """点到矩形 k=[x0,y0,x1,y1] 的欧氏距离（在矩形内为 0）。keepout 判定用它，不用「矩形±EDGE 包围盒」：
+    包围盒在凹角处把角外对角区域也算进去（实测 COL0 IN1 斜线过切割区上角：中心线距角 26.9 ≥ EDGE 20，
+    铜边 21.9，物理合规却被报「进切割区」）。板边到铜的规则本来就是欧氏距离。"""
+    dx = max(k[0] - px, 0.0, px - k[2])
+    dy = max(k[1] - py, 0.0, py - k[3])
+    return math.hypot(dx, dy)
+
+
+def _seg_seg_dist(a, b):
+    """两条线段的最小距离（解析；相交为 0）。a/b = (x1,y1,x2,y2)。"""
+    ax1, ay1, ax2, ay2 = a; bx1, by1, bx2, by2 = b
+    def _pt_seg(px, py, x1, y1, x2, y2):
+        dx, dy = x2 - x1, y2 - y1
+        L2 = dx * dx + dy * dy
+        if L2 == 0:
+            return math.hypot(px - x1, py - y1)
+        t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / L2))
+        return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+    def _ccw(px, py, qx, qy, rx, ry):
+        return (qy - py) * (rx - px) - (qx - px) * (ry - py)
+    d1, d2 = _ccw(ax1, ay1, ax2, ay2, bx1, by1), _ccw(ax1, ay1, ax2, ay2, bx2, by2)
+    d3, d4 = _ccw(bx1, by1, bx2, by2, ax1, ay1), _ccw(bx1, by1, bx2, by2, ax2, ay2)
+    if ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0)) and d1 and d2 and d3 and d4:
+        return 0.0
+    return min(_pt_seg(ax1, ay1, bx1, by1, bx2, by2), _pt_seg(ax2, ay2, bx1, by1, bx2, by2),
+               _pt_seg(bx1, by1, ax1, ay1, ax2, ay2), _pt_seg(bx2, by2, ax1, ay1, ax2, ay2))
+
+
+def _seg_rect_dist(x1, y1, x2, y2, k):
+    """线段到轴对齐矩形 k 的最小距离（解析，不采样）。端点在矩形内 → 0；否则 = 线段到 4 条边的最小距离。
+    为什么不采样：10mil 采样步长会漏「贴边 ≤0.5mil」——变异测试实测：过切割区上角的 45° 斜线中点距角 19.8 < 20，
+    两个相邻采样点却是 20.2 / 20.3 → 漏报。keepout 判定必须解析。"""
+    for (px, py) in ((x1, y1), (x2, y2)):
+        if k[0] <= px <= k[2] and k[1] <= py <= k[3]:
+            return 0.0
+    edges = [(k[0], k[1], k[2], k[1]), (k[2], k[1], k[2], k[3]), (k[2], k[3], k[0], k[3]), (k[0], k[3], k[0], k[1])]
+    # 线段穿过矩形内部（两端都在外）时 4 条边距离仍为 0（与边相交）→ 正确
+    return min(_seg_seg_dist((x1, y1, x2, y2), e) for e in edges)
+
+
 def verify(route: dict, comps: list, place: dict, coppers=None):
     out = {"conn": [], "top_keep": [], "keepout": [], "board": [], "via_pad": [], "via_trace": [], "via_via": [], "via_size": [], "fp_cu": []}
     W, H = place["board_mil"]
@@ -198,9 +240,19 @@ def verify(route: dict, comps: list, place: dict, coppers=None):
     if u1:
         xs = [p["x"] for p in u1["pads"]]; ys = [p["y"] for p in u1["pads"]]
         top_keep = (min(xs) + 40, min(ys) + 40, max(xs) - 40, max(ys) - 40)
+    # 模组 GND 热焊盘（U1 pin41，SMD、GND）本身在 top_keep 里。「热焊盘 → 邻近 GND 过孔」的短引线豁免
+    #   （Espressif 硬件设计指南：模块底部 GND 焊盘下方放过的过孔阵列入地；信号线横穿模组本体才是要禁的）。
+    #   豁免三条件同时满足才放行：net==GND、至少一端落在热焊盘上、长度 ≤ THERMAL_STUB_MAX。变异测试见 test_verify_route.py。
+    # 热焊盘 = **落在 top_keep 矩形内**的 GND SMD 焊盘（U1 pin41）。pin1/pin40 也是 SMD GND，但在 pin 列上、
+    #   top_keep 之外——若也算进去，从 pin1 出发的 70mil GND 线能伸进模组本体 30mil 而被豁免（变异测试抓到）。
+    thermal = [(p["x"], p["y"]) for p in (u1["pads"] if u1 else [])
+               if p.get("net") == "GND" and not p.get("hole") and top_keep and top_keep[0] <= p["x"] <= top_keep[2] and top_keep[1] <= p["y"] <= top_keep[3]]
     keep_all = [place["antenna_keepout_mil"]] + list(place.get("cutouts_mil", []))
     for a in lines:
         x1, y1, x2, y2, L, net = a["x1"], a["y1"], a["x2"], a["y2"], a["layer"], a["net"]
+        is_thermal_stub = (net == "GND" and bool(thermal) and math.hypot(x2 - x1, y2 - y1) <= THERMAL_STUB_MAX
+                           and (any(math.hypot(x1 - tx, y1 - ty) <= 1.0 for tx, ty in thermal)
+                                or any(math.hypot(x2 - tx, y2 - ty) <= 1.0 for tx, ty in thermal)))
         n = max(2, int(math.hypot(x2 - x1, y2 - y1) / 10.0) + 1)
         for i in range(n + 1):
             t = i / n
@@ -208,15 +260,15 @@ def verify(route: dict, comps: list, place: dict, coppers=None):
             tag = f"{net} L{L} ({x1:.0f},{y1:.0f})-({x2:.0f},{y2:.0f})"
             if px < EDGE or py < EDGE or px > W - EDGE or py > H - EDGE:
                 out["board"].append(f"{tag} 采样点 ({px:.0f},{py:.0f}) 进板边 keepout"); break
-            if any(k[0] - EDGE <= px <= k[2] + EDGE and k[1] - EDGE <= py <= k[3] + EDGE for k in keep_all):
-                out["keepout"].append(f"{tag} 采样点 ({px:.0f},{py:.0f}) 进切割区/天线区"); break
-            if L == 1 and top_keep and top_keep[0] <= px <= top_keep[2] and top_keep[1] <= py <= top_keep[3]:
+            if any(_seg_rect_dist(x1, y1, x2, y2, k) < EDGE for k in keep_all):
+                out["keepout"].append(f"{tag} 距切割区/天线区边 {min(_seg_rect_dist(x1, y1, x2, y2, k) for k in keep_all):.1f} < {EDGE}"); break
+            if L == 1 and top_keep and top_keep[0] <= px <= top_keep[2] and top_keep[1] <= py <= top_keep[3] and not is_thermal_stub:
                 out["top_keep"].append(f"{tag} 采样点 ({px:.0f},{py:.0f}) 进模组本体顶层禁布区"); break
     for v in vias:
         tag = f"过孔 {v['net']} ({v['x']:.0f},{v['y']:.0f})"
         if v["x"] < EDGE or v["y"] < EDGE or v["x"] > W - EDGE or v["y"] > H - EDGE:
             out["board"].append(f"{tag} 进板边 keepout")
-        if any(k[0] - EDGE <= v["x"] <= k[2] + EDGE and k[1] - EDGE <= v["y"] <= k[3] + EDGE for k in keep_all):
+        if any(_rect_dist(v["x"], v["y"], k) < EDGE for k in keep_all):
             out["keepout"].append(f"{tag} 进切割区/天线区")
         for ref, q in pads.items():
             if q["net"] == v["net"]:

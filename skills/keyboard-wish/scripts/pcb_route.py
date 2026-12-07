@@ -320,12 +320,13 @@ class Grid:
         o = self.occ[L][iy][ix]
         return o is None or net in o
 
-    def via_passable(self, ix, iy, net):
+    def via_passable(self, ix, iy, net, top_exempt=False):
         """通孔过孔贯穿全部铜层 → 每一层该格点都必须对本网络放行。
 
         另外与**已放过孔**的圆心距 ≥ VIA_PITCH_MIN（hole2Hole 0.3mm，同网也算）：
         同网过孔的 via_occ 对本网放行，A* 会在刚换层的过孔旁边 1 格再放一个（「L2→L16 走 1 格→L1」锯齿），
         两孔圆心 10mil、孔缘距 <0 → 真 DRC Hole to Hole（实测 CC2/EN 各 1 对）。
+        top_exempt：顶层 passable 不看 top_keepouts（只给 U1 热焊盘 GND 缝合过孔用，见 _gnd_stitch ④）。
         """
         if not self.via_ok[iy][ix]:
             return False
@@ -336,7 +337,13 @@ class Grid:
         o = self.via_occ[iy][ix]
         if o is not None and net not in o:
             return False
-        return all(self.passable(L, ix, iy, net) for L in ALL_LAYERS)
+        for L in ALL_LAYERS:
+            if top_exempt and L == TOP:
+                if not _passable_except_top(L, ix, iy, net, self):
+                    return False
+            elif not self.passable(L, ix, iy, net):
+                return False
+        return True
 
 
 def place_via(grid, vias, net, x, y, hole=None, dia=None):
@@ -348,6 +355,183 @@ def place_via(grid, vias, net, x, y, hole=None, dia=None):
     grid.block_circle(x, y, dia / 2, [net], list(ALL_LAYERS))
     grid.block_circle(x, y, dia / 2, [net], ["via"], dia / 2 + CLEAR)
     grid.via_pts.append((x, y))
+
+
+# GND 孤岛缝合过孔搜索半径（mil）。SMD GND 焊盘靠覆铜入地；焊盘四周被走线/邻脚净空区切开时覆铜连不过去，
+#   真 DRC 报「No Connection GND U1_41/C5_2/…」（2026-12-06 route_v8 实测 6 处）。做法：焊盘旁放一个 GND 过孔直通内层地平面。
+GND_STITCH_R = 120.0
+# 模块本体热焊盘豁免的最长 GND 引线（mil）：热焊盘间距 55 → 70 保证不出热焊盘阵列区
+GND_THERMAL_MAX = 70.0
+
+
+def _gnd_stitch(pads_all, grid, lines, vias, issues, mode="place"):
+    """每个 SMD GND 焊盘旁放一个 GND 过孔（缝合过孔，stitching via），用 1～2 段正交短线把焊盘中心连到过孔。
+
+    **何时调用**：在信号布线**之前**（mode="place"）。教训（2026-12-07）：放在信号布线之后，U3 pin1(GND) 已被
+    REXT 的 C 形绕线三面包围（via_occ 空集），440 候选全放不下；A* 贪心不会给 GND 过孔留位置。
+    先放 GND 过孔 → 作为障碍登记 → 信号线自动绕开（GND 过孔本来就是布线的一部分）。
+    信号布线完成后再以 mode="check" 调一次：复核每个 GND 过孔/引线仍满足全部几何约束（被后续走线挤占则报 issue）。
+
+    为什么不用 A*：焊盘中心格点被邻脚膨胀区团团围住，A* 第一步就被卡死；而缝合过孔本来就该「贴着焊盘放」，
+    所以解析地枚举焊盘周围 GND_STITCH_R 内的栅格点，**按距离从近到远**，第一个同时满足下面全部条件的点即采用：
+      ① via_passable：四层放行 + hole2Hole 圆心距 + 过孔净空区（与已有走线/过孔）
+      ② 路径（直线 或 L 形「先 x 后 y / 先 y 后 x」）：每段距异网焊盘（含偏移）/异网走线/异网过孔 ≥ CLEAR（与 self_check 同口径）
+      ③ 路径在焊盘所在层逐格可走（grid.passable）
+      ④ **U1 模块本体顶层禁布（top_keepouts）对「GND 焊盘 → GND 过孔」豁免**：ESP32-S3-WROOM 模块底部 GND 热焊盘
+         正下方打 GND 过孔是 Espressif 硬件设计指南的标准做法（热焊盘靠过孔阵列入地）；信号线横穿模块本体才是要禁的。
+         豁免仅限 GND，且路径总长 ≤ GND_THERMAL_MAX（不出热焊盘阵列区）。
+    TH 的 GND 脚本身通到内层地平面，不会孤岛，不处理。返回放置数；放不下的写进 issues。
+    教训：第一版按 ix 再 iy 双层扫描，不是按距离 → 取到的不是最近点；best 判定后沿用了循环变量 d。枚举候选必须显式排序。
+    """
+    n_ok = 0
+    R = GND_STITCH_R // PITCH
+    if mode == "check":
+        # 复核：每个 GND 引线段 + 每个 stitching 过孔，距异网铜 ≥ CLEAR（与 self_check 同口径；self_check 已覆盖，这里是显式断言）
+        g_lines = [l for l in lines if l["net"] == "GND"]
+        g_vias = [v for v in vias if v["net"] == "GND"]
+        for (qx, qy, qshp, qnet, ql, qref) in pads_all:
+            if qnet == "GND":
+                continue
+            for l in g_lines:
+                if qshp[0] == "circle":
+                    gap = _pt_seg_dist(qx, qy, l["x1"], l["y1"], l["x2"], l["y2"]) - qshp[1] / 2 - TRACE_W / 2
+                else:
+                    ox, oy = (qshp[3], qshp[4]) if len(qshp) > 4 else (0.0, 0.0)
+                    gap = _seg_rect_dist(l["x1"], l["y1"], l["x2"], l["y2"], qx + ox - qshp[1] / 2, qy + oy - qshp[2] / 2,
+                                         qx + ox + qshp[1] / 2, qy + oy + qshp[2] / 2) - TRACE_W / 2
+                if gap < CLEAR - 0.01:
+                    issues.append(f"GND 缝合引线 ({l['x1']:.0f},{l['y1']:.0f})-({l['x2']:.0f},{l['y2']:.0f}) 距 {qref} {gap:.1f} < {CLEAR}")
+            for v in g_vias:
+                if qshp[0] == "circle":
+                    gap = math.hypot(qx - v["x"], qy - v["y"]) - qshp[1] / 2 - v["dia"] / 2
+                else:
+                    ox, oy = (qshp[3], qshp[4]) if len(qshp) > 4 else (0.0, 0.0)
+                    gap = _pt_rect_dist(v["x"], v["y"], qx + ox - qshp[1] / 2, qy + oy - qshp[2] / 2, qx + ox + qshp[1] / 2, qy + oy + qshp[2] / 2) - v["dia"] / 2
+                if gap < CLEAR - 0.01:
+                    issues.append(f"GND 缝合过孔 ({v['x']:.0f},{v['y']:.0f}) 距 {qref} {gap:.1f} < {CLEAR}")
+        return len(g_vias)
+    for (px, py, shp, net, layers, ref) in pads_all:
+        if net != "GND" or len(layers) != 1 or ref.startswith("NPTH") or "_fill_" in ref:
+            continue
+        L = layers[0]
+        cx, cy = grid.idx(px, py)
+        in_body = any(k[0] <= px <= k[2] and k[1] <= py <= k[3] for k in grid.top_keepouts)
+
+        def _walk_ok(x1, y1, x2, y2):
+            """一段正交/斜线在 L 层逐格可走；top_keepouts 只在「模块本体热焊盘豁免」时放行。"""
+            d = math.hypot(x2 - x1, y2 - y1)
+            n = max(2, int(d / (PITCH / 2)) + 1)
+            for i in range(n + 1):
+                t = i / n
+                gx, gy = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
+                ix, iy = grid.idx(gx, gy)
+                if not grid.passable(L, ix, iy, "GND"):
+                    if not in_body:
+                        return False
+                    # 豁免判定：这个格点只被 top_keepouts 挡（重新走一遍 passable 的其它条件）
+                    if _passable_except_top(L, ix, iy, "GND", grid):
+                        continue
+                    return False
+            return True
+
+        cands = sorted(((math.hypot(ix - cx, iy - cy), ix, iy)
+                        for ix in range(cx - int(R), cx + int(R) + 1)
+                        for iy in range(cy - int(R), cy + int(R) + 1)
+                        if 0 < math.hypot(ix - cx, iy - cy) <= R), key=lambda t: t[0])
+        best = None
+        why = {}
+        def _w(k):
+            why[k] = why.get(k, 0) + 1
+        for d_, ix, iy in cands:
+            therm = in_body and d_ * PITCH <= GND_THERMAL_MAX
+            if not grid.via_passable(ix, iy, "GND", top_exempt=therm):
+                _w("via_passable")
+                continue
+            x, y = ix * PITCH, iy * PITCH
+            # 候选路径：直线；L 形两拐法
+            paths = [[(px, py, x, y)]]
+            if abs(x - px) > 1e-6 and abs(y - py) > 1e-6:
+                paths += [[(px, py, x, py), (x, py, x, y)], [(px, py, px, y), (px, y, x, y)]]
+            if in_body and d_ * PITCH > GND_THERMAL_MAX:
+                _w("thermal_too_far")
+                continue
+            done = None
+            for pi, segs in enumerate(paths):
+                bad = False
+                # ② 几何：异网铜净距
+                for (qx, qy, qshp, qnet, ql, qref) in pads_all:
+                    if qnet == "GND":
+                        continue
+                    for (sx1, sy1, sx2, sy2) in segs:
+                        if qshp[0] == "circle":
+                            gap = _pt_seg_dist(qx, qy, sx1, sy1, sx2, sy2) - qshp[1] / 2 - TRACE_W / 2
+                        else:
+                            ox, oy = (qshp[3], qshp[4]) if len(qshp) > 4 else (0.0, 0.0)
+                            gap = _seg_rect_dist(sx1, sy1, sx2, sy2, qx + ox - qshp[1] / 2, qy + oy - qshp[2] / 2,
+                                                 qx + ox + qshp[1] / 2, qy + oy + qshp[2] / 2) - TRACE_W / 2
+                        if gap < CLEAR - 0.01:
+                            bad = True
+                            break
+                    if bad:
+                        break
+                if bad:
+                    _w("seg_pad")
+                    continue
+                for ln in lines:
+                    if ln["net"] == "GND" or ln["layer"] != L:
+                        continue
+                    if any(_seg_seg_dist(s, (ln["x1"], ln["y1"], ln["x2"], ln["y2"])) - TRACE_W < CLEAR - 0.01 for s in segs):
+                        bad = True
+                        break
+                if bad:
+                    _w("seg_line")
+                    continue
+                for v in vias:
+                    if v["net"] != "GND" and any(_pt_seg_dist(v["x"], v["y"], *s) - v["dia"] / 2 - TRACE_W / 2 < CLEAR - 0.01 for s in segs):
+                        bad = True
+                        break
+                if bad:
+                    _w("seg_via")
+                    continue
+                # ③ 逐格可走
+                if not all(_walk_ok(*s) for s in segs):
+                    _w("walk")
+                    continue
+                done = segs
+                break
+            if done:
+                best = (ix, iy, done)
+                break
+        if DEBUG and not best:
+            print(f"    [stitch] {ref} ({px:.0f},{py:.0f}) 候选 {len(cands)} 失败原因 {sorted(why.items(), key=lambda t: -t[1])[:6]}", file=sys.stderr)
+        if best:
+            ix, iy, segs = best
+            for (sx1, sy1, sx2, sy2) in segs:
+                lines.append({"net": "GND", "layer": L, "x1": sx1, "y1": sy1, "x2": sx2, "y2": sy2, "w": TRACE_W})
+                grid.block_seg(sx1, sy1, sx2, sy2, "GND", L)
+            place_via(grid, vias, "GND", ix * PITCH, iy * PITCH)
+            n_ok += 1
+        else:
+            issues.append(f"GND 缝合过孔: {ref} 附近 {GND_STITCH_R:.0f}mil 内无合法落点")
+    return n_ok
+
+
+def _pt_rect_dist(px, py, x0, y0, x1, y1):
+    dx = max(x0 - px, 0.0, px - x1)
+    dy = max(y0 - py, 0.0, py - y1)
+    return math.hypot(dx, dy)
+
+
+def _passable_except_top(L, ix, iy, net, grid):
+    """grid.passable 去掉 top_keepouts 判定（只给 GND 热焊盘豁免用；板边/天线区/occ 仍生效）。"""
+    if ix < 0 or iy < 0 or ix >= grid.nx or iy >= grid.ny:
+        return False
+    px, py = ix * PITCH, iy * PITCH
+    for k in grid.keepouts:
+        if k[0] - EDGE <= px <= k[2] + EDGE and k[1] - EDGE <= py <= k[3] + EDGE:
+            return False
+    o = grid.occ[L][iy][ix]
+    return o is None or net in o
 
 
 # J1 斜扇出角色表：四个 SMD 信号脚按 x 升序 → (竖线伸出 pad 下沿 e, 45° 斜段投影 s, 方向 d)
@@ -497,6 +681,83 @@ def _col_geom(k):
 SIG_NETS = ("LCD_SDA", "LCD_SCL", "LCD_RST", "LCD_CS", "LCD_DC")   # rank 0..4
 SIG_LCD_PIN = {"LCD_SDA": 10, "LCD_SCL": 9, "LCD_RST": 11, "LCD_CS": 8, "LCD_DC": 7}
 SIG_U1_PIN = {"LCD_SDA": 33, "LCD_SCL": 32, "LCD_RST": 26, "LCD_CS": 25, "LCD_DC": 24}
+
+
+def _sig_segs(net):
+    """LCD→U1 信号 5 根显式铺线的段与过孔（纯几何，只依赖 GEO）。
+    main() 的铺线段与 _reserve_fixed()（GND 预放前的预留障碍）共用——曾两处手抄不一致，改一处定义两处用。
+    返回 (segs [(L,x1,y1,x2,y2)], vias [(x,y)], u1_ref, lcd_ref)。"""
+    g = _sig_geom(net)
+    P = GEO["pads"]
+    ux, uy = P[f"U1_{SIG_U1_PIN[net]}"]
+    lx, ly = P[f"LCD1_{SIG_LCD_PIN[net]}"]
+    xp, yp, y1, xs, y2, xv, hl = g["xp"], g["yp"], g["y1"], g["xs"], g["y2"], g["xv"], g["hl"]
+    if SIG_U1_PIN[net] in (33, 32):
+        segs = [(TOP, xp, yp, xp, y1), (hl, xp, y1, xs, y1), (hl, xs, y1, xs, y2),
+                (hl, xs, y2, xv, y2), (TOP, xv, y2, ux, uy)]
+    else:
+        segs = [(TOP, xp, yp, xp, y1), (hl, xp, y1, xs, y1), (hl, xs, y1, xs, y2),
+                (hl, xs, y2, xv, y2), (TOP, xv, y2, xv, uy)]
+    segs = [sg for sg in segs if not (sg[1] == sg[3] and sg[2] == sg[4])]
+    corners = [(xp, y1), (xs, y1), (xs, y2), (xv, y2)]
+    return segs, [(xp, y1), (xv, y2)], corners, (f"U1_{SIG_U1_PIN[net]}", f"LCD1_{SIG_LCD_PIN[net]}")
+
+
+def _col_segs(k):
+    """COL_k 显式铺线的段与过孔（纯几何）。返回 (segs, vias, corner_pts, stub(x,y,L), u1_pin)。"""
+    g = _col_geom(k)
+    py, xk, yh, xl, hl, xi = g["py"], g["xk"], g["yh"], g["xl"], g["hl"], g["xi"]
+    pin = {0: 4, 1: 5, 2: 6, 3: 7, 4: 8, 5: 10}[k]
+    ux, uy = GEO["pads"][f"U1_{pin}"]
+    segs = [(TOP, U1V, py, ux, uy), (BOT, U1V, py, xk, py), (BOT, xk, py, xk, yh), (BOT, xk, yh, xi, yh), (hl, xi, yh, xl, yh)]
+    segs = [sg for sg in segs if not (sg[1] == sg[3] and sg[2] == sg[4])]
+    corners = [(U1V, py), (xk, py), (xk, yh), (xi, yh), (xl, yh)]
+    return segs, [(U1V, py), (xi, yh)], corners, (xl, yh, hl), f"U1_{pin}"
+
+
+def _reserve_fixed(grid, pads_all, comps, coppers, H, nets):
+    """把全部「显式铺线」的段与过孔作为障碍提前登记（不写 lines）。
+
+    为什么（2026-12-07 教训）：GND 缝合过孔要在信号 A* 之前预放，否则 A* 贪心不会给它留位置（U3 pin1 被 REXT 三面包围）；
+    但显式铺线（LCD 5 根 / COL 6 根 / J1 扇出 / VBUS 桥）绕过 A*，不经过栅格检查——GND 过孔放到 IN2 的 SDA 竖线 x=5050 旁边 10mil，
+    自检才抓到铜间距 -7。所以：**先登记显式铺线障碍 → 再放 GND 过孔 → 再 A***。
+    显式铺线之后真正写入时同网放行，几何一字不差（同一函数产出）。"""
+    n = 0
+    if len(ALL_LAYERS) != 4:
+        return 0
+    def _reg(net, segs, vs):
+        nonlocal n
+        for (L, x1, y1, x2, y2) in segs:
+            grid.block_seg(x1, y1, x2, y2, net, L); n += 1
+        for (vx, vy) in vs:
+            grid.block_circle(vx, vy, VIA_DIA / 2, [net], list(ALL_LAYERS))
+            grid.block_circle(vx, vy, VIA_DIA / 2, [net], ["via"], VIA_DIA / 2 + CLEAR)
+            grid.via_pts.append((vx, vy)); n += 1
+    for net in SIG_NETS:
+        segs, vs, _, _ = _sig_segs(net)
+        _reg(net, segs, vs)
+    for k in range(6):
+        segs, vs, _, _, _ = _col_segs(k)
+        _reg(f"COL{k}", segs, vs)
+    # J1 斜扇出 + VBUS 上方桥（条件与 main() 一致）
+    j1 = next((c for c in comps if c["d"] == "J1"), None)
+    if j1:
+        P = GEO["pads"]
+        # 与 main() 同一取法：两网的 4 个单层 J1 脚按 x 排序
+        _q = sorted([q for q in nets["USB_DN"] + nets["USB_DP"] if q["ref"].startswith("J1_") and len(q["layers"]) == 1], key=lambda q: q["x"])
+        _pn = ["USB_DN" if q in nets["USB_DN"] else "USB_DP" for q in _q]
+        _j1p = [(q["ref"], q["x"], q["y"], n_) for q, n_ in zip(_q, _pn)]
+        _j1hs = [ps[2] for (_x, _y, ps, _n, _l, ref) in pads_all if ref.startswith("J1_") and ps[0] == "rect" and ps[2] > 40]
+        if len(_j1p) == 4 and _j1hs and _j1p[0][2] > H * 0.5:
+            segs_j, vias_j, _ = _j1_fanout([(r, x, y, n_) for (r, x, y, n_) in _j1p], pads_all, max(_j1hs))
+            for n_ in ("USB_DN", "USB_DP"):
+                # _j1_fanout / _vbus_tie_above 的段是 6 元组 (net, L, x1, y1, x2, y2)，_reg 要 5 元组 → 去掉 net
+                _reg(n_, [sg[1:] for sg in segs_j if sg[0] == n_], [(x, y) for (vn, x, y) in vias_j if vn == n_])
+        _th = [(px, py + ps[2] / 2) for (px, py, ps, _n, _l, ref) in pads_all if ref in ("J1_A4B9", "J1_B4A9") and ps[0] == "rect"]
+        _cus = _circles_for(j1, coppers)
+        if len(_th) == 2 and _cus:
+            _reg("VBUS", [sg[1:] for sg in _vbus_tie_above(_th, [(o["x"], o["y"], o["r"]) for o in _cus])], [])
+    return n
 
 
 def _sig_geom(net):
@@ -1019,16 +1280,27 @@ def main(argv=None):
                 for L in ALL_LAYERS:
                     grid.occ[L][iy][ix] = set()
     # 过孔禁布：障碍（非走线）周围 外径/2+CLEAR=16 → 栅格 20 内不能放过孔
+    #   via_ok 不分网络 → 异网过孔不压焊盘。**GND 焊盘例外**：SMD GND 焊盘旁放 GND 过孔（缝合过孔）是设计意图，
+    #   若也按 r+OCC_VIA 整圈禁布，U1 的 9 个 35.4mil 热焊盘（间距 55 < 2×35.7）禁布圈连成一片，一个 GND 过孔都放不下
+    #   （实测 440 候选全 False → 真 DRC 热焊盘 No Connection）。GND 焊盘：via_ok 只禁本体 r，外圈改登记 via_occ={GND}（按网络放行）。
     for (x, y, shp, net, layers, ref) in pads_all:
         if shp[0] == "circle":
             r = shp[1] / 2
         else:
-            r = max(shp[1], shp[2]) / 2
-        ix0, iy0 = grid.idx(x - r - OCC_VIA, y - r - OCC_VIA)
-        ix1, iy1 = grid.idx(x + r + OCC_VIA, y + r + OCC_VIA)
+            r = max(shp[1], shp[2] if len(shp) > 2 else shp[1]) / 2
+        ring = r + (0.0 if net == "GND" else OCC_VIA)
+        if net == "GND":
+            # 外圈按网络登记到 via_occ（block_rect 不支持 "via" 键 → 用外接圆保守近似，圆 ⊇ 矩形不会漏）
+            if shp[0] != "circle":
+                r_c = math.hypot(shp[1], shp[2]) / 2
+            else:
+                r_c = r
+            grid.block_circle(x + (shp[3] if len(shp) > 3 else 0), y + (shp[4] if len(shp) > 4 else 0), r_c, ["GND"], ["via"], OCC_VIA)
+        ix0, iy0 = grid.idx(x - ring, y - ring)
+        ix1, iy1 = grid.idx(x + ring, y + ring)
         for iy in range(max(0, iy0), min(grid.ny - 1, iy1) + 1):
             for ix in range(max(0, ix0), min(grid.nx - 1, ix1) + 1):
-                if math.hypot(ix * PITCH - x, iy * PITCH - y) <= r + OCC_VIA:
+                if math.hypot(ix * PITCH - x, iy * PITCH - y) <= ring:
                     grid.via_ok[iy][ix] = False
     for k in keep:
         ix0, iy0 = grid.idx(k[0] - EDGE, k[1] - EDGE)
@@ -1127,6 +1399,9 @@ def main(argv=None):
     lines, vias, links, issues = [], [], [], []
     placed_segs = []  # (L, x1,y1,x2,y2, net) 用于自检与后续网格堵塞
     j1_ties = {}      # J1 斜扇出的汇合代表点 {net: (x, y, layer)}，跨网络迭代保留（见 _j1_fanout）
+    # ---- GND 缝合过孔（信号布线**之前**放：A* 贪心不会给它留位置——放在之后 U3 pin1 被 REXT 的 C 形绕线三面包围）
+    n_fixed = _reserve_fixed(grid, pads_all, comps, coppers, H, nets)
+    n_stitch = _gnd_stitch(pads_all, grid, lines, vias, issues, mode="place")
     # 预先给每个网络选一个「已连通集合」，逐个把最近未连端点接入
     for span, net in order:
         pts = nets[net]
@@ -1201,26 +1476,21 @@ def main(argv=None):
             k = int(net[3])
             u1p = next((q for q in pts if q["ref"] == f"U1_{ {0:4,1:5,2:6,3:7,4:8,5:10}[k] }"), None)
             if u1p:
-                g = _col_geom(k)
-                py, xk, yh, xl, hl, xi = g["py"], g["xk"], g["yh"], g["xl"], g["hl"], g["xi"]
                 # 五段（见 _col_geom 文档）：TOP 短横进 pad | BOT 横到竖线 | BOT 竖到 y_h | BOT 横到本体左侧 xi | 过孔 | IN1 横到左端
-                segs_fixed = [(TOP, U1V, py, u1p["x"], u1p["y"]),
-                              (BOT, U1V, py, xk, py), (BOT, xk, py, xk, yh), (BOT, xk, yh, xi, yh),
-                              (hl, xi, yh, xl, yh)]
+                #   段/过孔由 _col_segs 统一产出（与 _reserve_fixed 的预留障碍同一函数，不会手抄不一致）
+                segs_fixed, _vs, _corners, (_xl, _yh, _hl), _ = _col_segs(k)
                 for (L, x1, y1, x2, y2) in segs_fixed:
-                    if x1 == x2 and y1 == y2:
-                        continue
                     lines.append({"net": net, "layer": L, "x1": x1, "y1": y1, "x2": x2, "y2": y2, "w": TRACE_W, "direct": True})
                     grid.block_seg(x1, y1, x2, y2, net, L)
-                for (vx, vy, vl) in ((U1V, py, None), (xi, yh, None)):
+                for (vx, vy) in _vs:
                     place_via(grid, vias, net, vx, vy)
                 merged.add(u1p["ref"])
-                for (qx, qy) in ((U1V, py), (xk, py), (xk, yh), (xi, yh), (xl, yh)):
+                for (qx, qy) in _corners:
                     ix, iy = grid.idx(qx, qy)
-                    for L in ([hl] if (qx, qy) == (xl, yh) else ALL_LAYERS):
+                    for L in ([_hl] if (qx, qy) == (_xl, _yh) else ALL_LAYERS):
                         cur = grid.occ[L][iy][ix]
                         grid.occ[L][iy][ix] = (set(cur) if cur else set()) | {net}
-                reps_extra.append({"x": xl, "y": yh, "ref": f"U1_{net}_stub", "layers": [hl]})
+                reps_extra.append({"x": _xl, "y": _yh, "ref": f"U1_{net}_stub", "layers": [_hl]})
         # ===== 4 层板：LCD → U1 信号 5 根「显式铺线」（拓扑与推导见 _sig_geom）=====
         #   五段：TOP 短竖下 | IN1 横到竖列 | IN1 竖到目标高 | IN1 横到 U1 侧 | TOP 进 pad（左列：短横；顶排：短竖上）
         #   两个过孔：(xp, y1) 焊盘正下方、(xv, y2) U1 侧。全部两端焊盘 merged → 该网不再进 Prim（单链路网）。
@@ -1229,22 +1499,15 @@ def main(argv=None):
             u1p = next((q for q in pts if q["ref"] == f"U1_{SIG_U1_PIN[net]}"), None)
             lcdp = next((q for q in pts if q["ref"] == f"LCD1_{SIG_LCD_PIN[net]}"), None)
             if u1p and lcdp:
-                xp, yp, y1, xs, y2, xv, hl = g["xp"], g["yp"], g["y1"], g["xs"], g["y2"], g["xv"], g["hl"]
-                if SIG_U1_PIN[net] in (33, 32):
-                    segs_fixed = [(TOP, xp, yp, xp, y1), (hl, xp, y1, xs, y1), (hl, xs, y1, xs, y2),
-                                  (hl, xs, y2, xv, y2), (TOP, xv, y2, u1p["x"], u1p["y"])]
-                else:
-                    segs_fixed = [(TOP, xp, yp, xp, y1), (hl, xp, y1, xs, y1), (hl, xs, y1, xs, y2),
-                                  (hl, xs, y2, xv, y2), (TOP, xv, y2, xv, u1p["y"])]
+                #   段/过孔由 _sig_segs 统一产出（与 _reserve_fixed 的预留障碍同一函数）
+                segs_fixed, _vs, _corners, _ = _sig_segs(net)
                 for (L, x1, y1_, x2, y2_) in segs_fixed:
-                    if x1 == x2 and y1_ == y2_:
-                        continue
                     lines.append({"net": net, "layer": L, "x1": x1, "y1": y1_, "x2": x2, "y2": y2_, "w": TRACE_W, "direct": True})
                     grid.block_seg(x1, y1_, x2, y2_, net, L)
-                for (vx, vy) in ((xp, y1), (xv, y2)):
+                for (vx, vy) in _vs:
                     place_via(grid, vias, net, vx, vy)
                 # 栅格放行（同 COL 段）：拐点格点对本网开放，末点对目标层开放
-                for (qx, qy) in ((xp, y1), (xs, y1), (xs, y2), (xv, y2)):
+                for (qx, qy) in _corners:
                     ix, iy = grid.idx(qx, qy)
                     for L in ALL_LAYERS:
                         cur = grid.occ[L][iy][ix]
@@ -1357,12 +1620,14 @@ def main(argv=None):
             connected.append(r_)
             remaining.remove(r_)
             links.append({"net": net, "from": src["ref"], "to": r_["ref"], "segs": len(segs), "vias": len(vs)})
+    # ---- GND 缝合过孔复核（信号线布完后再查一遍：被后续走线挤占则报）
+    _gnd_stitch(pads_all, grid, lines, vias, issues, mode="check")
     # ---- 几何自检（规则：返回值说成功 ≠ 真成功；「问题 0」只说明 A* 找到了路，不说明几何合法）
     #   ① 异网走线间距 ≥ CLEAR  ② 走线到异网焊盘 ≥ CLEAR  ③ 走线/过孔不进 keepout、不出板边
     #   ④ 过孔到异网铜 ≥ CLEAR  ⑤ 同网线段去重后数量与 grid 登记一致
     check = self_check(lines, vias, pads_all, keep, W, H)
     stats = {"nets": len(nets), "routed": len({l['net'] for l in links}) if links else 0,
-             "lines": len(lines), "vias": len(vias), "issues": len(issues), "check": {k: len(v) for k, v in check.items()}}
+             "lines": len(lines), "vias": len(vias), "gnd_stitch": n_stitch, "issues": len(issues), "check": {k: len(v) for k, v in check.items()}}
     if ns.merge and pre:
         lines = pre["lines"] + lines
         vias = pre["vias"] + vias
