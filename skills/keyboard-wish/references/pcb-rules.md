@@ -327,6 +327,7 @@ PCB 文档源码里器件记录是 `"footprintPrimitives":true`——**改库之
 - `pcb_layout.py` / `pcb_route.py` 遍历 comps 焊盘时**跳过 NPTH pad**（`met:false` 且无脚号）——孔的净空只由 `npth_rel` / `--holes` + `NPTH_EXTRA` 登记一次，不重复。
 - 同一目标位「独立孔 vs 封装孔」坐标差 0.1mil（取整），**比对坐标必须按距离配对**（0.5mil 邻域），`round()` 后做集合差会把 72 个全判成「缺」+「多」（实际发生过）。
 ### 14.7 截图不可靠——「看图」的三种可靠替代（2026-12-06 有头 + headless 都实测）
+> 适用范围：本节说的是 **2D 画布**。**3D 预览页的截图是可靠的**，见 §14.11。
 - `getCurrentRenderedAreaImage` 在 headless 会话里返回旧帧（连续 4 张 md5 相同，`zoomToRegion` 也无效）。**有头会话同样不可靠**：`zoomToRegion` 三张 md5 相同；`dmt_EditorControl.zoomTo(x, y, scaleRatio, tabId)` 会重绘但截图内容不随视口变。参数按 `doc api`：PCB 坐标单位就是 **mil**、`scaleRatio` 是百分比（`200`=200%），别信「坐标是 mil/10」的实测错觉——那是入参传错造成的。
 - OS 级截屏（GDI `BitBlt` / `PrintWindow(PW_RENDERFULLCONTENT)`）只能截到窗口框架，**GPU 合成的画布是黑的**；`pcb_RayTracerEngine.exportImage`（beta）`init` 后 150s 不返回。不要再在这上面花时间。
 - 替代 ①（封装干不干净）：`render_pcb.py --footprint <位号>` → `lib_Footprint.getRenderImage({footprintUuid, libraryUuid})` 渲染**库封装本体**，headless 会话即可、与缩放无关。PCB 里器件记录只有 `footprintPrimitives:true` + 封装引用，图元渲染时取自库，库干净则所有实例干净。
@@ -345,6 +346,37 @@ PCB 文档源码里器件记录是 `"footprintPrimitives":true`——**改库之
 - `check_pcb_source.py --pcb PCB1.epcb2 [--designator-regex '^SW\d+$']`：断言封装引用唯一、FOOTPRINT 已内嵌、文档层 POLY=0、多层铜 FILL=0、PAD/NPTH/POLY/FILL 数量（期望值 MX 封装 2/3/2/3，其它封装 `--expect` 覆盖）。退出码 0/1/2。变异测试 7 项全抓住（含真实历史样本：第一轮修正后的 PCB 报「文档层(13) POLY ×3」）。
 - **工程库 uuid 是工程 uuid 的派生值**：同一工程复制到别的目录，工程库 uuid 就变（实测 3 次 3 个值），封装/器件 uuid 不变。脚本里库 uuid 必须从 `器件.getState_Footprint().libraryUuid` 动态取。`lib_Footprint.getDocumentSource(footprintUuid: string, libraryUuid: string)` 是两个字符串参数，不是对象。
 - 替换正式工程的安全做法：备份（Python 全树 md5 校验）→ 关自己的会话 → 复制 → 全树 md5 比对 → **用全新 headless 会话对正式路径重跑验收链**（`ensure_pcb_active` → `read_pcb` → `mx_axis` → `add_mx_holes --dry-run` → `pcb_drc` → `check_pcb_source`）。Git Bash 的 `find -exec md5sum` 会报 "environment too large" 并给出空的假结果，用 Python。
+- ⚠ `save` 写出的 `.epcb2` **不是确定性字节**：同一数据状态两次 save 的 md5 不同（实测 `20d781e4` vs `2bb86c61`，渲染图逐像素一致）。所以 md5 只能用来证明「文件没被动」，**不能用来证明「两次修正结果相同」**；后者只能新会话重读 + 渲染比对。
+
+### 14.10 3D 模型偏移在器件属性里，不在封装里（2026-12-07，封装修正的漏网之鱼）
+用户看 3D 图：「按键整体偏下」。根因：商城库的 3D 模型挂在**器件**上，位置存在器件属性 **`3D Model Transform`**（9 个数，逗号分隔：尺寸×3, 旋转×3, 平移×3，单位 mil），**封装源码里没有任何 3D 图元**（PCB 源码里只有一条 `D3_ATTRIBUTE` 是板色/材质设置，无关）。
+- 12-06 把封装方框从假中心 (25,−150) 归位到轴心 (−25.039,+150.039)，但器件的 Transform 仍是 `(24.409,−150.59)`，它把模型轴心摆在 ≈ 封装原点（旧假中心）→ 偏 (50,−300) mil = **(1.27, −7.62) mm**，与截图吻合。
+- `importChanges(force)` **不会**刷新它（它来自器件库，与封装图元无关）。封装修正后必须单独同步这一项。
+- 读法：`(await eda.pcb_PrimitiveComponent.get(id)).otherProperty['3D Model Transform']`；`getState_Model3D()` 只给 `{libraryUuid, uuid, name}`，**没有偏移**。同组属性还有 `3D Model`（uuid）、`3D Model Title`。
+- 改法：`eda.pcb_PrimitiveComponent.modify(id, { otherProperty: {...原字典, '3D Model Transform': 新串} })`。脚本 `fix_3d_model_offset.py`（只改第 7、8 位，其它字段与其它属性逐项断言不变，`--apply` 才 save，`--verify` 新会话只读验收）。
+- 正确值：平移 = 封装真实轴心相对封装原点的偏置 = `(−25.039, +150.039)`（MX 封装）。**推导**：旧平移 (24.409,−150.59) 时模型轴心实测落在 (−0.63,−0.55) mil ≈ (0,0)，即「模型原点 ≈ 封装原点」，所以平移直接取轴心偏置。
+- 其它带非零平移的器件（同一属性，未动，未核）：J1 USB-C `(0,−43.307,−33.465) rotZ=180`、U1 ESP32 `(0,143.7,0)`。它们的封装没被改过，理论上一致，但**未用渲染核过**——列入待办。
+
+### 14.11 3D 预览截图可靠（headless 可用）——`shot_3d.py`
+与 2D 画布相反，`dmt_EditorControl.openPcb3DPreview(pcbTabId)` → `pcb_3DPreview.setCamera` → `dmt_EditorControl.getCurrentRenderedAreaImage(p3TabId)` 在 headless 会话里**确定性出图**：同数据同相机两次截图 0 像素差、`getCamera()` 读回的姿态与设定一致。实测规则（违反任一条 `setCamera` **整体静默不生效**，回到默认姿态，不报错）：
+| 项 | 规则 |
+|---|---|
+| 单位/坐标 | mil；z 朝上；板平面 = EDA (x,y)；`target` 落在画面中心 (1080,1179)（图 2160×2358） |
+| `up` | 必须与视线垂直：正俯视 `(0,1,0)`；45° 斜俯视 `(0,.7071,.7071)`。`up=(0,0,1)` 配正上方视线 → 被拒 |
+| `scale` | **越大越近**。默认 0.0938 ≈ 整板；单键（15.6mm 占满）≈ 0.5；6×4 键区 ≈ 0.16。0.012 会把整板缩成一个点 |
+| `isOrth` | 做像素测量必须 `true`；透视（默认）只出效果图 |
+| 验证设定生效 | 每次 `setCamera` 后 `getCamera()` 比对 position/scale/isOrth，**不要只看出图** |
+| 关预览后 | 调器件接口前 `dmt_EditorControl.activateDocument(pcbTabId)`，否则 `getAll` 返回 null（`reading 'map' of null`） |
+| 出图后 | 等 ≥2.5s 再抓，否则抓到过渡帧 |
+- **像素比例尺不要背，用已知尺寸标定**：白框 15.63mm；或两相邻框线间距 = 键距 19.05mm。
+- **正俯视 + 像素测量是 3D 模型位置的唯一可靠验收**。整板透视默认图只能看效果，不能量。
+
+### 14.12 「代数自洽」≠「几何正确」——修正值必须过渲染
+12-07 第一次把平移算成 `(+25.039, −150.039)`：依据是「NPTH 偏置 + 旧平移 ≈ 0 → 模型已在假中心 → 取反即可」。代数上自洽，但这个值与旧值只差 **0.02mm**，改了等于没改；而且方向完全反了。随后三次目测（全板图、斜视近景、同相机成对图）给出互相矛盾的结论，根因是：相机不一致、把相邻键当成目标键、阈值把深灰外壳 (46,46,46) 排除导致「轴体矮了 2.4mm」的假象。
+- **判别性实验**先于精修：把平移改成一个夸张值（+3000 mil），看模型是否按预期方向移动。一次实验就定位了「屏幕竖直 = EDA y」和「模型原点在封装原点」两个事实。
+- 新加检查先在**正常模型**上跑一遍；报了先怀疑探针/阈值（本次三处假警全是阈值问题）。
+- 看图必须**同一会话、同一相机、只改一个变量**；跨会话、跨相机的图不能拿来比位置（能比「有没有」）。
+- **数据层 `--verify` 只能证明「值 = 我给的」**（用反向错误值 verify 同样 24/24 通过），证明不了「我给的值是对的」。渲染验收是强制项，不是可选项。
 
 ## 15. 布线阶段的通用教训（2026-12-07，布局 v6 落地 → route v13–v17）
 
