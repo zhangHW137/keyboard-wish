@@ -1,0 +1,163 @@
+{
+ "image": "C:\\Users\\zhang\\AppData\\Local/Temp/jlc_contest/fix3d/mut_wrong_target.png",
+ "size": [
+  2160,
+  2358
+ ],
+ "center": [
+  1080,
+  1179
+ ],
+ "box_mm": 15.63,
+ "scanline_runs": {
+  "row": [
+   [
+    0,
+    394,
+    "X"
+   ],
+   [
+    395,
+    402,
+    "W"
+   ],
+   [
+    404,
+    594,
+    "B"
+   ],
+   [
+    597,
+    603,
+    "W"
+   ],
+   [
+    604,
+    1554,
+    "X"
+   ],
+   [
+    1555,
+    1562,
+    "W"
+   ],
+   [
+    1564,
+    2159,
+    "B"
+   ]
+  ],
+  "col": [
+   [
+    0,
+    1031,
+    "X"
+   ],
+   [
+    1032,
+    1081,
+    "B"
+   ],
+   [
+    1083,
+    1090,
+    "W"
+   ],
+   [
+    1091,
+    1371,
+    "X"
+   ],
+   [
+    1374,
+    1389,
+    "X"
+   ],
+   [
+    1390,
+    1392,
+    "W"
+   ],
+   [
+    1393,
+    1815,
+    "X"
+   ],
+   [
+    1816,
+    1948,
+    "B"
+   ],
+   [
+    1949,
+    2041,
+    "X"
+   ],
+   [
+    2042,
+    2049,
+    "W"
+   ],
+   [
+    2051,
+    2242,
+    "B"
+   ],
+   [
+    2244,
+    2251,
+    "W"
+   ],
+   [
+    2252,
+    2357,
+    "X"
+   ]
+  ]
+ },
+ "checks": {
+  "box_found": true,
+  "box_is_square": true,
+  "body_found": true,
+  "box_center_on_target": false,
+  "body_center_on_target": false,
+  "body_covers_target": true,
+  "body_inside_box": true
+ },
+ "box_outer": [
+  597,
+  1083,
+  1562,
+  2049
+ ],
+ "box_px": [
+  966,
+  967
+ ],
+ "px_per_mm": 61.836,
+ "body_bbox": [
+  604,
+  1091,
+  1554,
+  2041
+ ],
+ "body_mm": [
+  15.38,
+  15.38
+ ],
+ "box_center_minus_target_mm": [
+  -0.008,
+  6.258
+ ],
+ "body_center_minus_target_mm": [
+  -0.016,
+  6.258
+ ],
+ "margin_mm": [
+  0.02,
+  0.02,
+  0.02,
+  0.02
+ ],
+ "passed": false
+}
