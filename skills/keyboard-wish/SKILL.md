@@ -36,7 +36,7 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 | ⑦ 导出 | Gerber、BOM | `doc api --search export` | 制造文件 |
 | ⑧ 引脚表 | 从工程读取实际网表，生成引脚分配表 | （待开发） | `引脚分配表.md` |
 
-**当前实现进度**：①②②b③③b④⑤ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 51 网络 / 176 引脚 / 6 功能分区上通过，DRC error 0；⑤ 布局 v5 板框 174×75.2mm、24 轴心落 19.05 栅格、轴体全部在板内、工程库 MX 封装已修正并同步到 PCB（每颗 5 pad）、72 个 NPTH 各恰好一个、**真 DRC 实质违规 0**；**正式工程已替换**并在正式路径上用新会话重验通过；封装经两轮修正（第二轮删掉用户从画面发现的 3 个文档层旧圆环——真 DRC 查不到，靠 `check_pcb_source.py` 离线断言兜住）；**不设安装孔**（用户决定：M3 四角与轴体方框/ESP32 模组冲突，键盘由底壳卡槽固定））；⑤b 布线**已实现并在工作副本上闭环**：布局 v6c（R5/R6 正对 USB-C CC 脚，修复 `pads_bbox` 旋转 bug）四层 51 网 / 523 段 / 114 过孔、自检 0、独立复核 0、写入核对 0、**真 DRC 未连接 0 / 实质违规 0**（USB-C 16pin 同名脚两层几何死结 → 用户决定 4 层板；U1 右侧 10 根进线用显式铺线，见 `pcb-rules.md` §10–11；J1 扇出用 0.45/0.2 小过孔 + 8mil 线，工程规则切工艺值，见 §6.1/§11.2；布线阶段的通用教训见 §15）；工作副本待替换正式工程。EDA 自带 JRouter 引擎；`startAutoRouting` 作业模型 v4.1.79+ 已有 CLI 入口（文档核实、**尚未实测**）。⑦⑧ 待开发，见 `references/status.md`。
+**当前实现进度**：①②②b③③b④⑤ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 51 网络 / 176 引脚 / 6 功能分区上通过，DRC error 0；⑤ 布局 v5 板框 174×75.2mm、24 轴心落 19.05 栅格、轴体全部在板内、工程库 MX 封装已修正并同步到 PCB（每颗 5 pad）、72 个 NPTH 各恰好一个、**真 DRC 实质违规 0**；**正式工程已替换**并在正式路径上用新会话重验通过；封装经两轮修正（第二轮删掉用户从画面发现的 3 个文档层旧圆环——真 DRC 查不到，靠 `check_pcb_source.py` 离线断言兜住）；**不设安装孔**（用户决定：M3 四角与轴体方框/ESP32 模组冲突，键盘由底壳卡槽固定））；⑤b 布线**已实现并在工作副本上闭环**：布局 v6c（R5/R6 正对 USB-C CC 脚，修复 `pads_bbox` 旋转 bug）四层 51 网 / 523 段 / 114 过孔、自检 0、独立复核 0、写入核对 0、**真 DRC 未连接 0 / 实质违规 0**（USB-C 16pin 同名脚两层几何死结 → 用户决定 4 层板；U1 右侧 10 根进线用显式铺线，见 `pcb-rules.md` §10–11；J1 扇出用 0.45/0.2 小过孔 + 8mil 线，工程规则切工艺值，见 §6.1/§11.2；布线阶段的通用教训见 §15）；**正式工程已替换并在正式路径重验通过**。EDA 自带 JRouter 引擎；`startAutoRouting` 作业模型 v4.1.79+ 已有 CLI 入口（文档核实、**尚未实测**）。⑦⑧ 待开发，见 `references/status.md`。
 ## 2. 必读规则（踩过坑总结）
 
 - **库检索规则** → `references/library-rules.md`
@@ -78,7 +78,8 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
   - **EDA 拒绝零长度 Line**（`reading 'primitiveId'`），核对按「端点被覆盖」算会放过 → 生成端必须滤
   - **写入与核对**：`apply_pcb_route.py` 是全量重建（先删板上「网络 ∈ 规划集」的 Line/Via + `KW_` 覆铜），回读按**距离配对**不按段数（EDA 会原生并段：写 523 段板上 514 段）；布局只 modify 器件时用 `apply_pcb_layout.py`，然后重跑布线再 apply_route
   - **真 DRC 两条都要看**：No Connection 清零 **且** 实质违规 0；`tail | echo $?` 拿的是 tail 的退出码，要真退出码就重定向到文件
-  - **工程 DRC 规则模板 ≠ 工艺极限**（默认过孔 0.3/0.5，嘉立创工艺 0.2/0.45）：布线前先 `set_drc_rules.py` 切工艺值，否则细间距扇出无解；规则不落盘进 .epcb2，换会话要重设（脚本幂等）；规则 API 的 5 条坑见 §6.1`doc api` 能查到 `IPCB_AutoRouteEngineConfig` 等配置类型，脚本只能 `getAutoRouteJsonFileForJRouter` 导出 / `importAutoRouteJsonFile` 导入；要引擎跑得在 GUI 点
+  - **工程 DRC 规则模板 ≠ 工艺极限**（默认过孔 0.3/0.5，嘉立创工艺 0.2/0.45）：布线前先 `set_drc_rules.py` 切工艺值，否则细间距扇出无解；**规则随文档存进 `PCB1.epcb2` 的 `RULE_TEMPLATE` 记录**（新会话读回仍是 0.2/0.45；只改规则不写别的，文档不标脏、要等下一次保存才落盘——所以改完规则后要用 `read` 读回数值确认，判定成功看数值不看名字）；规则 API 的 5 条坑见 §6.1
+  - **嘉立创 EDA 自带 JRouter 自动布线引擎，但 CLI 不暴露执行入口**：`doc api` 能查到 `IPCB_AutoRouteEngineConfig` 等配置类型，脚本只能 `getAutoRouteJsonFileForJRouter` 导出 / `importAutoRouteJsonFile` 导入；要引擎跑得在 GUI 点
   - 覆铜类是 `pcb_PrimitivePour`（`CopperArea`/`SolidifyRegion` 不存在）；`net` 不能空串；`rebuildAllCopperRegions()` 耗时单独调
   - MX 封装 3 个多层铜圆相对轴心在 y=−300 一行（`data/footprint_coppers.json`），K 线要绕、ROW 横线 ≤ −430
   - 串联电阻朝向由两侧信号来向决定（R2/R3 USB 串阻 rot=270，R5/R6 CC 下拉 rot=90）
@@ -90,6 +91,7 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 - **工程创建规则** → `references/project-rules.md`
   - **同一 .eprj3 已在用户窗口打开时，新会话（headless/可见都一样）加载 PCB 文档永不就绪**（`waitForDocumentReady` 超时、`getAll()` 返回 null）——根因是工程锁。
     做法：复制工程到临时目录开会话（headless 即可）写入并验证，用户确认后再替换正式工程；读写前先 `openDocument → waitForDocumentReady` 断言 ready
+  - **刚 open 的会话工程配置还没加载完**：头几秒 `getAllPcbsInfo()` 返回空数组（实测 4–10s 后才有），直接判「工程里没有 PCB」是误报。`ensure_pcb_active.py` 已内置等待（返回 `waitedMs`），新会话第一步统一走它
   - `createProject` 只负责落盘，**骨架在重新 `open --path` 时由编辑器补建**；不要手动 createSchematic/createPcb
   - `createProject` 无目录参数，落在客户端 `APP_PROJECT_DIR`（本机 `D:/OneDrive/Desktop/00.dianzi`）
 - **原理图规则** → `references/schematic-rules.md`

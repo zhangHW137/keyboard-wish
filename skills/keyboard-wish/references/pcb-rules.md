@@ -66,7 +66,8 @@ await eda.pcb_PrimitivePad.create(12, '', x, y, 0, ['ELLIPSE', d, d], '', ['ROUN
   3. `saveRuleConfiguration` 配置名含 `/ ( )` → 静默 false，用 ASCII + 连字符；
   4. 手动置 `viaSize.isSetDefault=false` → overwrite 静默失败，该字段是 EDA 内部标记不要碰；
   5. 生效后 `currentName` 显示「自定义配置」（不保留来源名），rename 对派生副本返回 false → **判定成功看读回数值，不看名字**。EDA 存单精度（0.2 → 0.1999996），比较容差 1e-4mm。
-- 规则配置不存 `.epcb2`（存工程面板文件），改规则后 PCB md5 不变。
+- **规则配置存在 `.epcb2` 里**：`RULE_TEMPLATE` 记录的 `name` 由 `JLCPCB Capability(Two Layers Board)` 变为 `自定义配置`（2026-12-07 用「改规则前备份 vs 工作副本」对比证实；`Panel1.epan2` 仅 269 字节、md5 全程不变，不是它）。
+  只改规则不写别的图元时文档**不标脏**，关会话后磁盘文件不变（曾据此误判「不落盘」）——改完规则紧接着写入（布线/摆件）才会一起保存。**新会话务必 `set_drc_rules.py` 幂等跑一次并读回数值**，它是判定规则是否生效的唯一依据。
 - `Multiple Layers` 与 `Two Layers` 模板只差 12 项（过孔 min、线宽），**无安全间距放松**。
 
 ## 7. 截图（PCB 没有 renderRegion）

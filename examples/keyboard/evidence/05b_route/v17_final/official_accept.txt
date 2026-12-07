@@ -1,0 +1,32 @@
+session= b367cd4d-c8a2-4e5e-9257-f671cb54621b
+poll0: {'n': 0, 'uuids': []}
+poll1: {'n': 1, 'uuids': ['e0d72c0b74e56bf1']}
+
+### ensure_pcb_active.py exit=0
+{"ok": true, "tabId": "e0d72c0b74e56bf1@71897cb2bc3cba783ef6c0b086e2d03abb4be470c4255b4c7fb2c72a66560454", "uuid": "e0d72c0b74e56bf1", "activated": true, "comps": 64}
+
+
+### read_pcb.py exit=0
+读回 64 颗器件，278 个焊盘，51 个网络 → C:/Users/zhang/AppData/Local/Temp/jlc_contest/r6/official_comps_routed.json
+
+
+### set_drc_rules.py exit=0
+{
+ "ok": true,
+ "changed": false,
+ "currentName": "自定义配置",
+ "viaMin": {
+  "hole": 0.19999959999999997,
+  "dia": 0.45000164
+ },
+ "log": [
+  "start: name=自定义配置 via in=0.19999959999999997 out=0.45000164"
+ ]
+}
+已是目标值：过孔 孔≥0.200mm / 外径≥0.450mm
+
+
+### pcb_drc.py exit=0
+DRC：未连接 0 条；实质违规 0 条
+
+closed b367cd4d-c8a2-4e5e-9257-f671cb54621b
