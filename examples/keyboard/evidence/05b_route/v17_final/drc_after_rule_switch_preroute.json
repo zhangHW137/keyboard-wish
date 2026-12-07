@@ -1,0 +1,30 @@
+{
+ "note": "pcb_drc.py 汇总（DRC 前已刷新飞线）",
+ "refreshed": true,
+ "real_violations": 0,
+ "n_no_connection": 2,
+ "by_path": [],
+ "no_connection": [
+  {
+   "net": "GND",
+   "obj": "(GND): e29e35",
+   "objType": "SMD Pad",
+   "objId": "78177a93a2908002e35",
+   "pos": {
+    "x": 642.51951,
+    "y": 269.70438
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): J1_4",
+   "objType": "TH Pad",
+   "objId": "78177a93a2908002e59",
+   "pos": {
+    "x": 646.94926,
+    "y": 272.72938000000005
+   }
+  }
+ ],
+ "rows": []
+}

@@ -1,0 +1,2 @@
+SVG → C:/Users/zhang/AppData/Local/Temp/jlc_contest/r6/route_v16.svg
+独立复核：连通 0  模组顶层禁布 0  切割/天线区 0  板边 0  过孔-焊盘 0  过孔-走线 0  过孔尺寸 0  过孔-过孔 0  封装铜圆 0  → 违规 0

@@ -31,12 +31,12 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 | ③b 机械核对 | 机械件（轴体、连接器）除焊盘外还要核对**定位孔、固定脚孔**。库里的 MX 轴封装普遍只有 2 个引脚孔，5 针轴插不进去 | `scripts/mx5pin_check.py`、`data/mx_switch_5pin_holes.json` | 缺孔清单（坐标、孔径、NPTH） |
 | ④ 原理图 | 网表自检（含 IO 名核对）→ 分区规划（包围盒/标题带/区块间距断言）→ 重建 → 读回引脚 → 取 side → 短引线 + 网络标号 → 标题+边框装饰 → 几何校验 → **DRC** → 渲染留档 | `check_netlist.py`、`zone_layout.py`、`rebuild_sch.py`、`read_sch.py`、`symbol_geometry.py`、`wire_sch.py`、`decorate_sch.py`、`verify_sch.py`、`sch_drc.py`、`render_sch.py` | 分区原理图页 + 校验报告 + DRC 报告 + PNG |
 | ⑤ PCB 布局 | 导入变更 → 读焊盘 → 求轴心（两圆交点）→ 规划（DFM 断言 A–M，`pcb-rules.md` §12；**轴体本体用厂商规格 15.63 以轴心为中心，不信库 bodyBBox**）→ **预览图先看**（含 NPTH 红圈） → 写板框（含天线切割区）+摆位 → 回读 → **规划 vs 实际叠加图**（`preview_layout --comps`）→ 重算孔位 → `add_mx_holes`（保证 72 个 NPTH 各恰好一个；封装自带或独立孔皆可）→ 真 DRC → **DRC 报「板框↔器件外形」就读封装源码**（§14）→ 需要时在工程副本 `fix_mx_footprint.py` 修封装（方框归位 + 删铜圆 + 建 NPTH + **删文档层旧圆环** + 定位点归位）→ `importChanges(force)` → **重开会话**再 `read_pcb` 验收 → **真 DRC → `check_pcb_source.py` 离线断言封装（DRC 不查文档层）→ `render_pcb --footprint` 看封装渲染图** | `read_pcb.py`、`mx_axis.py`、`pcb_layout.py`、`preview_layout.py`、`apply_pcb_layout.py`、`add_mx_holes.py`、`pcb_drc.py`、`render_pcb.py`、`fix_mx_footprint.py`、`ensure_pcb_active.py`、`check_pcb_source.py` | `pcb_place.json` + 写入回读 + 孔回读 + DRC 报告 + 叠加图 + PNG |
-| ⑤b PCB 布线 | 规划（栅格 A*，`--layers 2|4` + 细间距解析扇出 + 路点拓扑表 + 关键主干显式铺线）→ 几何自检 → **独立复核 + 分层看图**（退出码 0 才进下一步）→ 写入 Line/Via/Pour → 真 DRC | `pcb_route.py`、`preview_route.py`、`pcb-rules.md` §9–13、`data/footprint_coppers.json` | `route_plan.json` + 复核 0 + 分层 PNG + 走完线的 PCB |
+| ⑤b PCB 布线 | **布线前先把工程 DRC 规则切到工艺值**（`set_drc_rules.py`，幂等；设计规则模板 ≠ 工艺极限，§6.1）→ 规划（栅格 A*，`--layers 2|4` + 细间距解析扇出 + 小过孔 + 路点拓扑表 + 关键主干**显式铺线**）→ 几何自检 → **独立复核 + 分层看图**（退出码 0 才进下一步）→ 挪过器件就**重搜路点表**（旧路点不会自动失效）→ 写入 Line/Via/Pour（全量重建、幂等）→ 回读按距离配对核对 → **真 DRC（No Connection 必须清零）** → `check_pcb_source.py` | `pcb_route.py`、`preview_route.py`（`--via-min`）、`apply_pcb_route.py`、`apply_pcb_layout.py`、`set_drc_rules.py`、`pcb_drc.py`、`pcb-rules.md` §6.1、§9–13、§15、`data/footprint_coppers.json` | `route_plan.json` + 复核 0 + 分层 PNG + 写入核对 + 真 DRC 0/0 |
 | ⑥ DRC | 运行设计规则检查，错误清零（`No Connection` 单列，走线前不算） | `pcb_drc.py`（摊平嵌套树、按类型/器件汇总） | DRC 报告 |
 | ⑦ 导出 | Gerber、BOM | `doc api --search export` | 制造文件 |
 | ⑧ 引脚表 | 从工程读取实际网表，生成引脚分配表 | （待开发） | `引脚分配表.md` |
 
-**当前实现进度**：①②②b③③b④⑤ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 51 网络 / 176 引脚 / 6 功能分区上通过，DRC error 0；⑤ 布局 v5 板框 174×75.2mm、24 轴心落 19.05 栅格、轴体全部在板内、工程库 MX 封装已修正并同步到 PCB（每颗 5 pad）、72 个 NPTH 各恰好一个、**真 DRC 实质违规 0**；**正式工程已替换**并在正式路径上用新会话重验通过；封装经两轮修正（第二轮删掉用户从画面发现的 3 个文档层旧圆环——真 DRC 查不到，靠 `check_pcb_source.py` 离线断言兜住）；**不设安装孔**（用户决定：M3 四角与轴体方框/ESP32 模组冲突，键盘由底壳卡槽固定））；⑤b 布线规划器在布局 v5 上四层 51/51、自检 0、独立复核 0（USB-C 16pin 同名脚两层几何死结 → 用户决定 4 层板；U1 右侧 10 根进线用显式铺线，见 `pcb-rules.md` §10–11；EDA 自带 JRouter 引擎；`startAutoRouting` 作业模型 v4.1.79+ 已有 CLI 入口（文档核实、**尚未实测**，见 `pcb-rules.md` §10）），布线写入脚本、⑦⑧ 待开发，见 `references/status.md`。
+**当前实现进度**：①②②b③③b④⑤ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 51 网络 / 176 引脚 / 6 功能分区上通过，DRC error 0；⑤ 布局 v5 板框 174×75.2mm、24 轴心落 19.05 栅格、轴体全部在板内、工程库 MX 封装已修正并同步到 PCB（每颗 5 pad）、72 个 NPTH 各恰好一个、**真 DRC 实质违规 0**；**正式工程已替换**并在正式路径上用新会话重验通过；封装经两轮修正（第二轮删掉用户从画面发现的 3 个文档层旧圆环——真 DRC 查不到，靠 `check_pcb_source.py` 离线断言兜住）；**不设安装孔**（用户决定：M3 四角与轴体方框/ESP32 模组冲突，键盘由底壳卡槽固定））；⑤b 布线**已实现并在工作副本上闭环**：布局 v6c（R5/R6 正对 USB-C CC 脚，修复 `pads_bbox` 旋转 bug）四层 51 网 / 523 段 / 114 过孔、自检 0、独立复核 0、写入核对 0、**真 DRC 未连接 0 / 实质违规 0**（USB-C 16pin 同名脚两层几何死结 → 用户决定 4 层板；U1 右侧 10 根进线用显式铺线，见 `pcb-rules.md` §10–11；J1 扇出用 0.45/0.2 小过孔 + 8mil 线，工程规则切工艺值，见 §6.1/§11.2；布线阶段的通用教训见 §15）；工作副本待替换正式工程。EDA 自带 JRouter 引擎；`startAutoRouting` 作业模型 v4.1.79+ 已有 CLI 入口（文档核实、**尚未实测**）。⑦⑧ 待开发，见 `references/status.md`。
 ## 2. 必读规则（踩过坑总结）
 
 - **库检索规则** → `references/library-rules.md`
@@ -72,7 +72,13 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 - **布局 DFM 规范**（板边/间距/USB-C 朝向/轴体占位/天线切割/**孔缘到线 0.35、孔缘到板边 1.18**，每条带来源）→ `references/pcb-rules.md` §12；布局改完**先跑 `preview_layout.py` 看图**再写 EDA
 - **封装源码级核对与修正**（DRC 报板框↔器件外形、`e11` 后缀子图元、`getDocumentSource`/`updateDocumentSource`、**已放置器件要 `importChanges(force)` 同步且必须重开会话才看到**、封装内 vs 独立 NPTH 按 id 区分、封装修正后同步 coppers 数据、headless 截图不重绘改用叠加图）→ `references/pcb-rules.md` §14；**库 bodyBBox 与厂商规格矛盾时以厂商规格为准并读源码找原因**
 - **布线层规划**（显式铺线 / 按组分配层 / 横线避开换层过孔 y / 独立复核器）→ `references/pcb-rules.md` §13；布线完**先跑 `preview_route.py`（复核 5 项 + 分层图）**，退出码 0 再写入 EDA
-  - **嘉立创 EDA 自带 JRouter 自动布线引擎，但 CLI 不暴露执行入口**：`doc api` 能查到 `IPCB_AutoRouteEngineConfig` 等配置类型，脚本只能 `getAutoRouteJsonFileForJRouter` 导出 / `importAutoRouteJsonFile` 导入；要引擎跑得在 GUI 点
+  - **自检和复核器不能共用被检者的几何函数**：`pcb_route._pad_shape` 的 POLYGON 偏移公式错了 14 个版本，`self_check` 与 A* 共用它所以一直是 0，只有复核器用自己的 `_pad_rect` 才抓到「过孔压 USB-C 通孔脚」
+  - **焊盘包围盒要先把器件旋回 rot=0 再算**：`pads_bbox` 曾直接用 rot=90 的读数坐标，R5/R6 的最小中心距算成 172mil（真实 84），两颗电阻被多外推 27mil（`test_layout_cc.py`、`test_pad_shape.py` 固化）
+  - **路点表不会自动失效**：挪走器件后旧路点仍生效，CC 线绕 1000mil 折回——每次挪器件后 grep 路点表并逐条复核
+  - **EDA 拒绝零长度 Line**（`reading 'primitiveId'`），核对按「端点被覆盖」算会放过 → 生成端必须滤
+  - **写入与核对**：`apply_pcb_route.py` 是全量重建（先删板上「网络 ∈ 规划集」的 Line/Via + `KW_` 覆铜），回读按**距离配对**不按段数（EDA 会原生并段：写 523 段板上 514 段）；布局只 modify 器件时用 `apply_pcb_layout.py`，然后重跑布线再 apply_route
+  - **真 DRC 两条都要看**：No Connection 清零 **且** 实质违规 0；`tail | echo $?` 拿的是 tail 的退出码，要真退出码就重定向到文件
+  - **工程 DRC 规则模板 ≠ 工艺极限**（默认过孔 0.3/0.5，嘉立创工艺 0.2/0.45）：布线前先 `set_drc_rules.py` 切工艺值，否则细间距扇出无解；规则不落盘进 .epcb2，换会话要重设（脚本幂等）；规则 API 的 5 条坑见 §6.1`doc api` 能查到 `IPCB_AutoRouteEngineConfig` 等配置类型，脚本只能 `getAutoRouteJsonFileForJRouter` 导出 / `importAutoRouteJsonFile` 导入；要引擎跑得在 GUI 点
   - 覆铜类是 `pcb_PrimitivePour`（`CopperArea`/`SolidifyRegion` 不存在）；`net` 不能空串；`rebuildAllCopperRegions()` 耗时单独调
   - MX 封装 3 个多层铜圆相对轴心在 y=−300 一行（`data/footprint_coppers.json`），K 线要绕、ROW 横线 ≤ −430
   - 串联电阻朝向由两侧信号来向决定（R2/R3 USB 串阻 rot=270，R5/R6 CC 下拉 rot=90）

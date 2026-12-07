@@ -55,6 +55,20 @@ await eda.pcb_PrimitivePad.create(12, '', x, y, 0, ['ELLIPSE', d, d], '', ['ROUN
 - 默认规则：板框到 SMD 焊盘 ≥ 11.8mil；焊盘到焊盘 ≥ 6mil（数值从 DRC 返回的 `clearance` 读）。
 - 没走线时必有大量 `No Connection`，布局阶段只看其他类型；走线完必须全部清零。
 
+### 6.1 设计规则模板 ≠ 工艺极限（2026-12-07，J1 扇出「无解」的真根因）
+- 工程 PCB 从建板起一直挂 **`JLCPCB Capability(Two Layers Board)`** 规则模板（viaSize 孔 0.3 / 外径 0.5mm）。代码注释里把这两个数当成「工艺极限」，于是 0.8mm 间距 USB-C 扇出被判死结、花了两轮去穷举几何。
+- 嘉立创官方《制造工艺要求》（jlc.com/portal/q7i35541.html，2026-12-07 查证）：四/六层板最小机械过孔 **内径 0.2mm / 外径 0.45mm（0.40 为极限值不采用）**；孔边-孔边 ≥0.254mm；四/六层最小线宽线隙 0.09mm。
+- JLCPCB 设计指南补充（推荐非强制）：4 层用 3.0–3.5mil 加价 20%；6mil 间距 + 8mil 线不加价；建议良率目标线宽 5–6mil、过孔 0.3/0.6。
+- **硬件工程师的做法：先回到工艺参数，再怀疑几何**。把模板值改到工艺值（`set_drc_rules.py`）后，同一几何立刻可行。
+- 规则配置 API 实测坑（EDA 4.1.126，细节见 `set_drc_rules.py` docstring）：
+  1. 改 `.epcb2` 里 `RULE_TEMPLATE` 的名字**只改名字不改数值**；
+  2. `overwriteCurrentRuleConfiguration` 对系统配置（名以 `JLCPCB Capability` 开头）**静默返回 false**——先原样 overwrite 一次派生「自定义配置」副本，之后才能改；
+  3. `saveRuleConfiguration` 配置名含 `/ ( )` → 静默 false，用 ASCII + 连字符；
+  4. 手动置 `viaSize.isSetDefault=false` → overwrite 静默失败，该字段是 EDA 内部标记不要碰；
+  5. 生效后 `currentName` 显示「自定义配置」（不保留来源名），rename 对派生副本返回 false → **判定成功看读回数值，不看名字**。EDA 存单精度（0.2 → 0.1999996），比较容差 1e-4mm。
+- 规则配置不存 `.epcb2`（存工程面板文件），改规则后 PCB md5 不变。
+- `Multiple Layers` 与 `Two Layers` 模板只差 12 项（过孔 min、线宽），**无安全间距放松**。
+
 ## 7. 截图（PCB 没有 renderRegion）
 
 - 原理图有 `sch_Document.renderRegion`，PCB 只有 `dmt_EditorControl.getCurrentRenderedAreaImage(tabId)`（Blob），要求可视窗口（`--headless false`）。
@@ -127,8 +141,19 @@ await eda.pcb_PrimitiveFill.create(layer, poly, net, 0, lineWidth, lock);
 
 ### 11.2 为什么要 4 层：USB-C 16pin 同名脚两层几何死结
 pad 间距 19.7、缝 7.9；DN 两脚 (B7/A7) 夹 DP 的 A6，DP 两脚 (A6/B6) 夹 DN 的 A7。过孔 Ø20 + 间距 6 → 中心距 ≥26 > 19.7 → 同高度放不下两个过孔；两层板哪对走顶层汇合都穿另一对竖线（两层 51/51 时自检 11 条 -2.7 真短路）。
-**解**：DN 竖线短（过孔 y=3040）、DP 竖线长（2992），高度差 48；DN 汇合横线走 IN1、DP 走 IN2；VBUS 两 TH 脚横线走 IN2 y=3075。
-**过孔尺寸**（用户决定）：J1 汇合过孔局部 **Ø18/孔 8** + **DP 竖线 9mil**，其余 Ø20 / 10mil。实测坐标 A6 6289.4 / B6 6328.8 缝 39.4：Ø20 两侧各 4.7 ✗；Ø18 + 9mil 竖线 → 6.2 ✓。A7 过孔放缝正中 6309.1（原右偏 2 到 6311 是 Ø20 时的旧值）。B7 过孔左移会斜穿 CC1 pad 旁（实测 4.2 且堵死起点）——不要靠挪线硬凑，改工艺参数。
+**解**：DN 汇合横线走 IN2、DP 走 IN1，两对过孔高度错开。
+
+**过孔尺寸——定稿（用户决定 2026-12-07，取代 12-05/06 的 Ø18/孔 8 + 9mil 方案）**：
+- J1 四个 SMD 信号脚**全竖出**（焊盘中心 → 正下方过孔），J1 局部过孔 **外径 0.45mm / 孔 0.2mm**（mil 17.72/7.87，由 mm 精确换算不手抄），扇出段 **8mil**；其余全板过孔 0.6/0.3mm、10mil 线。
+- 几何：DN 竖 40（过孔 y = pad 下沿 − 40）、DP 竖 70，相邻列过孔错开 30；汇合线高度取整到 10mil 栅格，过孔到汇合线之间用竖直微段补齐（落在过孔盘内）。
+- 实算（`Temp/jlc_contest/j1_via_feasibility2.py`）：19.7 − 0.45mm/2 − 8/2 = **6.8 ≥ 6 ✓**；0.45/0.2 + 10mil → 5.8 ✗；0.6/0.3 + 10mil → 2.7 ✗（这就是「过孔必须横向偏出 → 落到 CC 脚下方」死结的真根因）。
+- **CC1/CC2**（J1_A5→R5_1、J1_B5→R6_1）同样是 J1 区显式铺线：TOP 直落、8mil、不打孔，R5/R6 pad1 正对 CC 脚（`_cc_stub`）。
+- 自检必须覆盖**全部异网两两关系**：线-线、过孔盘-线（不分层，盘是全层铜）、过孔-过孔（孔缘 + 异网盘）、**汇合线 ↔ 异网过孔盘**（手算两次漏掉这条，错开 15 → −0.26；错开 20 → 4.74，因汇合线取整上移 1.4）。变异测试 `test_j1_fanout_smallvia.py` 9 项。
+- 历史（已废弃，只留结论）：12-06 的「三斜一直 + Ø18/孔 8 + 9mil」方案被小过孔方案取代；几何草稿 `j1_fanout_geom.py` 已删。
+
+**USB-C 扇出规范核查（2026-12-07，用户曾选「换 A/B 同名脚相邻型封装」，核实后不成立）**：
+- 用 CLI `lib_Footprint.getDocumentSource(footprintUuid, libraryUuid)` 读 C165948 封装源码（单位 0.01mm），实际焊盘排列 `B8|A5|B7|A6|A7|B6|A8|B5`——**DP/DN 交错是 USB-IF 触点物理排列**，库里另 5 个 16P 封装同排列。**不存在「同名脚相邻」的 16P 封装**。
+- 「只接 A6/A7 单取向」**不合规**：USB-IF 要求插座端 A6/B6、A7/B7 必须短接（插头端只有 A6/A7），否则反插不通。终端用户产品不能降级。
 
 ### 11.3 U1（ESP32-S3-WROOM 模块）本体下方顶层禁布（仅多层）
 屏蔽罩下有元件，顶层走线会短路/干扰射频；内层有介质可以走。区域 = 焊盘列/行 ±40mil（由焊盘几何推算）。**两层板不能加**（本体下方是两层必经通道，实测 51→48）。
@@ -319,3 +344,35 @@ PCB 文档源码里器件记录是 `"footprintPrimitives":true`——**改库之
 - `check_pcb_source.py --pcb PCB1.epcb2 [--designator-regex '^SW\d+$']`：断言封装引用唯一、FOOTPRINT 已内嵌、文档层 POLY=0、多层铜 FILL=0、PAD/NPTH/POLY/FILL 数量（期望值 MX 封装 2/3/2/3，其它封装 `--expect` 覆盖）。退出码 0/1/2。变异测试 7 项全抓住（含真实历史样本：第一轮修正后的 PCB 报「文档层(13) POLY ×3」）。
 - **工程库 uuid 是工程 uuid 的派生值**：同一工程复制到别的目录，工程库 uuid 就变（实测 3 次 3 个值），封装/器件 uuid 不变。脚本里库 uuid 必须从 `器件.getState_Footprint().libraryUuid` 动态取。`lib_Footprint.getDocumentSource(footprintUuid: string, libraryUuid: string)` 是两个字符串参数，不是对象。
 - 替换正式工程的安全做法：备份（Python 全树 md5 校验）→ 关自己的会话 → 复制 → 全树 md5 比对 → **用全新 headless 会话对正式路径重跑验收链**（`ensure_pcb_active` → `read_pcb` → `mx_axis` → `add_mx_holes --dry-run` → `pcb_drc` → `check_pcb_source`）。Git Bash 的 `find -exec md5sum` 会报 "environment too large" 并给出空的假结果，用 Python。
+
+## 15. 布线阶段的通用教训（2026-12-07，布局 v6 落地 → route v13–v17）
+
+### 15.1 挪了器件，必须搜一遍路点表里引用它的条目
+`_waypoints` 是按旧坐标写的人定拓扑，**不会自动失效**。R5/R6 从右列挪到 J1 正下方后，「J1→R 列走廊」四条路点前提已不成立却还在生效：A* 被推着把 CC2 绕到 x=6720 再折回（~1000mil）、CC1 贴板边 x=6820。`_order`/`_yh` 把 R5/R6 排进去还把 DN/DP 横线压低 60mil 进了小过孔汇合区。
+**规则**：改布局后 `grep` 路点表与 `_rng({...})` 的器件集合；凡是「某器件 → 某走廊」的路点，先问这个器件还在不在那条走廊上。
+
+### 15.2 几何函数不能自检、复核共用——否则不独立
+【潜伏 bug A】`_pad_shape` 对 POLYGON 焊盘偏移多加了一次 `p.x`，算出 ~3086mil → J1 四个 TH 脚（A1B12/B1A12/B4A9/A4B9）在 A* 栅格里被登记到板外，**14 个版本里这 4 个脚「不存在」**。`self_check` 与 A* 共用这个函数所以都 0 违规；`preview_route.verify` 用自己的 `_pad_rect` 才抓到「VBUS 过孔压在 B1A12(GND) 上 −10.6」。
+**规则**：独立复核器的焊盘几何必须自己从 comps 原始读数算；每修一个几何函数 bug，配一个不依赖被检者的回归测试（`test_pad_shape.py` 13 项，含「旧公式确实产生 3086」的对照）。
+
+### 15.3 bbox 必须先把读数反旋转回 rot=0
+【潜伏 bug B】`pcb_layout.pads_bbox` 直接用读数坐标却声称 rot=0：R5/R6 读数 rot=90 → 得到「上下排」bbox，再 `rot_bbox(…,270)` 变成「左右排」宽 133 → 两颗 0805 最小中心距算成 172mil（真实 44.6 + 39.4 = **84mil**）→ A5/B5 脚距 118 本来够用却被各外推 27mil → CC 直落被迫斜出、擦相邻宽 TH 脚（自检 4.8 < 6）。
+**规则**：comps 的读数坐标永远是「当时 rot」的状态；任何「相对原点、rot=0」的量都要先按 `−c["rot"]` 转回去（90° 奇数倍互换 w/h）。0805 轴对称会掩盖 180° 的错误，别拿它当验证。
+
+### 15.4 显式铺线必须自检，且自检要能「选」几何
+`_cc_stub` 首版「pad 下沿立即 45° 内收」被自检抓到擦邻脚 B8 左下角 4.76 < 6 → 改成 `drop` 从 0 起按 10mil 递增取**第一个合格值**，由自检选、不心算。之后又抓到 10mil 线到 DN 小过孔 5.84 → J1 区线宽统一 8mil（6.8 ✓）。
+**规则**：显式铺线的几何参数能枚举就枚举，让断言挑，别靠人算一次定死；零长度段（dx=0 的斜段、drop=0 的首段）在生成端就滤掉——EDA 对零长度 Line 报 `Cannot read properties of undefined (reading 'primitiveId')`，而 apply 核对按「覆盖」算会放过它。
+
+### 15.5 变异测试的「前提」变了要重写，不是删
+修复 bug B 后，`test_layout_cc.py` 两条攻击「外推行」的变异自然失效（外推代码不再执行）。正确做法是改攻击点（放置行 `put(d, cc_pin[d], …)`、对齐容忍 `cc_pin_delta + 0.5`），不是把用例删掉或把期望改成「不失败」。
+
+### 15.6 看图与取数的分工
+- 全层叠图（`preview_route --layers all`）看得出「绕远、贴边、穿焊盘」，看不出「谁是谁」→ 立刻 `dump_window.py x0 y0 x1 y1` 按网络列出窗口内线/过孔，几何数从数据取。
+- `tail | echo $?` 拿到的是 tail 的退出码；要退出码就重定向到文件再 `echo $?`。
+- `crop_svg.py in out x0 y0 x1 y1 scale`（mil，原点板左下）裁窗口；Edge headless 截图；ViewImage 时把颜色-层映射写进提问。
+- 工程会话：`session list` 是含历史条目的注册表，`close --destroy` 返回 ok 后再 invoke 得 `SESSION_CLOSED` 才算关掉。
+
+### 15.7 库查询 API 坑（`doc api` 实读 4.1.126）
+- `LIB_Device.batchSearchDevices` 服务端 `INTERNAL_ERROR`（result.lists is not an array）→ 用 `LIB_Device.search(key, undefined, undefined, itemsOfPage, page)`。
+- `LIB_Footprint.getGeometry` 对系统库条目 `INVALID_PARAM`（参数完全正确；remarks「收藏库与扩展库不支持」）→ `getDocumentSource` 解析 efoo，**坐标单位 0.01mm**。
+- JS 嵌入 Python：属性名数字开头不能用点号（`tr['copperThickness0.5oz']`）；先 `node --check` 再 invoke。

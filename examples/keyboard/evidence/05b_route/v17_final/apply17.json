@@ -1,0 +1,151 @@
+{
+ "route": "C:/Users/zhang/AppData/Local/Temp/jlc_contest/r6/route_v17.json",
+ "place": "C:/Users/zhang/AppData/Local/Temp/jlc_contest/r6/place_v6c.json",
+ "n_plan_lines": 523,
+ "n_plan_vias": 114,
+ "n_nets": 51,
+ "dry_run": false,
+ "pour": true,
+ "pour_outline": [
+  [
+   10.0,
+   10.0
+  ],
+  [
+   5473.976377952756,
+   10.0
+  ],
+  [
+   5473.976377952756,
+   275.5905511811024
+  ],
+  [
+   6783.858267716536,
+   275.5905511811024
+  ],
+  [
+   6783.858267716536,
+   10.0
+  ],
+  [
+   6840.393700787402,
+   10.0
+  ],
+  [
+   6840.393700787402,
+   2950.629921259843
+  ],
+  [
+   10.0,
+   2950.629921259843
+  ],
+  [
+   10.0,
+   10.0
+  ]
+ ],
+ "rebuild": {
+  "pours": [
+   {
+    "name": "KW_GND_L1",
+    "layer": 1,
+    "net": "GND",
+    "nFills": 77,
+    "area_mil2": 19512795,
+    "bbox_mil": [
+     14.1,
+     14.1,
+     6836.3,
+     2946.5
+    ]
+   },
+   {
+    "name": "KW_GND_L2",
+    "layer": 2,
+    "net": "GND",
+    "nFills": 18,
+    "area_mil2": 19230102,
+    "bbox_mil": [
+     14.1,
+     14.1,
+     6836.3,
+     2946.5
+    ]
+   },
+   {
+    "name": "KW_GND_L15",
+    "layer": 15,
+    "net": "GND",
+    "nFills": 17,
+    "area_mil2": 19317818,
+    "bbox_mil": [
+     14.1,
+     14.1,
+     6836.3,
+     2946.5
+    ]
+   },
+   {
+    "name": "KW_GND_L16",
+    "layer": 16,
+    "net": "GND",
+    "nFills": 18,
+    "area_mil2": 19498863,
+    "bbox_mil": [
+     14.1,
+     14.1,
+     6836.3,
+     2946.5
+    ]
+   }
+  ],
+  "n": 4,
+  "ok": true
+ },
+ "before": {
+  "nLines": 514,
+  "nVias": 114,
+  "nPours": 4,
+  "nFills": 0
+ },
+ "apply": {
+  "dryRun": false,
+  "toDelete": {
+   "lines": 514,
+   "vias": 114,
+   "pours": 4,
+   "fills": 0
+  },
+  "created": {
+   "lines": 523,
+   "vias": 114,
+   "pours": 4
+  },
+  "errs": []
+ },
+ "after": {
+  "nLines": 514,
+  "nVias": 114,
+  "nPours": 4,
+  "nFills": 0
+ },
+ "problems": [],
+ "verify": {
+  "n_lines_board": 514,
+  "n_vias_board": 114,
+  "lines_matched": 523,
+  "vias_matched": 114,
+  "pour_area_mm2": {
+   "1": 12588.9,
+   "2": 12406.5,
+   "15": 12463.1,
+   "16": 12579.9
+  },
+  "pour_fills": {
+   "1": 77,
+   "2": 18,
+   "15": 17,
+   "16": 18
+  }
+ }
+}
