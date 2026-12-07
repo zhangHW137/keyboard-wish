@@ -32,11 +32,12 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
 | ④ 原理图 | 网表自检（含 IO 名核对）→ 分区规划（包围盒/标题带/区块间距断言）→ 重建 → 读回引脚 → 取 side → 短引线 + 网络标号 → 标题+边框装饰 → 几何校验 → **DRC** → 渲染留档 | `check_netlist.py`、`zone_layout.py`、`rebuild_sch.py`、`read_sch.py`、`symbol_geometry.py`、`wire_sch.py`、`decorate_sch.py`、`verify_sch.py`、`sch_drc.py`、`render_sch.py` | 分区原理图页 + 校验报告 + DRC 报告 + PNG |
 | ⑤ PCB 布局 | 导入变更 → 读焊盘 → 求轴心（两圆交点）→ 规划（DFM 断言 A–M，`pcb-rules.md` §12；**轴体本体用厂商规格 15.63 以轴心为中心，不信库 bodyBBox**）→ **预览图先看**（含 NPTH 红圈） → 写板框（含天线切割区）+摆位 → 回读 → **规划 vs 实际叠加图**（`preview_layout --comps`）→ 重算孔位 → `add_mx_holes`（保证 72 个 NPTH 各恰好一个；封装自带或独立孔皆可）→ 真 DRC → **DRC 报「板框↔器件外形」就读封装源码**（§14）→ 需要时在工程副本 `fix_mx_footprint.py` 修封装（方框归位 + 删铜圆 + 建 NPTH + **删文档层旧圆环** + 定位点归位）→ `importChanges(force)` → **重开会话**再 `read_pcb` 验收 → **真 DRC → `check_pcb_source.py` 离线断言封装（DRC 不查文档层）→ `render_pcb --footprint` 看封装渲染图** | `read_pcb.py`、`mx_axis.py`、`pcb_layout.py`、`preview_layout.py`、`apply_pcb_layout.py`、`add_mx_holes.py`、`pcb_drc.py`、`render_pcb.py`、`fix_mx_footprint.py`、`ensure_pcb_active.py`、`check_pcb_source.py` | `pcb_place.json` + 写入回读 + 孔回读 + DRC 报告 + 叠加图 + PNG |
 | ⑤b PCB 布线 | **布线前先把工程 DRC 规则切到工艺值**（`set_drc_rules.py`，幂等；设计规则模板 ≠ 工艺极限，§6.1）→ 规划（栅格 A*，`--layers 2|4` + 细间距解析扇出 + 小过孔 + 路点拓扑表 + 关键主干**显式铺线**）→ 几何自检 → **独立复核 + 分层看图**（退出码 0 才进下一步）→ 挪过器件就**重搜路点表**（旧路点不会自动失效）→ 写入 Line/Via/Pour（全量重建、幂等）→ 回读按距离配对核对 → **真 DRC（No Connection 必须清零）** → `check_pcb_source.py` | `pcb_route.py`、`preview_route.py`（`--via-min`）、`apply_pcb_route.py`、`apply_pcb_layout.py`、`set_drc_rules.py`、`pcb_drc.py`、`pcb-rules.md` §6.1、§9–13、§15、`data/footprint_coppers.json` | `route_plan.json` + 复核 0 + 分层 PNG + 写入核对 + 真 DRC 0/0 |
+| ⑤c 外壳 | **规划与建模分离**：`enclosure_plan.py`（纯几何）从**正式工程**的 place + comps 推导全部尺寸并断言（`--selftest` exit 0）→ `enclosure_build.py` 在 FreeCAD 里按 plan 建底壳/顶盖（不含尺寸决定）→ 自检 S1–S11 + 变异 → **看渲染图/截面图**（返回 PASS ≠ 对）→ 导出到 `Z:\03.3D打印文件\<中文项目>\`。**壁顶 = 让位坑底**；**柱/桥/筋融合后统一重钻底孔**；孔/槽/开口类特征必须有「应为空」探针；`plan.inputs` 溯源板框版本（W2） | `enclosure_plan.py`、`enclosure_build.py`、`data/mechanical_stackup.json`、`enclosure-rules.md`、FreeCAD skill 的 `enclosure_lib.py` | `enclosure_plan.json` + 自检 21/21 + `build_log.txt`（S1–S11）+ 截面/等轴测 PNG + STL/STEP/3MF/FCStd |
 | ⑥ DRC | 运行设计规则检查，错误清零（`No Connection` 单列，走线前不算） | `pcb_drc.py`（摊平嵌套树、按类型/器件汇总） | DRC 报告 |
 | ⑦ 导出 | Gerber、BOM | `doc api --search export` | 制造文件 |
 | ⑧ 引脚表 | 从工程读取实际网表，生成引脚分配表 | （待开发） | `引脚分配表.md` |
 
-**当前实现进度**：①②②b③③b④⑤ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 51 网络 / 176 引脚 / 6 功能分区上通过，DRC error 0；⑤ 布局 v5 板框 174×75.2mm、24 轴心落 19.05 栅格、轴体全部在板内、工程库 MX 封装已修正并同步到 PCB（每颗 5 pad）、72 个 NPTH 各恰好一个、**真 DRC 实质违规 0**；**正式工程已替换**并在正式路径上用新会话重验通过；封装经两轮修正（第二轮删掉用户从画面发现的 3 个文档层旧圆环——真 DRC 查不到，靠 `check_pcb_source.py` 离线断言兜住）；**不设安装孔**（用户决定：M3 四角与轴体方框/ESP32 模组冲突，键盘由底壳卡槽固定））；⑤b 布线**已实现并在工作副本上闭环**：布局 v6c（R5/R6 正对 USB-C CC 脚，修复 `pads_bbox` 旋转 bug）四层 51 网 / 523 段 / 114 过孔、自检 0、独立复核 0、写入核对 0、**真 DRC 未连接 0 / 实质违规 0**（USB-C 16pin 同名脚两层几何死结 → 用户决定 4 层板；U1 右侧 10 根进线用显式铺线，见 `pcb-rules.md` §10–11；J1 扇出用 0.45/0.2 小过孔 + 8mil 线，工程规则切工艺值，见 §6.1/§11.2；布线阶段的通用教训见 §15）；**正式工程已替换并在正式路径重验通过**。EDA 自带 JRouter 引擎；`startAutoRouting` 作业模型 v4.1.79+ 已有 CLI 入口（文档核实、**尚未实测**）。⑦⑧ 待开发，见 `references/status.md`。
+**当前实现进度**：①②②b③③b④⑤ 已有脚本并实测通过（④ 在会计键盘 64 颗 / 51 网络 / 176 引脚 / 6 功能分区上通过，DRC error 0；⑤ 布局 v5 板框 174×75.2mm、24 轴心落 19.05 栅格、轴体全部在板内、工程库 MX 封装已修正并同步到 PCB（每颗 5 pad）、72 个 NPTH 各恰好一个、**真 DRC 实质违规 0**；**正式工程已替换**并在正式路径上用新会话重验通过；封装经两轮修正（第二轮删掉用户从画面发现的 3 个文档层旧圆环——真 DRC 查不到，靠 `check_pcb_source.py` 离线断言兜住）；**不设安装孔**（用户决定：M3 四角与轴体方框/ESP32 模组冲突，键盘由底壳卡槽固定））；⑤b 布线**已实现并在工作副本上闭环**：布局 v6c（R5/R6 正对 USB-C CC 脚，修复 `pads_bbox` 旋转 bug）四层 51 网 / 523 段 / 114 过孔、自检 0、独立复核 0、写入核对 0、**真 DRC 未连接 0 / 实质违规 0**（USB-C 16pin 同名脚两层几何死结 → 用户决定 4 层板；U1 右侧 10 根进线用显式铺线，见 `pcb-rules.md` §10–11；J1 扇出用 0.45/0.2 小过孔 + 8mil 线，工程规则切工艺值，见 §6.1/§11.2；布线阶段的通用教训见 §15）；**正式工程已替换并在正式路径重验通过**。EDA 自带 JRouter 引擎；`startAutoRouting` 作业模型 v4.1.79+ 已有 CLI 入口（文档核实、**尚未实测**）。⑤c 外壳**已实现并导出**（`enclosure_plan.py` 21 断言 + 21 变异、`enclosure_build.py` S1–S11 + 8 变异全 PASS、overlap 0；底壳 185.8×80.6×9.1、顶盖 3.3、总高 12.4；5 柱无卡扣；交付 `Z:\03.3D打印文件\会计键盘外壳\大赛v1\`，首件未打）；⑦⑧ 待开发，见 `references/status.md`。
 ## 2. 必读规则（踩过坑总结）
 
 - **库检索规则** → `references/library-rules.md`
@@ -110,6 +111,16 @@ description: 从一句自然语言需求生成键盘类硬件工程。驱动嘉�
   - **Source API 不带样式，装饰要用旧图元 API 且单独跑**：`sch_SourcePrimitiveRectangle.add` 建的矩形 `color/fillColor` 为 null 且渲染不可见；旧图元 API 建的标题/边框与 Source 写入同脚本会被画布重建丢弃。顺序：rebuild → wire → `decorate_sch.py`
   - 重建脚本必须清自己建的**全部**图元（导线、器件、标题、边框）：第一版不清标题，每重建一次叠一层，5 轮后糊成一团渲染里完全看不见
 - **机械件封装规则** → `references/mechanical-rules.md`
+- **外壳设计规则** → `references/enclosure-rules.md`
+  - **规划（纯几何）与建模（FreeCAD）分离**：建模脚本不含尺寸决定，每个数字从 `enclosure_plan.json` 读；规划脚本断言 + 变异自检，`--selftest` exit 0 才能用
+  - **壁顶 = 让位坑底，不是板底**（曾整圈重叠 2350 mm³）；顶盖厚由**坑内最高件**定（SOD-123 1.5 > 0805 1.0）
+  - **「有这个特征」≠「特征是对的」**：5 根螺柱都在、几何合法、overlap 0，但 2 根底孔是实心的，S1–S10 没一条查孔。孔/槽/开口必须有「应为空」的探针；柱+桥+筋融合后**统一重钻底孔**
+  - **建模与自检共用同一个「特征在哪」的函数**（`_rib_dirs`）；探针不要落在被测特征自己身上（从柱内起探，每条筋都报柱体的体积）
+  - **恒真断言识别**：等式两边回溯到输入，同一输入即恒真（净空 ≥ 引脚、PCB 到内壁 = 留边、坑底 ≥ 最高件）——删掉改成规则，真实失效是「忘登记」
+  - **变异先想因果**：写明期望哪条断言、哪个几何关系被破坏；没触发先怀疑变异构造。加断言必须同时加变异（Z2 一开始漏了）
+  - **板框文件版本会悄悄出错**（误用 v4 板高 75.4 → 外壳宽 0.2 全错，脚本 0 报错）：`plan.inputs` 溯源 + W2 核对 `stackup.pcb.size_mm`；元数据不要塞进数据本体
+  - 朝下件（MX 中心柱 5.5 / 固定脚 3.5、PTH 引脚）必须登记 `below_pcb.items`，漏了底壳就矮，几何查不出
+  - FreeCAD：视图切换有动画（`saveImage` 抓中间帧）→ `updateGui`+`sleep`+`fitAll`；细节用**截面切片**放临时文档拍，相机手动定位不可靠；`execute_code` 异常时 stdout 被吞 → 日志 `say()` 同步落盘
   - **库里有封装 ≠ 能装实物**。`getGeometry` 只返回焊盘，不返回非金属化孔；要数孔，不能只看器件名里有「MX」
   - 5 针 MX 轴要在库封装上补 3 个 NPTH：中心 Ø4.0、两固定脚 Ø1.7
   - **MX 轴的两根引脚不关于轴心对称**。键帽中心 = 中心定位孔，不是焊盘原点；19.05 mm 栅格对齐的是轴心

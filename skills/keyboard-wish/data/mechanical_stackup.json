@@ -1,0 +1,150 @@
+{
+  "_note": "外壳设计用的机械常数（mm）。每项带来源；『未核实』的项首件必须实物复测。写进 enclosure_plan.py 的断言，不心算。",
+  "_updated": "2026-12-07",
+  "mx_switch": {
+    "_src": "Cherry MX2A 数据表（kapycad.com 汇总表逐项引用，2026-12-07 核对；catalog.cherry.de MX2A 页：总高 18.5、宽深 15.63）",
+    "body_mm": 15.63,
+    "top_housing_mm": 15.6,
+    "overall_height_mm": 18.5,
+    "plate_cutout_mm": 14.0,
+    "plate_cutout_tol_mm": 0.05,
+    "plate_cutout_corner_r_max_mm": 0.3,
+    "plate_thickness_mm": 1.5,
+    "plate_thickness_tol_mm": 0.1,
+    "housing_above_plate_mm": 6.6,
+    "plate_top_to_pcb_top_mm": 5.0,
+    "stem_above_housing_mm": 3.6,
+    "pins_below_pcb_mm": 3.3,
+    "travel_total_mm": 4.0,
+    "relief_size_mm": 15.0,
+    "relief_note": "加厚定位板背面让位方坑（14 < 尺寸 < 15.6），给卡扣张开留空间；kapycad 推荐 15",
+    "keycap_1u_mm": 18.0,
+    "keycap_note": "键帽外廓约 18（社区值，随键帽_PROFILE 变）；未核实，按实物量"
+  },
+  "pcb": {
+    "_src": "嘉立创 4 层板常规 1.6（JLCPCB 标准工艺）；本工程未指定板厚",
+    "thickness_mm": 1.6,
+    "size_mm": [174.0, 75.2],
+    "_size_src": "正式工程 v5 板框（pcb_place_v5b.json，2026-12-06 14:26）。外壳规划断言 W2 以此核对 place 文件版本",
+    "unverified": "未在工程属性里读到板厚，按 1.6 假设"
+  },
+  "lcd_zjy169t": {
+    "_src": "中景园 ZJY169T-IG01 规格书 Rev.A 第 5 页机械图（本地 datasheets/ZJY169T-IG01_SPEC.pdf，pymupdf 读图 2026-12-07）",
+    "lcm_mm": [
+      37.43,
+      30.07
+    ],
+    "lcm_tol_mm": 0.1,
+    "lcd_glass_mm": [
+      37.13,
+      29.77
+    ],
+    "aa_mm": [
+      32.63,
+      27.97
+    ],
+    "pol_mm": [
+      34.33,
+      29.37
+    ],
+    "thickness_mm": 1.56,
+    "thickness_tol_mm": 0.1,
+    "aa_border_mm": {
+      "_how": "规格书第 5 页主视图（pymupdf 读图 2026-12-07）：A.A. 32.63×27.97 在 LCM 37.43×30.07 内",
+      "short_side_a_to_lcm": 1.05,
+      "far_end_to_lcm": 1.0,
+      "fpc_end_to_lcm": 3.8,
+      "note": "1.00 标在远离 FPC 的一端；FPC 端 = 37.43-1.00-32.63 = 3.80。朝向由脚本按屏本体包围盒判定，不写死"
+    },
+    "fpc": {
+      "pins": 12,
+      "pitch_mm": 0.7,
+      "pad_len_mm": 4.0,
+      "bend_height_max_mm": 0.8,
+      "bend_zone_len_mm": 10.0,
+      "note": "『FPC 弯折突出背光胶框，请注意机壳避空』——弯折区在屏背面，占厚 ≤0.8；机壳不能压"
+    },
+    "mounting_note": "规格书 9.3 第 6 条：固定时只能夹紧外部塑胶外壳部分（胶铁一体框），不能压玻璃/偏光片"
+  },
+  "usbc_16p": {
+    "_src": "韩荣 TYPE-C-31-M-12 规格页（LCSC C165948：长 7.35、宽 8.94、高 3.26）；口部到 PCB 面高度 1.63（同规格 C7419885 页）",
+    "width_mm": 8.94,
+    "length_mm": 7.35,
+    "height_mm": 3.26,
+    "center_height_mm": 1.63,
+    "mouth_protrude_mm": 1.0,
+    "mouth_protrude_src": "用户决定 2026-12-06（J1_MOUTH_EXT_MM）"
+  },
+  "esp32s3_wroom1": {
+    "_src": "Espressif ESP32-S3-WROOM-1 Datasheet v1.8 第 42 页 Figure 10-1（本地 datasheets/，pymupdf 读图 2026-12-07）",
+    "module_mm": [
+      18.0,
+      25.5
+    ],
+    "height_mm": 3.1,
+    "height_tol_mm": 0.15
+  },
+  "sod123_1n4148w": {
+    "_src": "1N4148W SOD-123 本体高：立创 C2892570 规格页标 1.35（max 1.5 按常见 SOD-123 上限保守取）；未逐页核对厂商图纸",
+    "body_mm": [
+      2.7,
+      1.6
+    ],
+    "height_mm": 1.35,
+    "height_max_mm": 1.5,
+    "unverified": "首件用卡尺量实物；D00–D35 在顶盖让位坑（轴心 ±7.5）内，顶盖不能压到"
+  },
+  "_smd_top_rule": "板上最高贴片件 = max(0805 1.0, SOD-123 1.5max, ESP32 3.25max)；按所在分区分别算净空，不能用一个常数包打天下",
+  "below_pcb": {
+    "_how": "所有朝下伸出板底的件的最大深度（mm，相对板底）。enclosure_plan.py 据此推导底壳内高，新增朝下件必须登记到这里",
+    "items": {
+      "mx_switch_pins": 3.3,
+      "smd_solder_fillet": 0.5,
+      "mx_switch_legs": 3.5,
+      "mx_switch_center_post": 5.5
+    },
+    "note": "最深项 = MX 中心导向柱 5.5（未核实）> 固定脚 3.5 > 引脚 3.3；LCD1/USB-C 贴片不朝下。断言 X 要求固定脚登记；中心柱在 Ø4.0 孔内悬空，底壳不能有料顶到它（板托/地板净空按它算）",
+    "_src_legs": "Cherry MX 固定脚（Ø1.7 塑料脚，轴心 ±5.08）伸出 PCB 底面约 3.5；未逐页核对厂商图纸，首件卡尺量",
+    "_src_center": "Cherry MX 轴心中心导向柱（进 PCB Ø4.0 中心孔）伸出 PCB 底面约 5.5（Cherry 图纸 PCB 面 → 柱底）；【未核实】首件卡尺量，若实测更短可降"
+  },
+  "fdm": {
+    "_src": "freecad-enclosure/references/enclosure-patterns.md（本机已验证工程）",
+    "wall_mm": 2.0,
+    "floor_mm": 2.0,
+    "top_plate_mm": 2.4,
+    "fit_clearance_mm": 0.2,
+    "min_feature_mm": 0.8,
+    "hole_comp_mm": 0.05,
+    "unverified": "hole_comp 按打印机实测定；先打 13.9/14.0/14.1/14.2 四孔试片",
+    "edge_margin_mm": {
+      "left": 7.6,
+      "_how": "PCB 边到内壁距离，分边（缺省 = fit_clearance）。用户 2026-12-07：可以适当扩大外壳 → 左侧留边 7.6 = Ø5.2 柱 + 左肋 0.8 + 右侧到键帽 0.4（柱在板下、键帽在板上，z 向不重叠，V2 按保守的柱右缘守），放 2 根螺柱；右/前/后贴板（后边是 USB 侧，加宽会让插头够不到口部）"
+    },
+    "support_size_mm": 6.0,
+    "support_clearance_mm": 1.0,
+    "support_edge_mm": 1.5,
+    "rib_len_mm": 4.0,
+    "rib_w_mm": 1.6,
+    "rib_gap_under_pcb_mm": 0.3,
+    "_rib_how": "孤立螺柱（不贴壁）的三角筋：自柱面伸出 rib_len、周向厚 rib_w（= 2×min_feature，FDM 打得实）；筋顶 = 板底 − rib_gap（≥ fit_clearance，筋顶不碰板底朝下件由建模 S11 几何探针守）。贴壁柱已有整面桥相连不加筋"
+  },
+  "lid_mount": {
+    "_decision": "用户 2026-12-07：先选『3 螺柱 + 2 卡扣』，算出左侧内壁到轴体本体仅 1.40 放不下 2.0 厚悬臂后，用户改为『可以适当扩大外壳』→ 左侧留边 5.5 放 2 柱 + 右区 3 柱，无卡扣",
+    "_src": "螺柱取 enclosure-patterns.md M2 自攻（Ø5.2/底孔 1.7）；沉头 Ø4.2×1.2；定位板处板厚 1.5 太薄 → 柱处加厚",
+    "screw": {
+      "n": 5,
+      "boss_od": 5.2,
+      "pilot_d": 1.7,
+      "thru_d": 2.2,
+      "cb_d": 4.2,
+      "cb_depth": 1.2,
+      "pad_od": 9.0,
+      "pad_t": 2.0,
+      "note": "n 含左留边 2 根；右区 n−2 根由脚本在自由区贪心选。左端用条状加厚（left_strip）代替圆凸台放沉头"
+    },
+    "latch": {
+      "n": 0,
+      "_why": "左侧内壁到轴体本体 1.40mm、让位层高 2.3mm，做不出配方悬臂（厚 2.0 / 长 8）；已向用户更正"
+    }
+  }
+}

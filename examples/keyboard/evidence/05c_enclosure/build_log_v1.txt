@@ -1,0 +1,22 @@
+plan=C:\Users\zhang\AppData\Local\Temp\jlc_contest\enclosure\enclosure_plan_v1.json inputs={'place': 'C:/Users/zhang/AppData/Local/Temp/jlc_contest/r5/pcb_place_v5b.json', 'comps': 'C:/Users/zhang/AppData/Local/Temp/jlc_contest/r6/official_comps_routed.json', 'board_mm': [174.0, 75.2]}
+BUILD_DATE=2026-12-07 15:19:27
+S1 PASS {'base': {'name': 'KWB_Base', 'valid': True, 'solids': 1, 'bbox': [185.8, 80.6, 9.1], 'volume_mm3': 37719.7, 'faces': 121, 'mesh_facets': 3702, 'mesh_solid': True, 'non_manifold': False, 'self_intersect': False, 'pass': True}, 'lid': {'name': 'KWB_Lid', 'valid': True, 'solids': 1, 'bbox': [185.8, 80.6, 3.3], 'volume_mm3': 27349.9, 'faces': 350, 'mesh_facets': 9868, 'mesh_solid': True, 'non_manifold': False, 'self_intersect': False, 'pass': True}}
+S10 PASS {'blocked_center_posts': {}, 'z_range': [2.0, 5.75]}
+S11 PASS {'pilot_blocked_should_0': {}, 'wall_should_full': {}, 'rib_above_rib_top_should_0': {}, 'screw_body_blocked_should_0[lid,base]': {}, 'pilot_too_small': {}, 'n_bosses': 5}
+S2 PASS {'overlap_mm3': 0.0}
+S3 PASS {'lid_z': [9.1, 12.4], 'expect': [9.1, 12.4]}
+S4 PASS {'reliefs_not_empty': [], 'rib_should_be_gt0': [0.612, 0.612], 'n_keys': 24}
+S5 PASS {'inside_should_be_0': [0.0, 0.0, 0.0, 0.0], 'outside_should_be_gt0': [0.75, 0.75]}
+S6 PASS {'hole_should_be_0': [0.0], 'wall_should_be_gt0': [1.65, 1.65], 'center_x_case': 169.599, 'width': 9.44, 'z_case': [7.4, 10.91]}
+S7 PASS {'total_h': 12.4, 'base_h': 9.1}
+S8 PASS {'slot_should_be_0': [0.0, 0.0, 0.0, 0.0], 'on_support_should_be_gt0': [5.9584, 5.9584, 5.9584, 5.9584], 'zs': 5.6, 'slot_h': 1.8, 'fit': 0.2}
+S9 PASS {'overlap_moved_mm3': 557.6634}
+M_S10_block_center_post PASS
+M_S11_block_pilot PASS
+M_S11b_rib_hits_pcb PASS
+M_S11c_lid_thru_blocked PASS
+M_S11d_pilot_too_small PASS
+M_S4_fill_relief PASS
+M_S6_plug_usb PASS
+M_S8_remove_support PASS
+BUILD PASS files=11
