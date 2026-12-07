@@ -34,6 +34,9 @@ import math
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pcb_route import J1_FANOUT_MAX_STUB  # noqa: E402  单一真源：J1 信号脚最长竖出（mil），断言 N 用它算 CC 电阻到最低过孔的间隙
+
 MIL = 0.0254
 PITCH = 19.05 / MIL                      # 750 mil
 BOARD_W_MM = 174.0                       # 板宽（A6 上限 239×86）
@@ -104,6 +107,16 @@ POWER_PLACE = {
 USB_RES_ORDER = ("R5", "R2", "R3", "R6")
 USB_RES_X_MM, USB_RES_Y = 169.5, (30.0, 38.0, 46.0, 54.0)   # 屏幕右侧竖放，间距 8mm
 USB_RES_ROT = {"R2": 270, "R3": 270, "R5": 90, "R6": 90}
+# USB 串联电阻（R2 DP / R3 DN）留在芯片侧列：Espressif 硬件设计指南要求串阻靠近芯片。
+USB_SERIES = ("R2", "R3")
+# CC 下拉（R5 CC1 / R6 CC2，5.1k）放到 J1 正下方（用户决定 2026-12-07「布线前先改布局」）：
+#   规范一致要求 CC 走线短、5.1k 就近接口（捷配/小迈/pcbwiki/pcbeditor）；原在 y 30/54mm 离 J1 15–38mm。
+#   x 与各自 CC 脚对齐（由 J1 焊盘读数推导，见 _cc_res_place），CC 脚在左 CC 电阻就在左 → 走线不交叉。
+#   rot=270：pad1(CC) 在上接 J1 扇出过孔、pad2(GND) 在下（rot=90 时 pad1 在下，comps 实测 rel −39.4）。
+#   y：电阻 pad1 上缘距 J1 扇出最低过孔（DP 孔 y=66.07mm）≥ 1mm；下方 y<62mm 无器件。
+CC_RES_Y_MM = 63.0
+CC_RES_ROT = 270
+CC_RES_TOP_GAP_MM = 1.0         # CC 电阻 pad 上缘到 J1 扇出最低过孔盘下缘（两颗最小中心距由 pad 包围盒宽 + DFM_SMD_GAP 推导）
 
 
 def _rot(x, y, deg):
@@ -138,12 +151,28 @@ def pad_bbox(p, cx, cy):
 
 
 def pads_bbox(c):
-    """器件焊盘包围盒（mil，相对器件原点，rot=0）。"""
+    """器件焊盘包围盒（mil，相对器件原点，**rot=0**）。
+
+    读数 comps 里的焊盘坐标是器件**当时** rot 下的状态（约定传布局前读回，但那时器件可能带着上一轮布局的 rot≠0）。
+    这里先按 −c["rot"] 把每个焊盘转回 rot=0（中心按点旋转、RECT/OVAL/ELLIPSE 的 w/h 在 90° 奇数倍时互换），
+    再取轴对齐包围盒。调用方统一 `rot_bbox(bbox, 目标rot)`。
+    【2026-12-07 bug 修复】此前直接用读数坐标、docstring 却声称 rot=0：R5/R6 读数 rot=90 → 得到「上下排」bbox，
+    再 rot_bbox(…,270) 转成「左右排」宽 133mil → 误判两颗 0805 最小中心距 172mil > A5/B5 脚距 118 → 各外推 27mil，
+    CC 直落线被迫斜出 27mil 擦到相邻宽 TH 脚（route_v14/v15 自检抓到 4.8 < 6）。真实最小中心距 = 44.6 + 39.4 = 84mil，不需要外推。
+    """
     xs, ys = [], []
+    rot = c.get("rot", 0) or 0
     for p in c["pads"]:
         b = pad_bbox(p, c["x"], c["y"])
-        xs += [b[0], b[2]]
-        ys += [b[1], b[3]]
+        if rot % 360 == 0:
+            xs += [b[0], b[2]]; ys += [b[1], b[3]]; continue
+        # 焊盘中心的相对坐标按 −rot 转回 rot=0；尺寸按 90° 奇数倍互换
+        cxr, cyr = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        hw, hh = (b[2] - b[0]) / 2, (b[3] - b[1]) / 2
+        if round(rot / 90) % 2 == 1:
+            hw, hh = hh, hw
+        px, py = _rot(cxr, cyr, -rot)
+        xs += [px - hw, px + hw]; ys += [py - hh, py + hh]
     return min(xs), min(ys), max(xs), max(ys)
 
 
@@ -265,7 +294,33 @@ def plan(comps, keymap, bodies, coppers, holes_spec):
     for d, (x, y, r) in POWER_PLACE.items():
         put(d, x / MIL, y / MIL, r, "backlight" if d in ("U3", "R4") else "power", body_of(d, pads_bbox(by[d])), "passive")
     for d, y in zip(USB_RES_ORDER, USB_RES_Y):
-        put(d, USB_RES_X_MM / MIL, y / MIL, USB_RES_ROT[d], "usb", body_of(d, pads_bbox(by[d])), "passive")
+        if d in USB_SERIES:
+            put(d, USB_RES_X_MM / MIL, y / MIL, USB_RES_ROT[d], "usb", body_of(d, pads_bbox(by[d])), "passive")
+    # CC 下拉 R5/R6：J1 正下方，x 与各自 CC 脚对齐（从 J1 焊盘读数推导）。
+    #   两颗若靠得太近（pad 包围盒宽 + DFM_SMD_GAP），围绕中点对称推开——保持与 J1 中心对称，走线仍不交叉。
+    #   教训：第一版把最小中心距写死 3.0mm，而 rot=270 后 0805 的 pad bbox 宽 133mil=3.38mm → 本体重叠 0.38mm；
+    #   几何量从数据推导，不写死。
+    cc_pin = {}
+    for p_ in by["J1"]["pads"]:
+        if p_.get("n") in ("A5", "B5"):
+            rx, _ry = _rot(p_["x"] - by["J1"]["x"], p_["y"] - by["J1"]["y"], J1_ROT)
+            cc_pin["R5" if p_["n"] == "A5" else "R6"] = place["J1"]["x"] + rx
+    assert len(cc_pin) == 2, f"J1 封装里找不到 A5/B5（CC1/CC2）焊盘：{sorted(cc_pin)}"
+    _rb = rot_bbox(pads_bbox(by["R5"]), CC_RES_ROT)
+    cc_min_pitch = (_rb[2] - _rb[0]) + mm(DFM_SMD_GAP_MM + 0.01)   # 旋转后 pad 包围盒宽 + 贴片间距（+0.01mm 消浮点擦边：否则 B2 的 < 比较会被 1ulp 误触发）
+    _lo, _hi = ("R6", "R5") if cc_pin["R6"] < cc_pin["R5"] else ("R5", "R6")
+    cc_pin_delta = 0.0
+    if cc_pin[_hi] - cc_pin[_lo] < cc_min_pitch:
+        _mid = (cc_pin[_hi] + cc_pin[_lo]) / 2
+        cc_pin_delta = (cc_min_pitch - (cc_pin[_hi] - cc_pin[_lo])) / 2
+        cc_pin[_lo], cc_pin[_hi] = _mid - cc_min_pitch / 2, _mid + cc_min_pitch / 2
+    for d in ("R5", "R6"):
+        put(d, cc_pin[d], CC_RES_Y_MM / MIL, CC_RES_ROT, "usb", body_of(d, pads_bbox(by[d])), "passive")
+    if cc_pin_delta:
+        notes.append(f"CC 下拉 R5/R6 放 J1 正下方 y={CC_RES_Y_MM}mm rot={CC_RES_ROT}（CC 脚朝上）；"
+                     f"两脚距小于最小中心距 {cc_min_pitch:.1f}mil → 围绕中点各外推 {cc_pin_delta:.1f}mil")
+    else:
+        notes.append(f"CC 下拉 R5/R6 放 J1 正下方 y={CC_RES_Y_MM}mm rot={CC_RES_ROT}，与 CC 脚 x 对齐")
 
     # ================= 断言（清单见 pcb-rules.md §12.4）=================
     names = sorted(place)
@@ -365,9 +420,45 @@ def plan(comps, keymap, bodies, coppers, holes_spec):
     kmax = max(place[f"SW{k['row']}{k['col']}"]["axis_mil"][0] for k in keymap["keys"]) + mm(sw_rel[2])
     if lb[0] <= kmax:
         issues.append(f"屏体左缘 {lb[0]*MIL:.1f} 未在键区右缘 {kmax*MIL:.1f} 右侧")
-    r_left = min(place[d]["bbox_mil"][0] for d in USB_RES_ORDER if d in place)
+    r_left = min(place[d]["bbox_mil"][0] for d in USB_SERIES if d in place)
     if lb[2] + 0.5 / MIL > r_left:
         issues.append(f"屏体右缘 {lb[2]*MIL:.1f} 与电阻列左缘 {r_left*MIL:.1f} 间距 < 0.5mm")
+    # N. CC 下拉 R5/R6 在 J1 正下方（用户决定 2026-12-07）：① x 与各自 CC 脚对齐且左右顺序一致（CC 脚左 → 电阻左，不交叉）
+    #    ② 电阻 pad 上缘到 J1 扇出最低过孔盘下缘 ≥ CC_RES_TOP_GAP_MM（过孔位置取 pcb_route._j1_fanout 的 DP 孔高度，由 pad 下沿推导）
+    #    ③ 两颗本体间距 ≥ DFM_SMD_GAP_MM（B2 已覆盖，这里显式报一条更清楚的）
+    #    ④ 电阻本体在 J1 本体 x 范围内（「正下方」）
+    for d, pin in (("R5", "A5"), ("R6", "B5")):
+        if d not in place:
+            continue
+        px = next((place["J1"]["x"] + _rot(p_["x"] - by["J1"]["x"], p_["y"] - by["J1"]["y"], J1_ROT)[0]
+                   for p_ in by["J1"]["pads"] if p_.get("n") == pin), None)
+        if px is None or abs(place[d]["x"] - px) > cc_pin_delta + 0.5:
+            issues.append(f"{d}({pin}) x={place[d]['x']*MIL:.2f}mm 未与 J1 {pin} 脚 x={(px or 0)*MIL:.2f}mm 对齐（允许外推 {cc_pin_delta:.1f}mil）")
+    if "R5" in place and "R6" in place:
+        if (place["R5"]["x"] - place["R6"]["x"]) * (1 if place["R5"]["x"] > place["R6"]["x"] else -1) <= 0:
+            issues.append("R5(CC1)/R6(CC2) 左右顺序与 J1 A5/B5 不一致")
+        g = (place["R5"]["bbox_mil"][0] - place["R6"]["bbox_mil"][2]) * MIL
+        if g < DFM_SMD_GAP_MM - 1e-6:
+            issues.append(f"R5/R6 本体间距 {g:.2f}mm < {DFM_SMD_GAP_MM}mm")
+    #    ② 过孔间隙：J1 信号脚 pad 下沿（板上 y）− J1 扇出最长竖出（J1_FANOUT_MAX_STUB，DP 脚）− 过孔半径 12
+    _sig = [p_ for p_ in by["J1"]["pads"] if p_.get("n") in ("A5", "A6", "A7", "B5", "B6", "B7")]
+    if _sig:
+        _ph = max(p_["pad"][2] for p_ in _sig if p_["pad"][0] == "RECT")          # 信号 pad 高（mil，rot=0 时沿 y）
+        _sig_y = place["J1"]["y"] + _rot(0, _sig[0]["y"] - by["J1"]["y"], J1_ROT)[1]
+        _via_bot = _sig_y - _ph / 2 - J1_FANOUT_MAX_STUB - 12.0
+        for d in ("R5", "R6"):
+            if d in place and (_via_bot - place[d]["bbox_mil"][3]) * MIL < CC_RES_TOP_GAP_MM:
+                issues.append(f"{d} pad 上缘 y={place[d]['bbox_mil'][3]*MIL:.2f}mm 距 J1 扇出最低过孔下缘 {_via_bot*MIL:.2f}mm < {CC_RES_TOP_GAP_MM}mm")
+    #    ⑤ 朝向：CC 脚（接 J1）必须在 GND 脚**上方**。方向从 comps 焊盘读数推导（rot=0 时 pad1/pad2 相对 y），不写死 270。
+    #       变异测试（rot 改 90）：断言 N①②③④ 全不报——它们不看 rot，只靠 B2 浮点擦边「碰巧」拦住 → 必须显式断言。
+    for d, cc_net in (("R5", "CC1"), ("R6", "CC2")):
+        if d not in place:
+            continue
+        _rel = {}
+        for p_ in by[d]["pads"]:
+            _rel[p_.get("net") or ""] = _rot(0.0, p_["y"] - by[d]["y"], place[d]["rot"])[1]
+        if cc_net in _rel and "GND" in _rel and not _rel[cc_net] > _rel["GND"]:
+            issues.append(f"{d} rot={place[d]['rot']}：{cc_net} 脚不在 GND 脚上方（CC 脚应朝上接 J1 扇出）")
     # H. 所有器件都有位置
     for c in comps:
         if c["d"] not in place:

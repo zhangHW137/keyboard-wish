@@ -114,13 +114,36 @@ def main(argv=None) -> int:
     V = copy.deepcopy(V0); V.append({"net": "3V3", "x": kx0 - (m.EDGE - 5) * 0.7071, "y": ky1 + (m.EDGE - 5) * 0.7071, "hole": 12, "dia": 24})
     o = run(R0, V); ok("过孔距切割区角 < EDGE 抓住", o["keepout"], o["keepout"][:1])
 
-    # ---------- 3) 过孔尺寸（工程规则 孔 ≥0.3 / 外径 ≥0.5mm）----------
-    V = copy.deepcopy(V0); V[3] = dict(V[3], hole=10.0, dia=20.0)
-    o = run(R0, V); ok("过孔 10/20 抓住", o["via_size"], o["via_size"][:1])
+    # ---------- 3) 过孔尺寸（工程规则 孔 ≥0.2 / 外径 ≥0.45mm，嘉立创四/六层工艺值，2026-12-07）----------
+    #   旧用例「10/20 抓住」在新阈值下合法（10>7.87、20>17.72）→ 改为「低于新阈值才抓」+「J1 小过孔不误报」两条边界用例。
+    V = copy.deepcopy(V0); V[3] = dict(V[3], hole=7.0, dia=17.0)
+    o = run(R0, V); ok("过孔 7/17（< 0.2/0.45mm）抓住", o["via_size"], o["via_size"][:1])
+    V = copy.deepcopy(V0); V[3] = dict(V[3], hole=10.0, dia=24.0)       # 孔够、外径够 → 合法
+    o = run(R0, V); ok("过孔 10/24（孔径达标外径达标）不误报", not o["via_size"], o["via_size"][:1])
+    V = copy.deepcopy(V0); V[3] = dict(V[3], hole=12.0, dia=19.0)       # 孔够、外径 19 > 17.72 → 合法
+    o = run(R0, V); ok("过孔 12/19 不误报（外径 19>17.72 工艺下限）", not o["via_size"], o["via_size"][:1])
+    V = copy.deepcopy(V0); V[3] = dict(V[3], hole=12.0, dia=17.0)       # 孔够、外径不够 → 抓
+    o = run(R0, V); ok("过孔 12/17 外径不足 抓住", o["via_size"], o["via_size"][:1])
     V = copy.deepcopy(V0)
     for v in V:
         v["hole"], v["dia"] = 12.0, 24.0
     o = run(R0, V); ok("过孔全部 12/24 不误报", not o["via_size"], o["via_size"][:1])
+    V = copy.deepcopy(V0); V[3] = dict(V[3], hole=7.874, dia=17.717)    # J1 扇出小过孔（0.2/0.45mm 精确换算）
+    o = run(R0, V); ok("J1 小过孔 0.2/0.45mm 不误报", not o["via_size"], o["via_size"][:1])
+    # --via-min 覆盖：按旧模板值 0.3/0.5 复核 → J1 小过孔必须被抓
+    V = copy.deepcopy(V0); V[3] = dict(V[3], hole=7.874, dia=17.717)
+    o = m.verify({"lines": R0, "vias": V}, comps, place, None, 0.3 / m.MIL, 0.5 / m.MIL)
+    ok("--via-min 0.3,0.5 时 J1 小过孔 抓住", o["via_size"], o["via_size"][:1])
+    #   报文里的阈值文字必须随 --via-min 变（孔、外径各在一条报文里，分开查）
+    ok("--via-min 0.3,0.5 时报文含正确阈值文字",
+       any("0.30mm" in x for x in o["via_size"]) and any("0.50mm" in x for x in o["via_size"]), o["via_size"][:2])
+    #   按旧模板值复核**整板**：v13 规划里本来就含 4 个 J1 小过孔（USB_DP/USB_DN，位于 J1 下方）→ 它们被抓是对的；
+    #   其余过孔全是 12/24 → 必须一条不报。只放过「J1 四孔」这 4 处。
+    V = copy.deepcopy(route["vias"])
+    o = m.verify({"lines": R0, "vias": V}, comps, place, None, 0.3 / m.MIL, 0.5 / m.MIL)
+    j1 = [x for x in o["via_size"] if "USB_D" in x]
+    ok("--via-min 0.3,0.5 时 整板只剩 J1 四孔被抓", len(o["via_size"]) == 8 and len(j1) == 8, o["via_size"][:3])
+    ok("--via-min 0.3,0.5 时 过孔 12/24 不误报", not [x for x in o["via_size"] if "USB_D" not in x], o["via_size"][:1])
 
     # ---------- 4) 过孔 ↔ 异网走线 ----------
     v0 = V0[0]

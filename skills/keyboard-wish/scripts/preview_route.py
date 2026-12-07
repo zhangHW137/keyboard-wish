@@ -17,7 +17,7 @@
   board      线段采样点/过孔是否进板边 keepout
   via_pad    过孔到异网焊盘铜间距（用各过孔自身 dia）
   via_trace  过孔到异网走线铜间距（过孔贯穿全层，不分层查）
-  via_size   过孔孔径/外径 ≥ 工程 DRC 规则 viaSize（孔 0.3mm / 外径 0.5mm）
+  via_size   过孔孔径/外径 ≥ 工程 DRC 规则 viaSize（默认 孔 0.2mm / 外径 0.45mm = 嘉立创四/六层工艺值；--via-min 可覆盖）
   via_via    过孔-过孔孔缘距 ≥ hole2Hole 0.3mm（同网也算）
 
 用法：
@@ -40,10 +40,15 @@ EDGE = 20.0          # 走线到板边（与 pcb_route 同值；复核器独立�
 THERMAL_STUB_MAX = 70.0   # 模组 GND 热焊盘 → GND 过孔的短引线长度上限（mil），与 pcb_route.GND_THERMAL_MAX 同值
 CLEAR = 6.0
 TOL = 12.0           # 连通性判定容差（mil）：栅格 10 + 焊盘中心取整误差
-# 工程 DRC 规则（JLCPCB Capability，r6/rule_config.json 实读）：viaSize 孔 ≥0.3mm / 外径 ≥0.5mm；hole2Hole 0.3mm。
-#   DRC 报文里的 minDistance/clearance/position 单位是 mil/10（内部画布单位），viaSize 的 radius/minRadius 才是 mm。
-VIA_HOLE_MIN = 0.3 / MIL      # 11.81
-VIA_DIA_MIN = 0.5 / MIL       # 19.69
+# 过孔尺寸下限 = **嘉立创《制造工艺要求》四/六层板能力**（jlc.com/portal/q7i35541.html，2026-12-07 查证）：
+#   最小机械过孔 内径 0.2mm / 外径 0.45mm（0.40 为极限值，不采用）。工程 DRC 规则已由 set_drc_rules.py 切到同一组值。
+#   教训（2026-12-07）：这里原来写死 0.3/0.5——那是工程 DRC 的「Two Layers Board」默认**模板**值，不是工艺极限；
+#   把模板值当工艺极限，会让 J1（0.8mm 间距 USB-C）扇出被判「无解」。**设计规则模板 ≠ 工艺极限**，改规则必须同步改这里，
+#   或用 --via-min 显式覆盖。DRC 报文里的 minDistance/clearance/position 单位是 mil/10，viaSize 的 radius/minRadius 才是 mm。
+VIA_HOLE_MIN = 0.2 / MIL      # 7.87
+VIA_DIA_MIN = 0.45 / MIL      # 17.72
+# 过孔孔边-孔边 ≥0.3mm：与**工程 DRC 规则 hole2Hole 当前值**一致（用户只决定把过孔内外径改到工艺值，孔-孔间距没动，
+#   真 DRC 仍按 0.3 裁 → 复核器必须同值，放宽到工艺 0.254 会比真 DRC 松、放过会被真 DRC 打回的板子）。
 HOLE2HOLE_MIL = 0.3 / MIL
 # 封装多层铜圆 ↔ 走线/过孔（规则 Safe Spacing：Slot Region×Track 0.3mm、Slot Region×Via 0.152mm）
 FP_CU_TRACE = 0.3 / MIL
@@ -225,7 +230,10 @@ def _seg_rect_dist(x1, y1, x2, y2, k):
     return min(_seg_seg_dist((x1, y1, x2, y2), e) for e in edges)
 
 
-def verify(route: dict, comps: list, place: dict, coppers=None):
+def verify(route: dict, comps: list, place: dict, coppers=None, via_hole_min=None, via_dia_min=None):
+    """via_hole_min / via_dia_min（mil）：过孔尺寸下限，缺省取模块常量（= 工程规则当前值）。见 set_drc_rules.py。"""
+    vh_min = VIA_HOLE_MIN if via_hole_min is None else via_hole_min
+    vd_min = VIA_DIA_MIN if via_dia_min is None else via_dia_min
     out = {"conn": [], "top_keep": [], "keepout": [], "board": [], "via_pad": [], "via_trace": [], "via_via": [], "via_size": [], "fp_cu": []}
     W, H = place["board_mil"]
     lines, vias = route["lines"], route["vias"]
@@ -254,14 +262,16 @@ def verify(route: dict, comps: list, place: dict, coppers=None):
                            and (any(math.hypot(x1 - tx, y1 - ty) <= 1.0 for tx, ty in thermal)
                                 or any(math.hypot(x2 - tx, y2 - ty) <= 1.0 for tx, ty in thermal)))
         n = max(2, int(math.hypot(x2 - x1, y2 - y1) / 10.0) + 1)
+        # keepout 用整段解析距离（与采样无关）→ 在循环外算一次。之前放在采样循环里，每个采样点重复算 min(...)，白耗时间。
+        kd = min(_seg_rect_dist(x1, y1, x2, y2, k) for k in keep_all)
         for i in range(n + 1):
             t = i / n
             px, py = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
             tag = f"{net} L{L} ({x1:.0f},{y1:.0f})-({x2:.0f},{y2:.0f})"
             if px < EDGE or py < EDGE or px > W - EDGE or py > H - EDGE:
                 out["board"].append(f"{tag} 采样点 ({px:.0f},{py:.0f}) 进板边 keepout"); break
-            if any(_seg_rect_dist(x1, y1, x2, y2, k) < EDGE for k in keep_all):
-                out["keepout"].append(f"{tag} 距切割区/天线区边 {min(_seg_rect_dist(x1, y1, x2, y2, k) for k in keep_all):.1f} < {EDGE}"); break
+            if kd < EDGE:
+                out["keepout"].append(f"{tag} 距切割区/天线区边 {kd:.1f} < {EDGE}"); break
             if L == 1 and top_keep and top_keep[0] <= px <= top_keep[2] and top_keep[1] <= py <= top_keep[3] and not is_thermal_stub:
                 out["top_keep"].append(f"{tag} 采样点 ({px:.0f},{py:.0f}) 进模组本体顶层禁布区"); break
     for v in vias:
@@ -276,13 +286,13 @@ def verify(route: dict, comps: list, place: dict, coppers=None):
             gap = _shape_dist(v["x"], v["y"], q["shape"]) - v["dia"] / 2
             if gap < CLEAR - 0.01:
                 out["via_pad"].append(f"{tag} ↔ {ref}({q['net'] or '无网'}) 铜间距 {gap:.1f} < {CLEAR}")
-        # 过孔尺寸 ≥ 工程 DRC 规则 viaSize（孔 ≥0.3mm / 外径 ≥0.5mm）。
+        # 过孔尺寸 ≥ 工程 DRC 规则 viaSize（下限见模块常量 / --via-min）。
         #   教训（2026-12-06 布线写入后真 DRC）：规划用 孔10/外20，自检 0 问题，真 DRC 报 96 条 Via Diameter。
-        #   受控实验（r6/via_drc_experiment2.json）：10/20、11/24 报；12/24 起不报。这里按规则值断言，不按「实验没报」。
-        if v["hole"] < VIA_HOLE_MIN - 0.01:
-            out["via_size"].append(f"{tag} 孔径 {v['hole']:.1f}mil < 规则最小 0.3mm({VIA_HOLE_MIN:.1f}mil)")
-        if v["dia"] < VIA_DIA_MIN - 0.01:
-            out["via_size"].append(f"{tag} 外径 {v['dia']:.1f}mil < 规则最小 0.5mm({VIA_DIA_MIN:.1f}mil)")
+        #   受控实验（r6/via_drc_experiment2.json）：10/20、11/24 报；12/24 起不报（当时规则 0.3/0.5）。这里按规则值断言，不按「实验没报」。
+        if v["hole"] < vh_min - 0.01:
+            out["via_size"].append(f"{tag} 孔径 {v['hole']:.1f}mil < 规则最小 {vh_min * MIL:.2f}mm({vh_min:.1f}mil)")
+        if v["dia"] < vd_min - 0.01:
+            out["via_size"].append(f"{tag} 外径 {v['dia']:.1f}mil < 规则最小 {vd_min * MIL:.2f}mm({vd_min:.1f}mil)")
     # 过孔-过孔孔缘距 ≥ hole2Hole 0.3mm（规则 Other Spacing；同网也算——真 DRC 不区分网络）。
     #   教训：A* 在 10mil 栅格留下「过孔 → 同层走 1 格 → 过孔」的锯齿，两孔圆心 10mil、孔缘距 <0，自检当时没有这条断言。
     for i in range(len(vias)):
@@ -395,6 +405,8 @@ def main(argv=None) -> int:
     ap.add_argument("--scale", type=float, default=6.0)
     ap.add_argument("--zoom", default=None, help="x0,y0,x1,y1（mm）：只画这个窗口")
     ap.add_argument("--no-verify", action="store_true", help="只画图不复核")
+    ap.add_argument("--via-min", default=None,
+                    help="过孔下限 覆盖，格式 孔mm,外径mm（须与工程 DRC 规则当前值一致；缺省=模块常量 0.2,0.45）")
     ap.add_argument("--coppers", default=str(Path(__file__).resolve().parent.parent / "data" / "footprint_coppers.json"),
                     help="封装多层铜圆数据（scan_footprint_coppers.py 生成）")
     ns = ap.parse_args(argv)
@@ -416,7 +428,15 @@ def main(argv=None) -> int:
         return 0
     # 封装多层铜圆数据：与 pcb_route.py 同一份 data/footprint_coppers.json（scan_footprint_coppers.py 生成）
     coppers = json.loads(Path(ns.coppers).read_text(encoding="utf-8")) if ns.coppers and Path(ns.coppers).exists() else None
-    res = verify(route, comps, place, coppers)
+    vh = vd = None
+    if ns.via_min:
+        try:
+            vh_mm, vd_mm = (float(s) for s in ns.via_min.split(","))
+        except ValueError:
+            ap.error("--via-min 格式应为 孔mm,外径mm，例如 0.2,0.45")
+        vh, vd = vh_mm / MIL, vd_mm / MIL
+        print(f"过孔下限（--via-min 覆盖）：孔 {vh_mm}mm / 外径 {vd_mm}mm")
+    res = verify(route, comps, place, coppers, vh, vd)
     nbad = sum(len(v) for v in res.values())
     print(f"独立复核：连通 {len(res['conn'])}  模组顶层禁布 {len(res['top_keep'])}  切割/天线区 {len(res['keepout'])}  "
           f"板边 {len(res['board'])}  过孔-焊盘 {len(res['via_pad'])}  过孔-走线 {len(res['via_trace'])}  过孔尺寸 {len(res['via_size'])}  过孔-过孔 {len(res['via_via'])}  封装铜圆 {len(res['fp_cu'])}  → 违规 {nbad}")
