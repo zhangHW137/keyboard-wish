@@ -147,6 +147,78 @@ def check_basis(plan_parts: list, field: str = BASIS_FIELD) -> dict:
     return {"ok": not missing, "missing": missing, "n_parts": len(plan_parts), "n_with": n_with}
 
 
+# ---------------------------------------------------------------- 标称值对账
+def parse_value(text: str):
+    """从「厚膜电阻 180Ω ±1%」「电容 10uF」「电阻 18Ω」「100nF」这类文字里解析标称值，返回 (kind, si) 或 None。
+    kind: 'R' 电阻（Ω）/ 'C' 电容（F）。认不出返回 None——认不出不算错，由调用方决定怎么处理。"""
+    if not text:
+        return None
+    t = str(text).replace("µ", "u").replace("µF", "uF").replace("欧", "Ω")
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(mΩ|MΩ|kΩ|KΩ|Ω|k|K|R|r|uF|UF|nF|NF|pF|PF|mF|MF)(?![a-zA-Z])", t)
+    if not m:
+        return None
+    num, unit = float(m.group(1)), m.group(2)
+    if unit in ("mΩ", "MΩ"):
+        return "R", num * (1e-3 if unit == "mΩ" else 1e6)
+    if unit in ("kΩ", "KΩ", "k", "K"):
+        return "R", num * 1e3
+    if unit in ("Ω", "R", "r"):
+        return "R", num
+    if unit in ("uF", "UF"):
+        return "C", num * 1e-6
+    if unit in ("nF", "NF"):
+        return "C", num * 1e-9
+    if unit in ("pF", "PF"):
+        return "C", num * 1e-12
+    if unit in ("mF", "MF"):
+        return "C", num * 1e-3
+    return None
+
+
+def check_nominal(plan_parts: list, parts_readback: dict, field_role: str = "role") -> dict:
+    """标称值对账（G2/G3）：计划 role 文字里的数值 必须等于 该料号在 EDA 库里的真实标称值。
+
+    为什么需要它（2026-12-08，ECR-003 真实事故）：
+      R4 是背光恒流设定电阻，计划 role 写「18Ω」，但选的料号 C25270 是 **180Ω**（MPN 0805W8F1800T5E，四位码 1800 = 180Ω）。
+      bom_check 只比「料号 ↔ 数量」：计划 C25270 ×1，板上 C25270 ×1 → 一致 → 放行。
+      结果背光电流只有设计的 1/4（15mA vs 60mA）。选型时「算对了值、选错了料」，没人把 role 里的数字和料号的真实参数对一遍。
+    数据来源的分工（刻意不让两端都是人工输入）：
+      计划端 = role 文字（人写的**意图**）；
+      真实端 = parts_readback，即「器件读回」JSON（ref → {"properties":{"LCSC Part Name":...}}），是 EDA 库读出的**事实**。
+      注意 read_pcb.py 的输出**不含**料号名称——真实值只能从器件读回取，这是与 comps 相互独立的第二个输入。
+    判据：role 里解析出 R/C 标称值 且 料号真实值也能解析 → 两者必须相等（相对误差 < 1%）。
+          role 认不出数值（IC、连接器、屏等）→ 记 unparsed，不算错（避免为了通过而乱写 role）。
+          **n_checked == 0 判为不通过**——没有任何一对被比对过，说明输入对不上（料号对不上 / 字段名变了），不能算通过。
+    返回 {ok, mismatches:[{lcsc, role, intended, actual}], unparsed:[lcsc], n_checked, reason}。
+    """
+    real_by_lcsc: dict = {}
+    for ref, c in (parts_readback or {}).items():
+        if not isinstance(c, dict):
+            continue
+        prop = c.get("properties") or {}
+        lc = (prop.get("Supplier Part") or "").strip()
+        name = (prop.get("LCSC Part Name") or "").strip()
+        if lc and name and lc not in real_by_lcsc:
+            real_by_lcsc[lc] = name
+    mismatches, unparsed, n_checked = [], [], 0
+    for p in plan_parts:
+        lc = _lcsc_of(p)
+        if not lc or lc not in real_by_lcsc:
+            continue
+        want = parse_value(p.get(field_role))
+        have = parse_value(real_by_lcsc[lc])
+        if want is None or have is None:
+            unparsed.append(lc); continue
+        n_checked += 1
+        if want[0] != have[0] or abs(want[1] - have[1]) > 0.01 * abs(have[1]):
+            mismatches.append({"lcsc": lc, "role": p.get(field_role), "intended": want, "actual": have})
+    reason = ""
+    if n_checked == 0:
+        reason = "没有任何一对标称值被比对过：计划里的料号在器件读回里都找不到，或 role/名称都解析不出数值——这是输入问题，不是通过"
+    return {"ok": not mismatches and n_checked > 0, "mismatches": mismatches, "unparsed": unparsed,
+            "n_checked": n_checked, "reason": reason}
+
+
 # ---------------------------------------------------------------- selftest
 def selftest() -> int:
     T = Path(__file__).resolve().parent
@@ -204,7 +276,8 @@ def selftest() -> int:
     all_ok = [{"role": "R1 10k EN 上拉", "lcsc": "C17414", "basis": "ESP32-S3 硬件设计指南 §1.3.3 EN RC 10k/1µF"},
               {"role": "R2 22R USB 串阻", "lcsc": "C17557", "basis": "乐鑫 ESP32-S3 硬件设计指南 §1.3.13 串阻 22/33Ω"},
               {"role": "MX 轴", "lcsc": None, "basis": "用户确认 2026-12-05 CHERRY MX2A-71NB"},
-              {"role": "R4 18R 背光设定", "lcsc": "C25270", "basis": "BCR401U datasheet 公式 I=V/(Rint∥Rext)，计算 17.9Ω→18Ω"}]
+              {"role": "R4 18R 背光设定", "lcsc": "C_OK18", "basis": "BCR401U datasheet 公式 I=V/(Rint∥Rext)，计算 17.9Ω→18Ω"}]
+    # 注：此条只测 basis 文字。料号本身对不对由 --check-nominal 测——2026-12-08 真实事故里 R4 写的就是 18R 却选了 C25270（180Ω）。
     r = check_basis(all_ok)
     B.append(r["ok"] is True and r["n_with"] == 4)
     print(f"  {'✓' if B[-1] else '✗'} 全部有依据（应放行）: ok={r['ok']} n_with={r['n_with']}")
@@ -219,10 +292,55 @@ def selftest() -> int:
     r = check_basis(p)
     B.append(r["ok"] is False and len(r["missing"]) == 1)
     print(f"  {'✓' if B[-1] else '✗'} 整个字段不存在: ok={r['ok']} missing={len(r['missing'])}")
-    res2 = [B]
-    n2 = sum(res2[0])
-    print(f"{n2}/{len(res2[0])} 通过")
-    if n != len(res) or n2 != len(res2[0]):
+    # ---- 标称值对账（--check-nominal）变异：R4 真实事故 + 恒真 + 种类不同 + 解析器
+    print("\nbom_check 标称值对账变异测试：")
+    N = []
+    plan_n = [{"role": "电阻 18Ω ±1%（背光设定）", "lcsc": "C_OK18"},
+              {"role": "电阻 10kΩ 1%（EN 上拉）", "lcsc": "C17414"},
+              {"role": "电容 10uF 10V", "lcsc": "C15850"},
+              {"role": "主控", "lcsc": "C2913202"}]
+    def rb(lcsc, name): return {"X": {"properties": {"Supplier Part": lcsc, "LCSC Part Name": name}}}
+    good_rb = {"R4": {"properties": {"Supplier Part": "C_OK18", "LCSC Part Name": "厚膜电阻 18Ω ±1%"}},
+               "R1": {"properties": {"Supplier Part": "C17414", "LCSC Part Name": "厚膜电阻 10kΩ ±1%"}},
+               "C3": {"properties": {"Supplier Part": "C15850", "LCSC Part Name": "电容 10uF ±10% 25V"}},
+               "U1": {"properties": {"Supplier Part": "C2913202", "LCSC Part Name": "通用型MCU模组"}}}
+    def mut(label, plan, rbd, expect_ok, expect_n=None, expect_hit=None):
+        r = check_nominal(plan, rbd)
+        hit = [m["lcsc"] for m in r["mismatches"]]
+        ok = r["ok"] is expect_ok and (expect_n is None or r["n_checked"] == expect_n) \
+             and (expect_hit is None or hit == expect_hit)
+        N.append(ok)
+        print(f"  {'✓' if ok else '✗'} {label}: ok={r['ok']} n_checked={r['n_checked']} hit={hit}")
+    mut("正例：role 与料号一致（应放行，比对 3 对）", plan_n, good_rb, True, expect_n=3)
+    # 2026-12-08 真实事故：role 写 18Ω，料号 C25270 实为 180Ω
+    p = copy.deepcopy(plan_n); p[0]["lcsc"] = "C25270"
+    r_ = copy.deepcopy(good_rb); r_["R4"] = {"properties": {"Supplier Part": "C25270", "LCSC Part Name": "厚膜电阻 180Ω ±1%"}}
+    mut("R4 role 18Ω 但料号 180Ω（真实事故）", p, r_, False, expect_n=3, expect_hit=["C25270"])
+    # 恒真：读回里一个料号都对不上 → 0 对被比对 → 必须判不通过
+    mut("读回为空（恒真陷阱，应判不通过）", plan_n, {}, False, expect_n=0)
+    mut("读回料号全对不上（恒真陷阱，应判不通过）", plan_n, rb("C_NOPE", "厚膜电阻 18Ω"), False, expect_n=0)
+    # 种类不同：role 说电阻、料号是电容
+    p = copy.deepcopy(plan_n); p[0]["role"] = "电容 18Ω"
+    r_ = copy.deepcopy(good_rb); r_["R4"] = {"properties": {"Supplier Part": "C_OK18", "LCSC Part Name": "电容 18pF"}}
+    mut("role 写电阻、料号是电容（种类不同）", p, r_, False, expect_hit=["C_OK18"])
+    # 10 倍错：18Ω vs 180Ω 之外的另一位数
+    p = copy.deepcopy(plan_n); p[1]["role"] = "电阻 1kΩ"
+    mut("10kΩ 料号被写成 1kΩ", p, good_rb, False, expect_hit=["C17414"])
+    # 解析器：不该把电压/电流当阻容。浮点值用相对容差比较（100×1e-9 ≠ 字面量 1e-7，精确相等会误报——变异构造自己的坑）
+    pv2 = parse_value
+    def _eq(a, exp):
+        if exp is None: return a is None
+        return a is not None and a[0] == exp[0] and abs(a[1] - exp[1]) <= 1e-9 * max(abs(exp[1]), 1e-15)
+    P = [pv2("100V 150mA") is None, pv2("LDO 3.3V 500mA") is None, pv2("输出65mA") is None,
+         _eq(pv2("厚膜电阻 180Ω ±1%"), ("R", 180.0)), _eq(pv2("电阻 5.1kΩ 1%"), ("R", 5100.0)),
+         _eq(pv2("电容 100nF 50V"), ("C", 1e-7)), _eq(pv2("电容 10uF"), ("C", 1e-5)),
+         _eq(pv2("18Ω"), ("R", 18.0))]
+    N.append(all(P))
+    print(f"  {'✓' if all(P) else '✗'} 解析器 8 条（不误判 V/mA；Ω/kΩ/nF/uF 正确）")
+    n3 = sum(N)
+    print(f"{n3}/{len(N)} 通过")
+    n2 = sum(B)
+    if n != len(res) or n2 != len(B) or n3 != len(N):
         return 1
     return 0
 
@@ -234,13 +352,18 @@ def main(argv=None) -> int:
     ap.add_argument("--out", help="报告输出路径")
     ap.add_argument("--require-basis", action="store_true",
                     help="另查计划 BOM 每颗料是否写明选型依据（basis 字段，须含来源与定位）")
+    ap.add_argument("--readback", help="器件读回 JSON（ref -> properties.LCSC Part Name）；--check-nominal 必需")
+    ap.add_argument("--check-nominal", action="store_true",
+                    help="标称值对账：计划 role 里的数值 == 料号在 EDA 库里的真实标称值（抓「算对值、选错料」）")
     ap.add_argument("--selftest", action="store_true")
     ns = ap.parse_args(argv)
     if ns.selftest:
         return selftest()
     if ns.require_basis and not ns.plan:
         ap.print_usage(); return 2
-    if not ns.require_basis and not (ns.comps and ns.plan):
+    if ns.check_nominal and not (ns.plan and ns.readback):
+        ap.print_usage(); return 2
+    if not ns.require_basis and not ns.check_nominal and not (ns.comps and ns.plan):
         ap.print_usage(); return 2
     try:
         comps = []
@@ -249,16 +372,19 @@ def main(argv=None) -> int:
             comps = comps_doc["components"] if isinstance(comps_doc, dict) and "components" in comps_doc else comps_doc
         plan = json.loads(Path(ns.plan).read_text(encoding="utf-8"))
         parts = plan["parts"] if isinstance(plan, dict) and "parts" in plan else plan
+        readback = json.loads(Path(ns.readback).read_text(encoding="utf-8")) if ns.readback else {}
     except (OSError, ValueError, KeyError) as e:
         print(f"输入错误: {e}", file=sys.stderr); return 2
-    # 只要依据、不给板子读回 → 只跑依据检查（G2 方案阶段板子还不存在，不能依赖 G3/S4 的产物）
-    basis_only = ns.require_basis and not ns.comps
-    r = {"ok": True, "issues": [], "board_by_lcsc": {}, "planned": {}} if basis_only else check(comps, parts)
+    # 只要依据/标称值、不给板子读回 → 不跑板↔计划（G2 方案阶段板子还不存在，不能依赖 G3/S4 的产物）
+    no_board = (ns.require_basis or ns.check_nominal) and not ns.comps
+    r = {"ok": True, "issues": [], "board_by_lcsc": {}, "planned": {}} if no_board else check(comps, parts)
     if ns.require_basis:
         r["basis"] = check_basis(parts)
+    if ns.check_nominal:
+        r["nominal"] = check_nominal(parts, readback)
     if ns.out:
         Path(ns.out).write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
-    if not basis_only:
+    if not no_board:
         for lcsc in sorted(set(list(r["board_by_lcsc"].keys()) + list(r["planned"].keys())), key=str):
             have = len(r["board_by_lcsc"].get(lcsc, [])); want = r["planned"].get(lcsc)
             mark = "✓" if (want is None or want == have) and (lcsc in r["planned"] or lcsc == "(none)") else "✗"
@@ -273,7 +399,17 @@ def main(argv=None) -> int:
         print(f"选型依据：{rb['n_with']}/{rb['n_parts']} 颗有依据" + (" ✅" if rb["ok"] else " ❌"))
         for m in rb["missing"]:
             print(f"  ✗ {m['lcsc']} {m['role']} —— 依据: {m['basis'] or '(空)'}")
-    ok = r["ok"] and (not ns.require_basis or r["basis"]["ok"])
+    if ns.check_nominal:
+        rn = r["nominal"]
+        print(f"标称值对账：比对 {rn['n_checked']} 对" + (" ✅" if rn["ok"] else " ❌"))
+        for m in rn["mismatches"]:
+            def _fmt(v): return f"{v[1]:g} {'Ω' if v[0]=='R' else 'F'}"
+            print(f"  ✗ {m['lcsc']} role 写 {_fmt(m['intended'])}，料号实际 {_fmt(m['actual'])} —— {m['role']}")
+        if rn["reason"]:
+            print(f"  ✗ {rn['reason']}")
+        if rn["unparsed"]:
+            print(f"  （未解析出数值、未比对：{', '.join(rn['unparsed'])}）")
+    ok = r["ok"] and (not ns.require_basis or r["basis"]["ok"]) and (not ns.check_nominal or r["nominal"]["ok"])
     return 0 if ok else 1
 
 
