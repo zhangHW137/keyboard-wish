@@ -50,6 +50,116 @@
    "ecr": "ECR-001",
    "impact": "流程缺口：参数从二手来源进入 BOM 计划，G2 不拦。属 Skill 缺陷，不是单块板的问题",
    "evidence": "reviews/ECR-001_R2R3串阻阻值修正.md §2(c); 需求书_v0.6.md 教训 15"
+  },
+  {
+   "id": "I-006",
+   "title": "R4 背光电流设定电阻料号选错：C25270 MPN 0805W8F1800T5E = 180Ω，设计值 18Ω（四位码 1800=180×10^0，18Ω 应为 18R0）",
+   "found_by": "ECR-003 独立 agent 评审 S-01（2026-12-08）；主 agent 用 MPN 四位码 + 器件读回 LCSC Part Name + 原理图渲染图三方核对",
+   "severity": "high",
+   "status": "open",
+   "ecr": "ECR-003",
+   "impact": "背光电流 15.1 mA，为目标 60 mA 的 25%，亮度约 1/4；根因在 BOM 计划 role 写 18Ω 而 mpn 选成 180Ω（0603→0805 换料时没对值）",
+   "evidence": "reviews/ECR-003_原理图独立评审问题.md; reviews/原理图独立评审_2026-12-08_agent.md; evidence/ecr003_sch_review/bom_check.py --check-nominal"
+  },
+  {
+   "id": "I-007",
+   "title": "矩阵扫描约定未在硬件/固件间显式约定：二极管 COL→ROW（阴极在行线侧），而区块⑥标题写「ROW0–3 扫描，COL0–5 回读」；固件若按标题写（ROW 拉低扫描）则 24 键全部失效",
+   "found_by": "ECR-003 §1.2（外部评审引出）；主 agent 用网表枚举四种扫描约定 + 渲染图裁决",
+   "severity": "high",
+   "status": "open",
+   "ecr": "ECR-003",
+   "impact": "需求书未规定扫描方向；引脚分配表未告知固件驱动侧/读取侧。修法 (a) 固件改 COL 拉低扫描/ROW 上拉回读（硬件零改动）或 (b) 翻转 24 颗二极管。实体极性经四端对齐确认未装反",
+   "evidence": "reviews/ECR-003_原理图独立评审问题.md; reviews/原理图独立评审_2026-12-08_agent.md; evidence/ecr003_sch_review/pcb_comps_work_2026-12-08.json"
+  },
+  {
+   "id": "I-008",
+   "title": "VBUS / LDO 输入无储能：VBUS 仅 C1 100nF（乐鑫指南 §1.3.2 入口 ≥10µF；ME6211 VIN/VOUT 各需 ≥1µF）；EN RC C4=10µF 为推荐值 1µF 的 10 倍（上电 138.6ms）",
+   "found_by": "ECR-003 独立 agent 评审 S-03/S-07",
+   "severity": "medium",
+   "status": "open",
+   "ecr": "ECR-003",
+   "impact": "电流突变时 3V3 纹波/brown-out 风险；快速拔插（<300ms）可能不复位",
+   "evidence": "reviews/ECR-003_原理图独立评审问题.md; reviews/原理图独立评审_2026-12-08_agent.md; evidence/ecr003_sch_review/"
+  },
+  {
+   "id": "I-009",
+   "title": "背光 LEDA 直挂 VBUS、BCR401U GND 直连地、无使能：上电常亮且固件无法关；修 R4 到 18Ω 后枚举前电流 104mA 超 USB 2.0 未配置上限 100mA（现状 180Ω 下 58mA，被 I-006 掩盖）",
+   "found_by": "ECR-003 独立 agent 评审 S-05",
+   "severity": "medium",
+   "status": "open",
+   "ecr": "ECR-003",
+   "impact": "与 I-006 耦合：修对 R4 反而超规范。建议 U3 pin1 串 N-MOSFET + 空闲 GPIO（IO16/18/8/21）",
+   "evidence": "reviews/ECR-003_原理图独立评审问题.md; reviews/原理图独立评审_2026-12-08_agent.md; evidence/ecr003_sch_review/"
+  },
+  {
+   "id": "I-010",
+   "title": "无 BOOT / RESET 按键或测试点：IO0（U1.27）与 EN 无外部拉低手段；固件若关闭 USB-Serial-JTAG 或进 deep sleep 将无法恢复",
+   "found_by": "ECR-003 独立 agent 评审 S-04",
+   "severity": "medium",
+   "status": "open",
+   "ecr": "ECR-003",
+   "impact": "用户自写固件，踩中只能飞线到 0.9mm 间距模组脚。建议 IO0/EN 各加测试焊盘或贴片按键",
+   "evidence": "reviews/ECR-003_原理图独立评审问题.md; reviews/原理图独立评审_2026-12-08_agent.md; evidence/ecr003_sch_review/"
+  },
+  {
+   "id": "I-011",
+   "title": "悬空豁免表与网表不一致：J1 B7,B6 写「悬空」实际已接 USB_DN/DP；J1 1,2,3,4 写「悬空」实际全接 GND",
+   "found_by": "ECR-003 独立 agent 评审 S-09；主 agent 脚本独立复核成立",
+   "severity": "medium",
+   "status": "open",
+   "ecr": "ECR-003",
+   "impact": "豁免表是 DRC 门禁输入，下次重建若照表连线只剩一对差分（只能单方向插）",
+   "evidence": "reviews/ECR-003_原理图独立评审问题.md; reviews/原理图独立评审_2026-12-08_agent.md; evidence/ecr003_sch_review/悬空豁免_P1.json"
+  },
+  {
+   "id": "I-012",
+   "title": "LDO ME6211C33（SOT-23-5，Pd 250mW、θJA 500℃/W）热裕量不足：Wi-Fi TX 峰值耗散 621mW（2.48×Pd）；即使纯 HID 双核 240MHz 外设全开工况也达 201mW（0.80×Pd，Tj 125–140℃）",
+   "found_by": "ECR-003 §1.4；独立 agent 评审 S-06 提供手册值",
+   "severity": "medium",
+   "status": "open",
+   "ecr": "ECR-003",
+   "impact": "开射频不可能；不开射频依赖固件占空比。需写硬约束「USB 供电禁止射频」+「3V3 平均 ≤100mA」；可选降主频/换 SOT-89-3/换 Buck",
+   "evidence": "reviews/ECR-003_原理图独立评审问题.md; reviews/原理图独立评审_2026-12-08_agent.md; evidence/ecr003_sch_review/"
+  },
+  {
+   "id": "I-013",
+   "title": "BCR401UE6327（C152631）厂商已停产（Infineon 标「已停产」，立创库存 3833 为 12-05 快照）",
+   "found_by": "ECR-003 独立 agent 评审 S-02",
+   "severity": "low",
+   "status": "open",
+   "ecr": "ECR-003",
+   "impact": "量产/复刻风险；pin 兼容替代 Diodes BCR401UW6（同封装同公式，R4 不用改）",
+   "evidence": "reviews/ECR-003_原理图独立评审问题.md; reviews/原理图独立评审_2026-12-08_agent.md; evidence/ecr003_sch_review/"
+  },
+  {
+   "id": "I-014",
+   "title": "IO3（JTAG 源 strapping 脚）悬空：模组手册 p15「不得高阻」；默认 eFuse 下被忽略，功能无害",
+   "found_by": "ECR-003 独立 agent 评审 S-08",
+   "severity": "low",
+   "status": "open",
+   "ecr": "ECR-003",
+   "impact": "规范性问题；加 10kΩ 上下拉即可",
+   "evidence": "reviews/ECR-003_原理图独立评审问题.md; reviews/原理图独立评审_2026-12-08_agent.md; evidence/ecr003_sch_review/"
+  },
+  {
+   "id": "I-015",
+   "title": "LCD VDD 接 3.3V 贴屏规格书工作上限（Min 2.5/Typ 2.8/Max 3.3V，绝对最大 4.6V），零余量；D+/D− 未预留对地电容位",
+   "found_by": "ECR-003 §1.3；独立 agent 评审 S-10/S-11",
+   "severity": "low",
+   "status": "open",
+   "ecr": "ECR-003",
+   "impact": "LDO 正偏差即越界；需查 ST7789V2 手册 VDD 范围确认",
+   "evidence": "reviews/ECR-003_原理图独立评审问题.md; reviews/原理图独立评审_2026-12-08_agent.md; evidence/ecr003_sch_review/"
+  },
+  {
+   "id": "I-016",
+   "title": "文档不一致：需求书 §7.1「数量说明」把 C2/C3、C4/C5 角色写反；需求书 §5 P7 与区块④标题「REXT 18Ω」与实际 180Ω 不符；需求书 L114 把 IO45 列入屏 SPI 未注明其为 strapping 脚",
+   "found_by": "ECR-003 独立 agent 评审 S-12 + 主 agent 核对需求书原文",
+   "severity": "low",
+   "status": "open",
+   "ecr": "ECR-003",
+   "impact": "文档缺陷；需随 ECR-003 实施一并修订需求书 v0.7",
+   "evidence": "reviews/ECR-003_原理图独立评审问题.md; reviews/原理图独立评审_2026-12-08_agent.md; evidence/ecr003_sch_review/需求书_v0.6.md L114/L143"
   }
  ],
  "not_closed": [
@@ -57,6 +167,17 @@
   "I-002",
   "I-003",
   "I-004",
-  "I-005"
+  "I-005",
+  "I-006",
+  "I-007",
+  "I-008",
+  "I-009",
+  "I-010",
+  "I-011",
+  "I-012",
+  "I-013",
+  "I-014",
+  "I-015",
+  "I-016"
  ]
 }

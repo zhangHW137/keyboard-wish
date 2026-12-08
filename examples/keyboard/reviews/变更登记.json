@@ -13,9 +13,48 @@
     "G4"
    ],
    "closed": false
+  },
+  {
+   "id": "ECR-002",
+   "title": "二极管居中（x 1.0→0.0，rot 180→0）与结构化重新布线",
+   "version": "v1.1",
+   "status": "实施中（第 6–10 步暂停，待 ECR-003 二极管方向决议）",
+   "gates_to_rerun": [
+    "G4",
+    "G5"
+   ],
+   "closed": false
+  },
+  {
+   "id": "ECR-003",
+   "title": "原理图独立评审问题（R4 料号 180Ω≠18Ω、扫描约定未声明、VBUS 无储能、背光无使能、无 BOOT、LDO 热、豁免表错、LCD VDD 贴上限）",
+   "version": "v1.2",
+   "status": "待批准",
+   "gates_to_rerun": [
+    "G2",
+    "G3",
+    "G4",
+    "G5"
+   ],
+   "closed": false,
+   "issues": [
+    "I-006",
+    "I-007",
+    "I-008",
+    "I-009",
+    "I-010",
+    "I-011",
+    "I-012",
+    "I-013",
+    "I-014",
+    "I-015",
+    "I-016"
+   ]
   }
  ],
  "not_closed": [
-  "ECR-001"
+  "ECR-001",
+  "ECR-002",
+  "ECR-003"
  ]
 }

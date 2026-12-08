@@ -40,7 +40,7 @@
    "title": "BOM 核对脚本自身变异测试通过",
    "type": "cmd",
    "result": "pass",
-   "detail": "  ✓ 多一颗计划外 C9: ok=False kinds=['extra']\n  ✓ R1 被标不进 BOM: ok=False kinds=['not_in_bom']\n  ✓ 自购 SW 不进 BOM（应放行）: ok=True kinds=[]\n  ✓ 自购料编号与 eda_symbol_from 不符: ok=False kinds=['extra', 'missing']\n7/7 通过",
+   "detail": "  ✓ 读回为空（恒真陷阱，应判不通过）: ok=False n_checked=0 hit=[]\n  ✓ 读回料号全对不上（恒真陷阱，应判不通过）: ok=False n_checked=0 hit=[]\n  ✓ role 写电阻、料号是电容（种类不同）: ok=False n_checked=3 hit=['C_OK18']\n  ✓ 10kΩ 料号被写成 1kΩ: ok=False n_checked=3 hit=['C17414']\n  ✓ 解析器 8 条（不误判 V/mA；Ω/kΩ/nF/uF 正确）\n7/7 通过",
    "exit": 0
   },
   {
@@ -49,11 +49,43 @@
    "type": "manual",
    "result": "unverified",
    "detail": "看 evidence/原理图_P1_分区边框.png"
+  },
+  {
+   "id": "G3-07",
+   "title": "原理图器件读回的标称值与计划 role 一致（R4 教训：料号对、数量对，但值差 10 倍）",
+   "type": "cmd",
+   "result": "fail",
+   "detail": "标称值对账：比对 5 对 ❌\n  ✗ C25270 role 写 18 Ω，料号实际 180 Ω —— 电阻 18Ω ±1% 0603（BCR401U 电流设定）\n  （未解析出数值、未比对：C2913202, C165948, C82942, C152631, C2892570, C3316924, C9900183751）",
+   "exit": 1
+  },
+  {
+   "id": "G3-08",
+   "title": "悬空豁免表 ↔ 网表反查：写「悬空」的脚不得接信号网（ECR-003 S-09：J1 B7/B6 写悬空实际接 USB）",
+   "type": "cmd",
+   "result": "fail",
+   "detail": "[FAIL] floating: 检查 28 项\n   ❌ {\"ref\": \"J1\", \"pin\": \"B7\", \"net\": \"USB_DN\", \"why\": \"USB-C DN2/DP2（第二对差分），全速 USB 不用\"}\n   ❌ {\"ref\": \"J1\", \"pin\": \"B6\", \"net\": \"USB_DP\", \"why\": \"USB-C DN2/DP2（第二对差分），全速 USB 不用\"}",
+   "exit": 1
+  },
+  {
+   "id": "G3-09",
+   "title": "二极管电流方向 ↔ 引脚分配表 _scan 声明相容（ECR-003 §1.2：区块标题写 ROW 扫描而阴极在行线侧 → 24 键失效）",
+   "type": "cmd",
+   "result": "fail",
+   "detail": "[FAIL] scan: 检查 0 项  原因: 引脚分配表缺 _scan.drive/_scan.read 声明（24 键失效级接口，必须显式写）",
+   "exit": 1
+  },
+  {
+   "id": "G3-10",
+   "title": "矩阵一致性检查脚本自身变异测试通过",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "  ✅ scan 缺声明判不通过\n  ✅ scan 无 Dxx 判不通过\n  ✅ scan 开关断链被抓\n  ✅ scan 24 键真实形态 + COL 驱动 放行\n  ✅ scan 24 键真实形态 + ROW 驱动 24 条全抓\nselftest 12/12",
+   "exit": 0
   }
  ],
  "summary": {
-  "pass": 4,
-  "fail": 1,
+  "pass": 5,
+  "fail": 4,
   "unverified": 1,
   "skipped": 0
  },
