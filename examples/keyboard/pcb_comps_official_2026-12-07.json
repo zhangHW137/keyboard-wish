@@ -1,0 +1,581 @@
+{
+ "_note": "板上 64 颗器件读回（设计位号/立创编号/是否进 BOM）。来源：2026-12-07 17:07 对正式工程 D:/OneDrive/Desktop/00.dianzi/会计键盘-v1（PCB1.epcb2 md5 904f8ae9）的 headless 会话只读探测，pcb_PrimitiveComponent.getAll() 的 getState_SupplierId/getState_AddIntoBom。此状态为 R2/R3 料号修正【之前】。bom_check 的输入；G3-04 用。",
+ "components": [
+  {
+   "d": "C1",
+   "supplierId": "C1711",
+   "addIntoBom": true,
+   "x": 4842.5197,
+   "y": 944.8819000000001,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "C2",
+   "supplierId": "C1711",
+   "addIntoBom": true,
+   "x": 5039.3701,
+   "y": 944.8819000000001,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "C3",
+   "supplierId": "C15850",
+   "addIntoBom": true,
+   "x": 5236.2205,
+   "y": 944.8819000000001,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "C4",
+   "supplierId": "C15850",
+   "addIntoBom": true,
+   "x": 5905.5118,
+   "y": 393.7008,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "C5",
+   "supplierId": "C1711",
+   "addIntoBom": true,
+   "x": 4645.6693,
+   "y": 708.6614,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "D00",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 394.2913,
+   "y": 2742.7165000000005,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D01",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 1144.2913,
+   "y": 2742.7165000000005,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D02",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 1894.2913,
+   "y": 2742.7165000000005,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D03",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 2644.2913,
+   "y": 2742.7165000000005,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D04",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 3394.2913,
+   "y": 2742.7165000000005,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D05",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 4144.2913,
+   "y": 2742.7165000000005,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D10",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 394.2913,
+   "y": 1992.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D11",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 1144.2913,
+   "y": 1992.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D12",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 1894.2913,
+   "y": 1992.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D13",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 2644.2913,
+   "y": 1992.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D14",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 3394.2913,
+   "y": 1992.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D15",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 4144.2913,
+   "y": 1992.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D20",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 394.2913,
+   "y": 1242.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D21",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 1144.2913,
+   "y": 1242.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D22",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 1894.2913,
+   "y": 1242.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D23",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 2644.2913,
+   "y": 1242.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D24",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 3394.2913,
+   "y": 1242.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D25",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 4144.2913,
+   "y": 1242.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D30",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 394.2913,
+   "y": 492.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D31",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 1144.2913,
+   "y": 492.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D32",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 1894.2913,
+   "y": 492.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D33",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 2644.2913,
+   "y": 492.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D34",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 3394.2913,
+   "y": 492.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "D35",
+   "supplierId": "C2892570",
+   "addIntoBom": true,
+   "x": 4144.2913,
+   "y": 492.7165,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "J1",
+   "supplierId": "C165948",
+   "addIntoBom": true,
+   "x": 6299.2126,
+   "y": 2794.4488,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "LCD1",
+   "supplierId": "C9900183751",
+   "addIntoBom": true,
+   "x": 5275.5906,
+   "y": 1530.1181,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "R1",
+   "supplierId": "C17414",
+   "addIntoBom": true,
+   "x": 4842.5197,
+   "y": 708.6614,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "R2",
+   "supplierId": "C17414",
+   "addIntoBom": true,
+   "x": 6673.2283,
+   "y": 1496.063,
+   "layer": 1,
+   "rot": -90.00000000000001
+  },
+  {
+   "d": "R3",
+   "supplierId": "C17414",
+   "addIntoBom": true,
+   "x": 6673.2283,
+   "y": 1811.0236,
+   "layer": 1,
+   "rot": -90.00000000000001
+  },
+  {
+   "d": "R4",
+   "supplierId": "C25270",
+   "addIntoBom": true,
+   "x": 5236.2205,
+   "y": 472.4409,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "R5",
+   "supplierId": "C27834",
+   "addIntoBom": true,
+   "x": 6348.4252,
+   "y": 2480.315,
+   "layer": 1,
+   "rot": -90.00000000000001
+  },
+  {
+   "d": "R6",
+   "supplierId": "C27834",
+   "addIntoBom": true,
+   "x": 6230.325199999999,
+   "y": 2480.315,
+   "layer": 1,
+   "rot": -90.00000000000001
+  },
+  {
+   "d": "SW00",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 379.9606,
+   "y": 2454.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW01",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 1129.9606,
+   "y": 2454.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW02",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 1879.9605999999999,
+   "y": 2454.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW03",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 2629.9606,
+   "y": 2454.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW04",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 3379.9606,
+   "y": 2454.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW05",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 4129.9606,
+   "y": 2454.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW10",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 379.9606,
+   "y": 1704.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW11",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 1129.9606,
+   "y": 1704.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW12",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 1879.9605999999999,
+   "y": 1704.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW13",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 2629.9606,
+   "y": 1704.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW14",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 3379.9606,
+   "y": 1704.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW15",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 4129.9606,
+   "y": 1704.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW20",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 379.9606,
+   "y": 954.8819000000001,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW21",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 1129.9606,
+   "y": 954.8819000000001,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW22",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 1879.9605999999999,
+   "y": 954.8819000000001,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW23",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 2629.9606,
+   "y": 954.8819000000001,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW24",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 3379.9606,
+   "y": 954.8819000000001,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW25",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 4129.9606,
+   "y": 954.8819000000001,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW30",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 379.9606,
+   "y": 204.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW31",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 1129.9606,
+   "y": 204.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW32",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 1879.9605999999999,
+   "y": 204.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW33",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 2629.9606,
+   "y": 204.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW34",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 3379.9606,
+   "y": 204.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "SW35",
+   "supplierId": "C3316924",
+   "addIntoBom": true,
+   "x": 4129.9606,
+   "y": 204.8819,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "U1",
+   "supplierId": "C2913202",
+   "addIntoBom": true,
+   "x": 6424.5276,
+   "y": 650.4724,
+   "layer": 1,
+   "rot": 180
+  },
+  {
+   "d": "U2",
+   "supplierId": "C82942",
+   "addIntoBom": true,
+   "x": 4645.6693,
+   "y": 944.8819000000001,
+   "layer": 1,
+   "rot": 0
+  },
+  {
+   "d": "U3",
+   "supplierId": "C152631",
+   "addIntoBom": true,
+   "x": 5236.2205,
+   "y": 708.6614,
+   "layer": 1,
+   "rot": 0
+  }
+ ]
+}

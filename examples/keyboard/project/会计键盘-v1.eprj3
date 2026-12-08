@@ -1,0 +1,96 @@
+{
+  "name": "会计键盘-v1",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-05 14:09:00",
+  "updated_at": "2026-12-05 14:09:00",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "键盘许愿式硬件设计 · 会计键盘验证工程（24键 4x6 + 1.69寸 IPS + ESP32-S3-WROOM-1 N16R8 + USB-C）",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "c4732e4f90abe360",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "a834fd90241975ed": {
+        "uuid": "a834fd90241975ed",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "cb6627a3afc51c84": {
+        "uuid": "cb6627a3afc51c84",
+        "name": "Schematic1",
+        "board": "a834fd90241975ed",
+        "source": "",
+        "version": "1796521840657",
+        "updateTime": 1796521840657
+      }
+    },
+    "sheets": {
+      "9a483117dc9ea61f": {
+        "uuid": "9a483117dc9ea61f",
+        "title": "P1",
+        "schematic_uuid": "cb6627a3afc51c84",
+        "zIndex": 1,
+        "source": "",
+        "version": "1796521840657",
+        "updateTime": 1796521840657
+      }
+    },
+    "pcbs": {
+      "e0d72c0b74e56bf1": {
+        "uuid": "e0d72c0b74e56bf1",
+        "title": "PCB1",
+        "board": "a834fd90241975ed",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1796633739658",
+        "updateTime": 1796633739658
+      }
+    },
+    "panels": {
+      "65de637e95ec805e": {
+        "uuid": "65de637e95ec805e",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "c4732e4f90abe360",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+ "gate": "G6",
+ "title": "评审关闭",
+ "stage": "S6",
+ "results": [
+  {
+   "id": "G6-01",
+   "title": "问题清单无「待处理」项（not_closed 为空）",
+   "type": "assert",
+   "result": "fail",
+   "detail": "not_closed 应为空，实际 4 项: ['I-001', 'I-002', 'I-003']"
+  },
+  {
+   "id": "G6-02",
+   "title": "每张变更单都有关闭记录",
+   "type": "assert",
+   "result": "fail",
+   "detail": "not_closed 应为空，实际 1 项: ['ECR-001']"
+  },
+  {
+   "id": "G6-03",
+   "title": "用户已批准本次评审关闭",
+   "type": "manual",
+   "result": "unverified",
+   "detail": "用户确认"
+  }
+ ],
+ "summary": {
+  "pass": 0,
+  "fail": 2,
+  "unverified": 1,
+  "skipped": 0
+ },
+ "verdict": "不通过",
+ "project": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard"
+}

@@ -1,0 +1,69 @@
+{
+ "gate": "G4",
+ "title": "PCB 设计评审",
+ "stage": "S4",
+ "results": [
+  {
+   "id": "G4-01",
+   "title": "封装源码级断言（DRC 不查文档层；每颗 SW 2+3 pad、无铜圆、无文档层圆环）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "  \"poly\": 2,\n  \"fill\": 3,\n  \"poly_doc\": 0,\n  \"fill_cu\": 0\n }\n}",
+   "exit": 0
+  },
+  {
+   "id": "G4-02",
+   "title": "布线真 DRC：未连接 0、实质违规 0",
+   "type": "assert",
+   "result": "pass",
+   "detail": "real_violations = 0; n_no_connection = 0",
+   "file": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard\\evidence\\05b_route\\v17_final\\official_drc_routed.json"
+  },
+  {
+   "id": "G4-03",
+   "title": "布线写入核对 0 问题",
+   "type": "assert",
+   "result": "pass",
+   "detail": "problems = []; apply.errs = []",
+   "file": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard\\evidence\\05b_route\\v17_final\\apply17.json"
+  },
+  {
+   "id": "G4-04",
+   "title": "外壳规划断言自测（含变异）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "[变异 N7] 触发=是\n[变异 N8] 触发=是\n[变异 N0] 触发=是\n[变异 N1b] 触发=是\n[自检] 48 条断言全部可被触发：是；正例 issues=0\n[自检] 通过",
+   "exit": 0
+  },
+  {
+   "id": "G4-05",
+   "title": "布线独立复核器（25 项，对 v17 规划复核）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "  ✓ --via-min 0.3,0.5 时 整板只剩 J1 四孔被抓\n  ✓ --via-min 0.3,0.5 时 过孔 12/24 不误报\n  ✓ 异网走线距过孔中心 8mil 抓住（铜间距 8−12−5 <0）\n  ✓ 异网走线距过孔中心 24mil 抓住（铜间距 24−12−5=7 ≥6 实为合规，此处看是否误报）\n25/25 通过",
+   "exit": 0
+  },
+  {
+   "id": "G4-06",
+   "title": "布局叠加图、分层布线图、3D 正俯视图已看",
+   "type": "manual",
+   "result": "unverified",
+   "detail": "看 evidence/ 下 PNG；对比图须同相机同视角"
+  },
+  {
+   "id": "G4-07",
+   "title": "叠层与阻抗说明已写（层数、层序、介质厚度）",
+   "type": "manual",
+   "result": "unverified",
+   "detail": "读叠层说明；未写则本项未验证"
+  }
+ ],
+ "summary": {
+  "pass": 5,
+  "fail": 0,
+  "unverified": 2,
+  "skipped": 0
+ },
+ "verdict": "待人工确认",
+ "project": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard"
+}

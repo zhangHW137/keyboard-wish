@@ -1,0 +1,18 @@
+{
+ "_note": "变更登记（机器可读版）。G6-02 断言 not_closed 为空。每张变更单实施并重过受影响的门后才算 closed。",
+ "changes": [
+  {
+   "id": "ECR-001",
+   "title": "R2/R3 USB 串阻料号修正",
+   "status": "待批准",
+   "gates_to_rerun": [
+    "G3",
+    "G4"
+   ],
+   "closed": false
+  }
+ ],
+ "not_closed": [
+  "ECR-001"
+ ]
+}

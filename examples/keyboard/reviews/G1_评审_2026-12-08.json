@@ -1,0 +1,44 @@
+{
+ "gate": "G1",
+ "title": "需求评审",
+ "stage": "S1",
+ "results": [
+  {
+   "id": "G1-01",
+   "title": "键位文件结构校验（键数/行列/FN 约束）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "键位 会计键盘 24 键 v0.1：24 键，4 行 x 6 列，FN 层 22 项，长按 6 项\n[通过] 结构校验全部通过",
+   "exit": 0
+  },
+  {
+   "id": "G1-02",
+   "title": "每条验收项（A1–A10）都有可判定的通过条件",
+   "type": "manual",
+   "result": "unverified",
+   "detail": "人工读需求书第 6 节"
+  },
+  {
+   "id": "G1-03",
+   "title": "每条 Agent 默认方案（P 项）已被用户逐条确认或明确标「待确认」",
+   "type": "manual",
+   "result": "unverified",
+   "detail": "人工读需求书第 5 节与第 9 节待确认清单"
+  },
+  {
+   "id": "G1-04",
+   "title": "需求书修订记录完整（版本、日期、内容，新版在上）",
+   "type": "manual",
+   "result": "unverified",
+   "detail": "人工读需求书文档头"
+  }
+ ],
+ "summary": {
+  "pass": 1,
+  "fail": 0,
+  "unverified": 3,
+  "skipped": 0
+ },
+ "verdict": "待人工确认",
+ "project": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard"
+}

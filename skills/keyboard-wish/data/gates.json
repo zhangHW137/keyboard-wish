@@ -1,0 +1,274 @@
+{
+ "_note": [
+  "评审门清单。执行器 scripts/gate_check.py。规范 references/hw-workflow.md。",
+  "路径：project:// 相对 --project 目录；skill:// 相对 Skill 根。命令里 {project} {skill} 会替换为绝对路径。",
+  "cmd 看退出码；assert 对证据 JSON 做字段断言；manual 是人工项，默认未验证，须 --accept-unverified 并写理由。",
+  "加检查项的规则：加一条断言必须同时想清楚「什么错误会让它失败」；不能确定就标 manual，不要造恒真项。"
+ ],
+ "gates": [
+  {
+   "gate": "G1",
+   "stage": "S1",
+   "title": "需求评审",
+   "purpose": "需求可验证、来源清楚、没有把 Agent 自拟写成用户确定",
+   "items": [
+    {
+     "id": "G1-01",
+     "type": "cmd",
+     "title": "键位文件结构校验（键数/行列/FN 约束）",
+     "cmd": "python {skill}/scripts/layout_check.py {project}/keymap.json --expect-keys 24 --expect-rows 4 --expect-cols 6"
+    },
+    {
+     "id": "G1-02",
+     "type": "manual",
+     "title": "每条验收项（A1–A10）都有可判定的通过条件",
+     "how": "人工读需求书第 6 节"
+    },
+    {
+     "id": "G1-03",
+     "type": "manual",
+     "title": "每条 Agent 默认方案（P 项）已被用户逐条确认或明确标「待确认」",
+     "how": "人工读需求书第 5 节与第 9 节待确认清单"
+    },
+    {
+     "id": "G1-04",
+     "type": "manual",
+     "title": "需求书修订记录完整（版本、日期、内容，新版在上）",
+     "how": "人工读需求书文档头"
+    }
+   ]
+  },
+  {
+   "gate": "G2",
+   "stage": "S2",
+   "title": "方案评审",
+   "purpose": "选型可采购、参数对手册核过、关键计算有依据",
+   "items": [
+    {
+     "id": "G2-01",
+     "type": "cmd",
+     "title": "贴片库存判定脚本自测（有货/无货/验证页三样本）",
+     "cmd": "python {skill}/scripts/smt_stock.py --selftest"
+    },
+    {
+     "id": "G2-02",
+     "type": "cmd",
+     "title": "5 针 MX 轴机械孔核对脚本自测",
+     "cmd": "python {skill}/scripts/mx5pin_check.py --selftest"
+    },
+    {
+     "id": "G2-03",
+     "type": "manual",
+     "title": "每颗贴片料的库存已在贴片库页面核实（实时，不可脚本化）",
+     "how": "逐颗打开 jlc-smt.com 搜索页，看「加入购物车」是否可点"
+    },
+    {
+     "id": "G2-04",
+     "type": "manual",
+     "title": "规格书推荐型号的电流/电压已对手册核实（AW9364 教训）",
+     "how": "读原厂手册，记录页码与参数"
+    },
+    {
+     "id": "G2-05",
+     "type": "manual",
+     "title": "关键计算有公式和数值（LDO 压差/功耗、背光电流设定电阻）",
+     "how": "读需求书 P5/P7 项"
+    }
+   ]
+  },
+  {
+   "gate": "G3",
+   "stage": "S3",
+   "title": "原理图评审",
+   "purpose": "网表对、脚对、料对；三项都由脚本判定",
+   "items": [
+    {
+     "id": "G3-01",
+     "type": "cmd",
+     "title": "网表自检（唯一性/完备性/CC 下拉/IO 名核对）",
+     "cmd": "python {skill}/scripts/check_netlist.py {project}/网表_P1_v1.json --geometry {project}/符号几何_P1.json --allow-float-from {project}/悬空豁免_P1.json --io-map {project}/引脚分配表.json"
+    },
+    {
+     "id": "G3-02",
+     "type": "assert",
+     "title": "原理图几何校验 0 差异",
+     "file": "project://布线校验_P1.json",
+     "equals": {
+      "pass": true,
+      "refs_expected": 176
+     },
+     "empty_list": [
+      "pin_net_mismatches",
+      "refs_without_pin",
+      "nets_missing_in_schematic"
+     ]
+    },
+    {
+     "id": "G3-03",
+     "type": "assert",
+     "title": "原理图官方 DRC：error 0、未豁免 warn 0",
+     "file": "project://evidence/DRC_P1_边框后.json",
+     "equals": {
+      "pass": true,
+      "hard_errors": 0,
+      "unallowed_warnings": 0,
+      "partially_allowed": 0
+     }
+    },
+    {
+     "id": "G3-04",
+     "type": "cmd",
+     "title": "板上料号与 BOM 计划逐颗一致（R2/R3 教训）",
+     "cmd": "python {skill}/scripts/bom_check.py --comps {project}/pcb_comps_official_2026-12-07.json --plan {project}/bom_v1.json"
+    },
+    {
+     "id": "G3-05",
+     "type": "cmd",
+     "title": "BOM 核对脚本自身变异测试通过",
+     "cmd": "python {skill}/scripts/bom_check.py --selftest"
+    },
+    {
+     "id": "G3-06",
+     "type": "manual",
+     "title": "原理图渲染图已看（分区、标号可读、无遮挡）",
+     "how": "看 evidence/原理图_P1_分区边框.png"
+    }
+   ]
+  },
+  {
+   "gate": "G4",
+   "stage": "S4",
+   "title": "PCB 设计评审",
+   "purpose": "布局、布线、DRC、封装源码、3D 都有证据且为 0 问题",
+   "items": [
+    {
+     "id": "G4-01",
+     "type": "cmd",
+     "title": "封装源码级断言（DRC 不查文档层；每颗 SW 2+3 pad、无铜圆、无文档层圆环）",
+     "cmd": "python {skill}/scripts/check_pcb_source.py --pcb \"{project}/project/pcb/PCB1.epcb2\" --designator-regex \"^SW\\d+$\""
+    },
+    {
+     "id": "G4-02",
+     "type": "assert",
+     "title": "布线真 DRC：未连接 0、实质违规 0",
+     "file": "project://evidence/05b_route/v17_final/official_drc_routed.json",
+     "equals": {
+      "real_violations": 0,
+      "n_no_connection": 0
+     }
+    },
+    {
+     "id": "G4-03",
+     "type": "assert",
+     "title": "布线写入核对 0 问题",
+     "file": "project://evidence/05b_route/v17_final/apply17.json",
+     "empty_list": [
+      "problems",
+      "apply.errs"
+     ]
+    },
+    {
+     "id": "G4-04",
+     "type": "cmd",
+     "title": "外壳规划断言自测（含变异）",
+     "cmd": "python {skill}/scripts/enclosure_plan.py --selftest"
+    },
+    {
+     "id": "G4-05",
+     "type": "cmd",
+     "title": "布线独立复核器（25 项，对 v17 规划复核）",
+     "cmd": "python {skill}/scripts/test_preview_route.py --route {project}/evidence/05b_route/v17_final/route_v17.json --comps {project}/evidence/05b_route/v17_final/comps_v6c.json --place {project}/evidence/05b_route/v17_final/place_v6c.json"
+    },
+    {
+     "id": "G4-06",
+     "type": "manual",
+     "title": "布局叠加图、分层布线图、3D 正俯视图已看",
+     "how": "看 evidence/ 下 PNG；对比图须同相机同视角"
+    },
+    {
+     "id": "G4-07",
+     "type": "manual",
+     "title": "叠层与阻抗说明已写（层数、层序、介质厚度）",
+     "how": "读叠层说明；未写则本项未验证"
+    }
+   ]
+  },
+  {
+   "gate": "G5",
+   "stage": "S5",
+   "title": "投板评审",
+   "purpose": "制造文件齐全正确，交接资料完整，投板核对表逐项有结论",
+   "items": [
+    {
+     "id": "G5-01",
+     "type": "assert",
+     "title": "Gerber 包已导出且层数与叠层一致（4 层：2 外 + 2 内）",
+     "file": "project://fab/export_report.json",
+     "equals": {
+      "ok": true,
+      "n_copper_layers": 4
+     }
+    },
+    {
+     "id": "G5-02",
+     "type": "assert",
+     "title": "BOM 与计划一致（导出件再核一次）",
+     "file": "project://fab/export_report.json",
+     "empty_list": [
+      "bom_issues"
+     ]
+    },
+    {
+     "id": "G5-03",
+     "type": "manual",
+     "title": "Gerber 已在查看器里打开核对（板框、钻孔、丝印、层序）",
+     "how": "用嘉立创 Gerber 查看器或 KiCad GerberView 打开 zip"
+    },
+    {
+     "id": "G5-04",
+     "type": "manual",
+     "title": "投板核对表逐项有结论（板厚 1.6、阻焊颜色、表面处理、过孔盖油）",
+     "how": "读投板核对表"
+    },
+    {
+     "id": "G5-05",
+     "type": "manual",
+     "title": "引脚分配表已交付给固件",
+     "how": "读 引脚分配表.md，核对每个键/屏线对应 GPIO"
+    }
+   ]
+  },
+  {
+   "gate": "G6",
+   "stage": "S6",
+   "title": "评审关闭",
+   "purpose": "问题闭环、变更留痕",
+   "items": [
+    {
+     "id": "G6-01",
+     "type": "assert",
+     "title": "问题清单无「待处理」项（not_closed 为空）",
+     "file": "project://reviews/问题清单.json",
+     "empty_list": [
+      "not_closed"
+     ]
+    },
+    {
+     "id": "G6-02",
+     "type": "assert",
+     "title": "每张变更单都有关闭记录",
+     "file": "project://reviews/变更登记.json",
+     "empty_list": [
+      "not_closed"
+     ]
+    },
+    {
+     "id": "G6-03",
+     "type": "manual",
+     "title": "用户已批准本次评审关闭",
+     "how": "用户确认"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "_note": "问题清单（机器可读版）。G6-01 断言 not_closed 为空（= 所有 status==open 的问题编号）。status: open / closed / accepted_risk。closed 须填 closed_by 与 evidence；accepted_risk 须填 rationale 与 approved_by。",
+ "issues": [
+  {
+   "id": "I-001",
+   "title": "R2/R3 USB 串阻料号错误：板上为 10kΩ C17414，计划为 1kΩ C17513",
+   "found_by": "G3-04 bom_check.py（2026-12-07 导出 BOM 时首次发现）",
+   "severity": "high",
+   "status": "open",
+   "ecr": "ECR-001",
+   "impact": "USB D+/D- 串阻 10kΩ 远大于设计值，全速 USB 信号边沿严重变缓，设备可能无法枚举",
+   "evidence": "pcb_comps_official_2026-12-07.json; reviews/G3_原理图评审_2026-12-08.md"
+  },
+  {
+   "id": "I-002",
+   "title": "屏幕封装焊盘宽度：文档与检查脚本期望 0.5mm，规格书第 5 页图纸标注 0.35mm；焊盘长度 4.0mm 图纸未标注",
+   "found_by": "2026-12-05 规格书核对复查",
+   "severity": "medium",
+   "status": "open",
+   "ecr": null,
+   "impact": "footprint_check.py 的期望值无规格书依据；评审对照时会被质疑",
+   "evidence": "datasheets/ZJY169T-IG01_SPEC.pdf p5"
+  },
+  {
+   "id": "I-003",
+   "title": "SKILL.md 写「禁用 IO9–14（Flash）」，模组手册仅明文 IO35–37 不可用（八线 PSRAM 型号）",
+   "found_by": "2026-12-05 数据手册复查",
+   "severity": "low",
+   "status": "open",
+   "ecr": null,
+   "impact": "引脚约束的理由无依据；保守回避本身无害，但表述需改为「待核实，默认回避」",
+   "evidence": "datasheets/ESP32-S3-WROOM-1_datasheet_en.pdf p11–12"
+  },
+  {
+   "id": "I-004",
+   "title": "MX 轴板下深度登记 5.5mm，实测约 1.7mm；压条高 1.606 贴红线 1.6",
+   "found_by": "2026-12-08 外壳 v2",
+   "severity": "low",
+   "status": "open",
+   "ecr": null,
+   "impact": "底壳可矮 3.6mm；压条间隙贴限",
+   "evidence": "evidence/05c_enclosure/"
+  }
+ ],
+ "not_closed": [
+  "I-001",
+  "I-002",
+  "I-003",
+  "I-004"
+ ]
+}
