@@ -353,21 +353,38 @@ def plan(place, comps, ms, inputs=None, bodies_doc=None, via_list=None):
                                      "depth": round(depth, 3)})
     z["relief_zones"] = relief_zones
     # 屏：在屏窗里（窗贯穿顶盖），不算；但屏厚必须 ≤ 顶盖总厚（否则高出定位板面）—— C2 已守
-    # 板下净空 = stackup.below_pcb 最深朝下件 + 间隙。底壳内高由此推导，所以「净空不足」在本脚本里不会发生——
-    # 失效模式是「新加朝下件忘了登记 below_pcb」，纯几何查不出来，靠规则（enclosure-rules.md）守，不设恒真断言
+    # 板下净空 = stackup.below_pcb 最深朝下件 + 预留（用户决定的设计余量）+ 间隙 + 0.1。底壳内高由此推导，
+    # 所以「净空不足」在本脚本里不会发生——失效模式是「新加朝下件忘了登记 below_pcb」，纯几何查不出来，
+    # 靠规则（enclosure-rules.md）守，不设恒真断言。
+    # 【12-08】reserve 与器件深度分开登记：器件深度是物理量（图纸/模型实测），reserve 是设计决定（用户 2.0）
     below = ms["below_pcb"]
     deepest = max(below["items"].values())
-    under_pcb = deepest + fdm["fit_clearance_mm"] + 0.1          # 板底 → 底板内顶面
-    z["eda_to_case"] = round(-(z["pcb_bottom"] - under_pcb), 3)   # EDA z → 外壳 z：z_case = z_eda + eda_to_case
-    # 底壳壁顶 = 顶盖让位坑底（顶盖 3.8 厚整块坐在壁上；让位层不是壁的一部分）。
+    reserve = below.get("reserve_mm", 0.0)
+    under_pcb = deepest + reserve + fdm["fit_clearance_mm"] + 0.1   # 地板内顶面 → nominal 板底（板下净空层厚度）
+    # 【12-08 v4 纠错】首版 eda_to_case = under_pcb − pcb_bottom，把 nominal 板底放在 z = under_pcb，
+    # 没加地板厚 → 板下实际空间 = under_pcb − floor，比登记少一个地板厚（2.0）。
+    # v1–v3 没出事是因为当时登记 5.5 比实测 1.7 偏大 3.8，两个错方向相反互相掩盖；
+    # 12-08 把登记改准后板下只剩 2.0，用户要的 2.0 预留丢了（引脚 1.7 + 0.1 刚好占满）。
+    floor_t = fdm["floor_mm"]
+    z["eda_to_case"] = round(floor_t + under_pcb - z["pcb_bottom"], 3)   # EDA z → 外壳 z：z_case = z_eda + eda_to_case
+    # 板下净空层：建模 S10 / S15 消费。各朝下件的实际深度（相对板底）单独给出
+    z["under_pcb_clearance"] = round(under_pcb, 3)
+    z["below_pcb_deepest"] = deepest
+    z["below_pcb_reserve"] = round(reserve, 3)
+    z["below_pcb_items"] = {k: v for k, v in below["items"].items()}
+    z["case_floor_t"] = floor_t
+    # 坐实板下的净空间（登记值，供建模 S16 对照）。这里不设断言：净空间就是从 eda_to_case 推的，
+    # 在本脚本内任何「净空间 ≥ …」都恒真。真正能抓「预留没落到板下」的是建模层对实体量的 S16
+    # （enclosure_build.py：地板顶 / 板托顶从底壳实体量，不信 plan）。12-08 v4 教训。
+    z["free_under_seated_board"] = round(under_pcb - fdm["fit_clearance_mm"], 3)
+    # 底壳壁顶 = 顶盖让位坑底（顶盖整块坐在壁上；让位层不是壁的一部分）。
     # 【12-07 教训】曾把壁顶算到板底，壁与顶盖让位层整圈重叠 2350 mm³，靠 overlap 自检抓出
     z["wall_top_eda"] = z["relief_floor"]                            # 壁顶 = 让位坑底（EDA）
     z["base_height"] = round(z["wall_top_eda"] + z["eda_to_case"], 3)
-    z["under_pcb_clearance"] = round(under_pcb, 3)
-    z["below_pcb_deepest"] = deepest
-    z["case_floor_t"] = fdm["floor_mm"]
-    if z["base_height"] - z["case_floor_t"] < 3.0:
-        issues.append(f"Z 底壳内高 {z['base_height'] - z['case_floor_t']:.2f} < 3.0（壁太矮）")
+    # 【12-08 v4】删断言 Z「底壳内高 < 3」：内高 = relief_floor + under_pcb − pcb_bottom，两项都有物理下限
+    #   （≥ 1.3 与 ≥ 0.3 + 1.6），新算式下恒 ≥ 3.2，没有任何 stackup 常数能让它触发 → 恒真断言，删。
+    #   「壁太矮」改由建模层对实体量的 S7（总高/底壳高）+ S16（板下净空间）守。
+    z["cavity_height"] = round(z["base_height"] - z["case_floor_t"], 3)
     # 孤立螺柱三角筋（建模 _boss_ribs 消费）：尺寸从 stackup 读，筋顶 = 板底 − rib_gap
     z["rib_len"] = fdm["rib_len_mm"]
     z["rib_w"] = fdm["rib_w_mm"]
@@ -1038,7 +1055,7 @@ def selftest(ms):
     good, gi = plan(place, comps, ms)
     print("[正例] issues =", gi)
     res = {"B": False, "C": False, "H": False, "I": False, "K": False, "F": False, "J4": False, "G": False, "D": False,
-           "C_b": False, "R": False, "U": False, "V": False, "V2": False, "Y": False, "X": False, "Z": False,
+           "C_b": False, "R": False, "U": False, "V": False, "V2": False, "Y": False, "X": False,
            "Z2a": False, "Z2b": False, "Z2c": False, "W2": False,
            # 12-08 方案 A 新增（v1 缺陷：右 3 柱穿板 + 板只托不压）
            "U4": False, "P1": False, "P2": False, "P1_pass": False, "V_right": False, "V3b": False,
@@ -1181,17 +1198,16 @@ def selftest(ms):
     # 变异 X：从 below_pcb 删掉 mx_switch_legs（固定脚没登记 → 底壳会矮）
     m16 = copy.deepcopy(ms); m16["below_pcb"]["items"].pop("mx_switch_legs", None)
     i17 = plan(place, comps, m16)[1]; res["X"] = any(s.startswith("X ") for s in i17)
-    # 变异 Z：地板厚 10（内高 = 12.4+... < 3 → Z）
-    m17 = copy.deepcopy(ms); m17["fdm"]["floor_mm"] = 9.5
-    i18 = plan(place, comps, m17)[1]; res["Z"] = any(s.startswith("Z ") for s in i18)
+    # 变异 Z 已删（恒真断言，见 plan() 内注释）。占位保留编号，避免证据文件里的「变异 Z」行失去对应
     # 变异 Z2a：筋顶离板底 0.0（< 配合间隙 0.2 → 筋顶板）
     m18 = copy.deepcopy(ms); m18["fdm"]["rib_gap_under_pcb_mm"] = 0.0
     i19 = plan(place, comps, m18)[1]; res["Z2a"] = any(s.startswith("Z2") for s in i19)
     # 变异 Z2b：筋厚 1.0（≠ 2×最小特征 1.6 → 打不实）
     m19 = copy.deepcopy(ms); m19["fdm"]["rib_w_mm"] = 1.0
     i20 = plan(place, comps, m19)[1]; res["Z2b"] = any(s.startswith("Z2") for s in i20)
-    # 变异 Z2c：地板厚 4.3（筋贴柱侧高 = 5.5−4.3 = 1.2 < 1.6 → 薄片；内高 12.4−4.3 仍 ≥ 3 不触发 Z，隔离出 Z2 的高度条）
-    m20 = copy.deepcopy(ms); m20["fdm"]["floor_mm"] = 4.3
+    # 变异 Z2c：筋太矮。【12-08 v4】旧构造「地板 4.3」已失效（地板不再吃掉筋高）。
+    #   新构造：rib_gap_under_pcb 改 3.0（筋顶离板底 3.0 → 筋贴柱侧高 = under_pcb − 3.0 = 1.0 < 1.6 → 薄片）
+    m20 = copy.deepcopy(ms); m20["fdm"]["rib_gap_under_pcb_mm"] = 3.0
     i21 = plan(place, comps, m20)[1]; res["Z2c"] = any("薄片" in s for s in i21)
     # ---- 底壳刚性侧挡块变异（用户 2026-12-08 定：底壳固定、上壳压板）。正例对照 = 上面 g_cl ----
     st_ok = g_cl["stops"]["items"]

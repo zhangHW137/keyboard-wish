@@ -90,6 +90,18 @@ def verify(pcb_step, case_step, plan_path, out_dir):
     cz0 = (p.get("clamps") or {}).get("z", {}).get("bottom_case", Hb)   # v1 无压条 → 用壁顶
     base_solids = [s for s in case.Solids if s.BoundBox.ZMin < Hb - 0.01 and s.BoundBox.ZMax <= Hb + 0.01]
     lid_solids = [s for s in case.Solids if s.BoundBox.ZMin >= cz0 - 0.01]
+    # 【12-08 v4】壳与 plan 不对应时（如拿 v3 壳套 v4 plan）切分会得到空列表 → 以明确 FAIL 返回，不让 IndexError 掩盖原因
+    if not base_solids or not lid_solids:
+        say("VERIFY FAIL：壳体按 plan.z.base_height=%.3f 切不出底壳/顶盖（base %d / lid %d）——壳 STEP 与 plan 不对应"
+            % (Hb, len(base_solids), len(lid_solids)))
+        res = {"ok": False, "why": "case_plan_mismatch", "lines": lines, "pcb_step": pcb_step, "case_step": case_step,
+               "plan": plan_path, "base_solids": len(base_solids), "lid_solids": len(lid_solids), "plan_base_height": Hb}
+        # 【12-08 v4】FAIL 分支同样落盘——对照组的证据不能只在终端里（首版只 return 不写文件，对照 A/B 目录是空的）
+        with open(os.path.join(out_dir, "verify_step.json"), "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1)
+        with open(os.path.join(out_dir, "verify_step.txt"), "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        return res
     base = Part.makeCompound(base_solids) if len(base_solids) > 1 else base_solids[0]
     lid = Part.makeCompound(lid_solids) if len(lid_solids) > 1 else lid_solids[0]
     say("case split: base solids=%d (z≤%.1f)  lid solids=%d (zmin≥%.1f)  other=%d" % (

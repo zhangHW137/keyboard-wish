@@ -1,0 +1,105 @@
+{
+ "note": "STL 包围盒直接从三角面片读（不信文件名/大小：v3 与 v4 的 KWB_Base.stl 字节数相同 133884，但 z 上沿 9.10 vs 7.30）",
+ "versions": {
+  "大赛v2": {
+   "KWB_Base.stl": {
+    "tris": 2972,
+    "bytes": 148684,
+    "bbox": [
+     -0.0,
+     193.2,
+     -0.0,
+     80.6,
+     0.0,
+     9.1
+    ]
+   },
+   "KWB_Lid.stl": {
+    "tris": 9916,
+    "bytes": 495884,
+    "bbox": [
+     -0.0,
+     193.2,
+     -0.0,
+     80.6,
+     7.49,
+     12.4
+    ]
+   }
+  },
+  "大赛v3": {
+   "KWB_Base.stl": {
+    "tris": 2676,
+    "bytes": 133884,
+    "bbox": [
+     -0.0,
+     193.2,
+     -0.0,
+     80.6,
+     0.0,
+     9.1
+    ]
+   },
+   "KWB_Lid.stl": {
+    "tris": 9916,
+    "bytes": 495884,
+    "bbox": [
+     -0.0,
+     193.2,
+     -0.0,
+     80.6,
+     7.49,
+     12.4
+    ]
+   }
+  },
+  "大赛v4": {
+   "KWB_Base.stl": {
+    "tris": 2676,
+    "bytes": 133884,
+    "bbox": [
+     -0.0,
+     193.2,
+     -0.0,
+     80.6,
+     0.0,
+     7.3
+    ]
+   },
+   "KWB_Lid.stl": {
+    "tris": 9916,
+    "bytes": 495884,
+    "bbox": [
+     -0.0,
+     193.2,
+     -0.0,
+     80.6,
+     5.69,
+     10.6
+    ]
+   }
+  }
+ },
+ "export_dir_v4": {
+  "path": "Z:/03.3D打印文件/会计键盘外壳/大赛v4",
+  "files": {
+   "KWB_Base.stl": 133884,
+   "KWB_Enclosure.20261208-162725.FCBak": 81748,
+   "KWB_Enclosure.3mf": 127952,
+   "KWB_Enclosure.FCStd": 81675,
+   "KWB_Enclosure.step": 599095,
+   "KWB_Lid.stl": 495884,
+   "build_log.txt": 3515,
+   "preview_assembly_iso.png": 17664,
+   "preview_front.png": 4816,
+   "preview_iso.png": 17655,
+   "preview_lid_bottom.png": 4781,
+   "preview_right.png": 4827,
+   "preview_top.png": 6224,
+   "v4_底壳内腔俯视.png": 9044,
+   "v4_底壳等轴测.png": 18726,
+   "v4_装配等轴测.png": 26626,
+   "v4_顶盖背面.png": 24467
+  }
+ }
+}

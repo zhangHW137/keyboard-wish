@@ -1,0 +1,13 @@
+{
+ "png": "Z:/03.3D打印文件/会计键盘外壳/大赛v4/v4_板下净空间剖面_正视.png",
+ "slice_y": 20.75,
+ "slice_t": 2.0,
+ "z_chain": {
+  "floor_top": 2.0,
+  "seated_board_bottom": 6.0,
+  "seated_board_top": 7.694,
+  "bar_bottom": 7.694,
+  "base_h": 9.3,
+  "total_h": 12.6
+ }
+}

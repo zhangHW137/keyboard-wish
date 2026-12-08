@@ -1,0 +1,8 @@
+baseline                           exit=0 wrote=True  sections: ['## 修订记录', '## 1. 外形与总体尺寸', '## 2. PCB 装配（底壳托+框 / 顶盖压）', '## 3. 板下深度（用户决定：实测后登记，预留 2.0 mm）', '## 4. 螺柱与螺钉（M2 自攻，5 根，全在板外留边）', '## 5. 开口与让位'
+M1 OLD plan (superseded)           exit=1 wrote=False  断言不符，不写盘: AssertionError: 核对器坐实板顶与 plan 推导不一致
+M2 verify = ctl_D (FAIL)           exit=1 wrote=False  断言不符，不写盘: AssertionError: 独立核对未通过
+M3 OLD build_out                   exit=1 wrote=False  KeyError: 'mutation'
+M4 v3 build_log                    exit=1 wrote=False  AssertionError: ('build_log 缺自检行', ['S15', 'S16'])
+M5 stackup reserve 3.0 (no rerun)  exit=1 wrote=False  断言不符，不写盘: AssertionError: stackup 与 plan 的 below_pcb 不一致（plan 没重跑？）
+ALL EXPECTED
+exit=0

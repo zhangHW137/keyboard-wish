@@ -1,0 +1,145 @@
+{
+ "base_x_pcb_mm3": 48.7614,
+ "lid_x_pcb_mm3": 0.0,
+ "base_x_pcb_solids": 2,
+ "lid_x_pcb_solids": 0,
+ "boss_x_boardbox": [
+  [
+   0,
+   [
+    4.6,
+    11.214
+   ],
+   0.0
+  ],
+  [
+   1,
+   [
+    4.6,
+    68.365
+   ],
+   0.0
+  ],
+  [
+   2,
+   [
+    188.6,
+    11.214
+   ],
+   0.0
+  ],
+  [
+   3,
+   [
+    188.6,
+    39.79
+   ],
+   0.0
+  ],
+  [
+   4,
+   [
+    188.6,
+    68.365
+   ],
+   0.0
+  ]
+ ],
+ "boss_hits": [],
+ "bars": [
+  {
+   "edge": "right",
+   "bar_bottom_z": 7.694,
+   "pcb_top_z_under_bar": 7.494,
+   "gap_mm": 0.2
+  },
+  {
+   "edge": "front",
+   "bar_bottom_z": 7.694,
+   "pcb_top_z_under_bar": 7.494,
+   "gap_mm": 0.2
+  },
+  {
+   "edge": "back",
+   "bar_bottom_z": 7.694,
+   "pcb_top_z_under_bar": 7.494,
+   "gap_mm": 0.2
+  }
+ ],
+ "n_bars": 3,
+ "side_stops_STEP": {
+  "left": {
+   "runs": [],
+   "total": 0,
+   "longest": 0
+  },
+  "right": {
+   "runs": [
+    [
+     16.2,
+     35.2
+    ],
+    [
+     44.7,
+     63.7
+    ]
+   ],
+   "total": 38.0,
+   "longest": 19.0
+  },
+  "back": {
+   "runs": [
+    [
+     40.1,
+     64.6
+    ],
+    [
+     102.1,
+     126.6
+    ]
+   ],
+   "total": 49.0,
+   "longest": 24.5
+  },
+  "front": {
+   "runs": [
+    [
+     10.6,
+     184.6
+    ]
+   ],
+   "total": 174.0,
+   "longest": 174.0
+  }
+ },
+ "framed_by_base_alone": false,
+ "ok": false,
+ "pcb_step": "C:/Users/zhang/Downloads/3D_PCB1_2026-12-08.step",
+ "case_step": "Z:/03.3D打印文件/会计键盘外壳/大赛v4/KWB_Enclosure.step",
+ "plan": "D:/dianzi/嘉立创大赛/examples/keyboard/evidence/05c_enclosure/v4/verify/ctl_plans/plan_v4_ctlD_shiftx1p0.json",
+ "lines": [
+  "PCB STEP solids=1  case STEP solids=2",
+  "PCB STEP bbox (raw): x[0.013, 173.988] y[0.013, 75.187] z[0.000, 1.694]",
+  "board body (largest solid): 173.975×75.175×1.694  vol=21151.9  bbox z[0.000, 1.694]",
+  "plan board: 174.000×75.200×1.694 (thickness_total)",
+  "V1 板框/板厚 STEP vs plan 一致：是  (diff x -0.025 y -0.025 t -0.000)",
+  "PCB origin (board-body bbox min-xy, zmax) = (0.013, 0.013, 1.694)",
+  "seat translate = (10.587, 2.187, 5.800)   board bottom (seated) z=5.800  top z=7.494",
+  "case split: base solids=1 (z≤9.3)  lid solids=1 (zmin≥7.7)  other=0",
+  "底壳 ∩ PCB 裸板(STEP) = 48.7614 mm³ (2 solids)",
+  "顶盖 ∩ PCB 裸板(STEP) = 0.0000 mm³ (0 solids)",
+  "   base∩pcb piece vol=24.380  at x[183.80,184.57] y[44.79,63.37] z[5.80,7.49]",
+  "   base∩pcb piece vol=24.381  at x[183.80,184.57] y[16.21,34.79] z[5.80,7.49]",
+  "5 柱 Ø5.2 ∩ 板本体盒：['#0 0.000', '#1 0.000', '#2 0.000', '#3 0.000', '#4 0.000']",
+  "压条 right: 底 z=7.694  板顶 z=7.494  间隙=0.2",
+  "压条 front: 底 z=7.694  板顶 z=7.494  间隙=0.2",
+  "压条 back: 底 z=7.694  板顶 z=7.494  间隙=0.2",
+  "侧挡 left  贴板缝探针带内有料段 []  总长 0.0  最长 0.0",
+  "侧挡 right 贴板缝探针带内有料段 [(16.2, 35.2), (44.7, 63.7)]  总长 38.0  最长 19.0",
+  "侧挡 back  贴板缝探针带内有料段 [(40.1, 64.6), (102.1, 126.6)]  总长 49.0  最长 24.5",
+  "侧挡 front 贴板缝探针带内有料段 [(10.6, 184.6)]  总长 174.0  最长 174.0",
+  "V8 底壳单独框住板（左/右/后/前 各有 ≥8 长贴板挡块）：否 ←←← 板能平移（v1/v2 形态：只托不框）",
+  "VERIFY FAIL",
+  "FAIL 原因：底壳∩板 48.761 mm³；V8 底壳没框住板 {'left': 0, 'right': 19.0, 'back': 24.5, 'front': 174.0}"
+ ]
+}

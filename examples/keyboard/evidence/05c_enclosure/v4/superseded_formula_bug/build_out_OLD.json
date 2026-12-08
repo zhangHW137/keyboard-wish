@@ -1,0 +1,42 @@
+{
+ "ok": true,
+ "results": {
+  "S1": true,
+  "S2": true,
+  "S4": true,
+  "S5": true,
+  "S6": true,
+  "S7": true,
+  "S8": true,
+  "S10": true,
+  "S15": true,
+  "S11": true,
+  "S12": true,
+  "S14": true,
+  "S3": true,
+  "S9": true
+ },
+ "S15_detail": {
+  "below_part_should_0": {},
+  "n_probes": 124,
+  "depths": {
+   "smd_solder_fillet": 0.5,
+   "mx_switch_center_post": 0.9,
+   "mx_switch_legs": 1.3,
+   "mx_switch_pins": 1.7,
+   "usbc_shell_legs": 0.0
+  },
+  "unregistered_through_hole_parts": {},
+  "board_bottom": 4.0
+ },
+ "mut": null,
+ "keys": [
+  "ok",
+  "results",
+  "mutation",
+  "files",
+  "meta",
+  "doc",
+  "log"
+ ]
+}

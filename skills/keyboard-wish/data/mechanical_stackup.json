@@ -103,15 +103,40 @@
  "below_pcb": {
   "_how": "所有朝下伸出板底的件的最大深度（mm，相对板底）。enclosure_plan.py 据此推导底壳内高，新增朝下件必须登记到这里",
   "items": {
-   "mx_switch_pins": 3.3,
    "smd_solder_fillet": 0.5,
-   "mx_switch_legs": 3.5,
-   "mx_switch_center_post": 5.5
+   "mx_switch_center_post": 0.9,
+   "mx_switch_legs": 1.3,
+   "mx_switch_pins": 1.7,
+   "usbc_shell_legs": 0.0
   },
-  "note": "最深项 = MX 中心导向柱 5.5（未核实）> 固定脚 3.5 > 引脚 3.3；LCD1/USB-C 贴片不朝下。断言 X 要求固定脚登记；中心柱在 Ø4.0 孔内悬空，底壳不能有料顶到它（板托/地板净空按它算）",
-  "_src_legs": "Cherry MX 固定脚（Ø1.7 塑料脚，轴心 ±5.08）伸出 PCB 底面约 3.5；未逐页核对厂商图纸，首件卡尺量",
-  "_src_center": "Cherry MX 轴心中心导向柱（进 PCB Ø4.0 中心孔）伸出 PCB 底面约 5.5（Cherry 图纸 PCB 面 → 柱底）；【未核实】首件卡尺量，若实测更短可降",
-  "_audit_2026-12-08": "【核对存疑，数值未改】CHERRY 官方 MX 数据表（datasheets/MX1A-11NN-Cherry-datasheet.pdf 第 2 页 DIMENSIONS 图）：轴体底面以下 0.13 (3.30) 到引脚尖端；立创库 MX 3D 模型（eda.pcb_ManufactureData.get3DFile obj，mtl14）最低点 z=−3.200（板顶为 0）→ 板底以下 ≈ 3.2 − 1.6 = 1.6，与图纸 3.30 − 1.6 = 1.7 一致。按此 mx_switch_center_post 应为 ~1.7 而非 5.5，登记值偏大 ≈3.8 mm（方向安全：底壳比需要的更高）。未改原因：改了底壳会矮 3.6 mm，属于用户未决定的尺寸变更，待用户定；v1 底壳『板下净空 5.8』实际只需 ~1.9。建模自检 S10 的量程只到板底（z0−1.65），没覆盖板底以下，所以没抓到这个不一致"
+  "note": "最深项 = MX 引脚 1.7（图纸）> 固定脚 1.3 > 中心柱 0.9（后两者库 3D 模型实测）；LCD1 贴片不朝下；J1 USB-C 外壳脚不伸出板底（量测 0，见 _src_usbc_shell）。净空 = 最深 + reserve 2.0 + fit 0.2 + 0.1。断言 X 要求固定脚登记；规划把三个深度分别落到对应孔位做几何自检（板下有料探针按各自深度），不再共用一个 5.8",
+  "_src_legs": "立创库 MX 3D 模型实体量测（12-08，eda.pcb_ManufactureData.get3DFile obj，板顶 z=0，板底 −1.6）：固定脚 = 距轴心 4.52–5.1 的塑料柱，顶点最低 z=−2.892 → 板下 1.29；中心导向柱 = 距轴心 ≤0.9，最低 z=−2.497 → 板下 0.90。24 键全有，板上无其它朝下件；J1 外壳脚见 _src_usbc_shell",
+  "_src_center": "立创库 MX 3D 模型实体量测（12-08，eda.pcb_ManufactureData.get3DFile obj，板顶 z=0，板底 −1.6）：固定脚 = 距轴心 4.52–5.1 的塑料柱，顶点最低 z=−2.892 → 板下 1.29；中心导向柱 = 距轴心 ≤0.9，最低 z=−2.497 → 板下 0.90。24 键全有，板上无其它朝下件",
+  "_src_pins": "CHERRY MX 数据表第 2 页 DIMENSIONS：轴体底面以下 0.13 (3.30) 到引脚尖端 → 板下 3.30 − 1.6 = 1.70；库 3D 模型引脚最低 z=−3.200 → 板下 1.60。取图纸标称 1.70（比模型长，保守）",
+  "reserve_mm": 2.0,
+  "_reserve_src": "【用户决定 2026-12-08】『MX 板下深度登记 5.5 → 实测约 1.7：改底壳，预留 2mm 吧』。最深朝下件之外再留 2.0：给首件未量的实物偏差、焊点、板翘、打印公差。与 fit_clearance（0.2，配合间隙）和 0.1（余量）是三个独立的量，公式 deepest + reserve + fit + 0.1",
+  "_decision_2026_12_08": "【用户决定，数值已改】原登记 中心柱 5.5 / 固定脚 3.5 / 引脚 3.3 三个都偏大（偏大方向安全但底壳胖）。改为 0.9 / 1.3 / 1.7 + 预留 2.0 → 板下净空 1.7 + 2.0 + 0.2 + 0.1 = 4.0（原 5.8），底壳矮 1.8。首件卡尺量三个深度并回写 _audit_first_article",
+  "_history": [
+   {
+    "date": "2026-12-05",
+    "center_post": 5.5,
+    "legs": 3.5,
+    "pins": 3.3,
+    "clearance": 5.8,
+    "src": "初版估值，中心柱标『未核实』"
+   },
+   {
+    "date": "2026-12-08",
+    "center_post": 0.9,
+    "legs": 1.3,
+    "pins": 1.7,
+    "reserve": 2.0,
+    "clearance": 4.0,
+    "src": "用户决定 + 库 3D 模型实测 + Cherry 图纸",
+    "usbc_shell_legs": 0.0
+   }
+  ],
+  "_src_usbc_shell": "立创库 J1 USB-C 3D 模型实体量测（12-08，同一次 obj 导出，材质 mtl6/mtl7 100% 落在 J1 外接盒内）：外壳脚最低 z=−0.850（板顶为 0），板底 −1.6 → 脚尖在板内，不伸出板底 → 板下深度 0。信号脚 Ø0.36 焊盘孔按 smd_solder_fillet 0.5 覆盖。【首件核实】实物焊锡突出量"
  },
  "fdm": {
   "_src": "freecad-enclosure/references/enclosure-patterns.md（本机已验证工程）",
@@ -237,5 +262,82 @@
    "_assembly": "装配序列：① 板从上方放入内腔，左右侧挡块 + 后挡块把它框住（x/y 不能平移）；② 板落在 4 个板托上；③ 盖顶盖 → 3 条压条压住板顶（间隙 0.2）→ z 向夹死 → 上螺丝。没有顶盖时板可取出（设计意图：可拆）。",
    "_acceptance": "底壳单独对坐实板的约束（S14）：x 向 左右各 ≥1 块贴板边 +fit；y 向 后边 ≥1 块贴板边 +fit、前边由前内壁 0.2 限位；z 向 板托托底（S8）。挡块 ∩ 坐实板盒 = 0（不穿板）、挡块 ∩ 顶盖压条投影层 = 0（z 上限 = 板顶天然保证）、USB 开口不被堵。"
   }
+ },
+ "material": {
+  "name": "PLA（FDM 熔融沉积，桌面级 0.4 喷嘴）",
+  "_how": "厂商公开数据表的典型值，不是本机试样的实测值。各厂商差距近 2 倍（拉伸 28–52 MPa），设计校核取 allow_* 里的保守值；首件或随炉试样实测后再收窄。所有来源的试样都是高填充（90–100%）打印件，薄壁/低填充件更低",
+  "sources": [
+   {
+    "src": "UltiMaker PLA 技术数据单 v3.00（2017-02-28，中文版）",
+    "url": "https://um-support-files.ultimaker.com/materials/2.85mm/tds/PLA/TDS%20PLA%20v3.011-zho-CN.pdf",
+    "yield_mpa": 49.5,
+    "break_mpa": 45.6,
+    "flexural_mpa": 103.0,
+    "tensile_modulus_mpa": 2346.5,
+    "flexural_modulus_mpa": 3150.0,
+    "izod_notched_kj_m2": 5.1,
+    "hardness_shore_d": 83,
+    "tg_c": 60,
+    "density": 1.24,
+    "specimen": "XY 平面打印，Cura 2.1 普通质量，UM2+，0.4 喷嘴，90% 填充，210 °C / 60 °C；ISO 527 / ISO 178"
+   },
+   {
+    "src": "UltiMaker PLA 技术数据单 v5.00（2022-04-20，经 LessCAD 材料库转引）",
+    "url": "https://www.lesscad.com/materials/plastic-pla",
+    "yield_mpa": 52.5,
+    "break_mpa": 52.5,
+    "flexural_mpa": 96.8,
+    "tensile_modulus_mpa": 3250,
+    "specimen": "XY（平放）方向，UltiMaker S5 Pro，0.15 层高，AA 0.4，100% 填充，Cura 4.9，室温放置 ≥24 h"
+   },
+   {
+    "src": "Xometry FDM PLA 材料介绍（PDF，ASTM D638 / D790）",
+    "url": "https://xometry.hk/wp-content/uploads/sites/5/2023/06/FDM-PLA.pdf",
+    "yield_mpa": 28.1,
+    "yield_std_mpa": 1.3,
+    "flexural_mpa": 48.0,
+    "flexural_std_mpa": 1.9,
+    "tensile_modulus_mpa": 1879,
+    "tensile_modulus_std_mpa": 109,
+    "flexural_modulus_mpa": 2119,
+    "elongation_break_pct": 1.36,
+    "tg_c": "50–60",
+    "density": "1.17–1.24",
+    "specimen": "FDM 打印件，ASTM D638 / D790；厂商未写打印方向与填充率"
+   },
+   {
+    "src": "Xometry FDM 材料表（Stratasys 设备 + OEM 耗材）—— 唯一分方向给出数据的来源",
+    "url": "https://www.xometry.com/capabilities/3d-printing-service/fused-deposition-modeling/",
+    "yield_xz_mpa": 50,
+    "yield_zx_mpa": 37,
+    "elongation_xz_pct": 2.9,
+    "elongation_zx_pct": 1.9,
+    "hdt_66psi_c": 55,
+    "specimen": "XZ = 试样长轴在打印平面内；ZX = 长轴沿层叠方向（层间受拉）。ZX/XZ = 0.74",
+    "_note": "厂商声明『通用材料性能可能略有差异，数据表仅供参考』"
+   }
+  ],
+  "design_values": {
+   "_how": "设计校核用值 = 各来源最小值再打折，不取平均。折减系数只覆盖『非本机试样』的不确定性，不替代安全系数",
+   "allow_tensile_mpa": 20.0,
+   "allow_flexural_mpa": 35.0,
+   "modulus_mpa": 1800.0,
+   "interlayer_factor": 0.7,
+   "_derivation": {
+    "allow_tensile_mpa": "min(屈服 49.5, 52.5, 28.1) = 28.1 × 0.7（非本机试样、未知填充率与方向）≈ 19.7 → 取 20",
+    "allow_flexural_mpa": "min(弯曲 103.0, 96.8, 48.0) = 48.0 × 0.7 ≈ 33.6 → 取 35",
+    "modulus_mpa": "min(拉伸模量 2346, 3250, 1879) = 1879 → 取 1800",
+    "interlayer_factor": "Xometry 分方向数据 ZX/XZ = 37/50 = 0.74 → 取 0.7；受拉应力垂直于层间时再乘此系数"
+   }
+  },
+  "usage_rules": [
+   "校核对象如果是『垂直于层叠方向受拉』的截面（如竖直打印的悬臂、卡扣根部），许用应力再乘 interlayer_factor",
+   "v3 B1 弹性挡块登记 σ 18 MPa 是梁惯性矩取错轴（面内 I 比面外大 14 倍）算出的假通过，真值 σ 216 MPa —— 远超任何来源的屈服。本案的教训不是『PLA 不够强』，而是『应力算错了』，见 enclosure-rules.md §6c",
+   "设计值不用于判断『能不能做弹性卡扣』（PLA 延展性差、反复弯折会断，与强度无关）；只用于一次性装配/静载校核",
+   "v4 外壳是刚性方案（无弹性件）：静载下只有螺柱预紧 + 板重，应力远低于设计值，不需要做强度校核；此段为后续设计登记",
+   "首件实测：有条件时随炉打 1 根拉伸试样（GB/T 1040 / ASTM D638 I 型），实测屈服回写本段并删除对应『未实测』标记"
+  ],
+  "_unverified": "本机耗材/打印参数下的实测值未做；设计值按公开数据下限 × 0.7 保守取",
+  "_registered": "2026-12-08"
  }
 }

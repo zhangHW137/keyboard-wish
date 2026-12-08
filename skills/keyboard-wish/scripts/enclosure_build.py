@@ -375,6 +375,88 @@ def _selfcheck(p, lib, base, lid, meta):
     r["S10"] = (len(under_axis) == 0)
     r["_S10"] = {"blocked_center_posts": under_axis, "z_range": [floor_t, round(z0 - 1.65, 3)]}
 
+    # S15【12-08 v4】登记深度 → 几何，端到端。S10 只量到板底，登记值偏大 3.8 它照样 PASS（enclosure-rules §4）。
+    #   做法：每个通孔 pad 按它自己的登记深度 depth 建一个 Ø(孔 − 0.2) 圆柱，z 从地板顶 + 0.05 到 板底 − depth + 0.05，
+    #   即「这个件真正伸到的范围」，底壳在这里必须 = 0。pad 归类用几何（离轴心距离 + npth + 半径），不靠器件名猜：
+    #     离轴心 ≤ 0.3 且 r ≥ 1.5 的 NPTH → 中心导向柱（mx_switch_center_post）
+    #     r ≈ 0.85 的 NPTH            → 固定脚（mx_switch_legs）
+    #     离轴心 > 1.5 的 PTH r ≤ 1.2   → 引脚（mx_switch_pins）
+    #   其它通孔件（J1 等）没登记深度 → 按最深 + 预留整层查（保守），并在 _S15.unregistered 里点名
+    pcb_t = p["z"].get("pcb_thickness_mm", 1.6)
+    items = p["z"]["below_pcb_items"]
+    reserve = p["z"].get("below_pcb_reserve", 0.0)
+    deepest = p["z"]["below_pcb_deepest"]
+    board_bot = z0 - 1.6                                   # 板底（外壳 z；板基口径）
+    hit, unreg, n_checked = {}, {}, 0
+    for b in p["below_pts"]:
+        d_, bx, by, br, npth = b["d"], b["x"] + ox, b["y"] + oy, b["r"], b["npth"]
+        axy = p["key_axes"].get(d_)
+        depth, kind = None, None
+        if axy is not None:                                # 轴体的五孔：按几何归类
+            dist = ((b["x"] - axy[0]) ** 2 + (b["y"] - axy[1]) ** 2) ** 0.5
+            if npth and dist <= 0.3 and br >= 1.5:
+                depth, kind = items["mx_switch_center_post"], "center_post"
+            elif npth and abs(br * 2 - 1.7) < 0.2:
+                depth, kind = items["mx_switch_legs"], "leg"
+            elif (not npth) and br <= 1.2 and dist > 1.5:
+                depth, kind = items["mx_switch_pins"], "pin"
+        if depth is None and d_ == "J1":                   # USB-C：信号脚（Ø0.36 焊盘孔）按焊锡圆角；外壳脚（Ø1.2）按登记值
+            if br <= 0.3 and "smd_solder_fillet" in items:
+                depth, kind = items["smd_solder_fillet"], "solder_fillet"
+            elif "usbc_shell_legs" in items:
+                depth, kind = items["usbc_shell_legs"], "usbc_shell"
+        if depth is None:                                  # 未登记深度的通孔件：整层保守
+            depth, kind = deepest + reserve, "unregistered"
+            unreg[d_] = unreg.get(d_, 0) + 1
+        if depth <= 0.05:
+            continue
+        rr = max(br - 0.1, 0.2)                            # 探针比孔小，不戳孔壁（§5：孔类探针用圆柱）
+        zt = board_bot - depth + 0.05                      # 件尖端之上 0.05（件伸到的范围）
+        if zt - (floor_t + 0.05) <= 0.05:
+            continue                                       # 件短于地板厚，够不着，无需查
+        cyl = Part.makeCylinder(rr, zt - (floor_t + 0.05), V(bx, by, floor_t + 0.05))
+        v = base.common(cyl).Volume
+        n_checked += 1
+        if v > 1e-6:
+            hit[f"{d_}:{kind}@({bx:.1f},{by:.1f})"] = round(v, 4)
+    r["S15"] = (len(hit) == 0) and n_checked > 0
+    r["_S15"] = {"below_part_should_0": hit, "n_probes": n_checked, "depths": items,
+                 "unregistered_through_hole_parts": unreg, "board_bottom": round(board_bot, 3)}
+
+    # S16【12-08 v4】板下净空间 ≥ 最深件 + 预留。S15 只管「件不碰底壳」（引脚尖到地板 0.1 它也 PASS），
+    #   查不出「预留丢了」。本项对实体量，两个 z 都不读 plan 的算式：
+    #     地板顶 = 板投影内一个远离所有特征的点，沿 z 从底面向上扫，底壳实体结束的高度
+    #     板托顶 = 第一个板托投影内，底壳实体的最高点（= 坐实板底；板托从地板砌到这里）
+    #   净空间 = 板托顶 − 地板顶，必须 ≥ deepest + reserve。fit/0.1 不算进预留。
+    #   【为什么放这里】plan 层净空间就是从 eda_to_case 推的，在那里写断言恒真（12-08 试过，删了）。
+    #   【12-08 事故】旧算式 eda_to_case 不含地板厚，板下实际 2.0 而登记 4.0；v1–v3 因登记值偏大 3.8 没出事，
+    #   把登记改准后用户要的 2.0 预留丢了，S10/S15 全绿。
+    def _col_top(shape, x, y, half, z_from, z_to, step=0.02):
+        """(x,y) 处 half×half 竖柱内，shape 实体的最高 z（从 z_from 向上扫到 z_to，遇空即停）。"""
+        z = z_from
+        while z < z_to - 1e-9:
+            if shape.common(_box(x - half, y - half, x + half, y + half, z, z + step)).Volume <= 1e-9:
+                break
+            z += step
+        return round(z, 3)
+    ka_ = sorted(p["key_axes"].values())
+    xs_ = sorted(set(round(a[0], 1) for a in ka_)); ys_ = sorted(set(round(a[1], 1) for a in ka_))
+    mid_eda = ((xs_[0] + xs_[1]) / 2, (ys_[0] + ys_[1]) / 2)           # 两键中点：离两轴 ≈ 9.5 > 固定脚最远 6
+    px, py = mid_eda[0] + ox, mid_eda[1] + oy
+    floor_top_measured = _col_top(base, px, py, 0.3, 0.0, zs + 0.5)
+    s0 = p["supports"]["rects"][0]
+    sx0, sy0 = s0[0] + ox, s0[1] + oy
+    ledge_top_measured = base.common(_box(sx0 + 0.3, sy0 + 0.3, s0[2] + ox - 0.3, s0[3] + oy - 0.3, 0, Hb + 1)).BoundBox.ZMax
+    free_measured = round(ledge_top_measured - floor_top_measured, 3)
+    need = round(deepest + reserve, 3)
+    r["S16"] = bool(free_measured >= need - 1e-6 and abs(ledge_top_measured - zs) < 0.05)
+    r["_S16"] = {"floor_top_measured": floor_top_measured, "ledge_top_measured": round(ledge_top_measured, 3),
+                 "free_under_seated_board_measured": free_measured, "need_deepest_plus_reserve": need,
+                 "reserve": reserve, "probe_xy": [round(px, 2), round(py, 2)],
+                 "plan_free_under_seated_board": p["z"].get("free_under_seated_board"),
+                 "why": "板下净空间不足：预留没落到板下（eda_to_case 要含地板厚）" if free_measured < need - 1e-6
+                       else ("板托顶 ≠ 坐实板底 zs" if abs(ledge_top_measured - zs) >= 0.05 else "")}
+
     # S11 螺柱：每个柱（plan.mount.screws，外壳坐标，不再加 pcb_origin）
     #   (a) 底孔贯通：轴线 Ø( pilot_d − 0.7 ) 细柱，从地板顶到壁顶，common 必须 = 0
     #       【12-07 教训】桥盒止于柱心把左 2 柱底孔填死，S1–S10 全绿、「BUILD PASS」——因为没人查孔
@@ -697,6 +779,62 @@ def selfcheck_mutation(p, lib, base, lid, meta):
     z_lo_m = p["z"]["eda_to_case"] + p["usb"]["z_bottom"] + 0.1; z_hi_m = p["z"]["eda_to_case"] + p["usb"]["z_top"] - 0.1
     base_lg = base.fuse(_box(ux0_, oy_l + H_l + 0.2, ux0_ + 2.0, cy1_ + 0.5, z_lo_m, z_hi_m)).removeSplitter()
     r_, _ = _selfcheck(p, lib, base_lg, lid, meta); res["M_S14f_usb_blocked"] = (not r_["S14"]) and r_["_S14"]["usb_hole_blocked_should_0"] > 0
+
+    # ---- S15 变异（登记深度 → 几何端到端；每条变异写清「哪类件、哪个深度范围」被破坏）----
+    # 取 SW00 的引脚/固定脚 pad（EDA mm）与各自登记深度
+    items15 = p["z"]["below_pcb_items"]; d_pin, d_leg = items15["mx_switch_pins"], items15["mx_switch_legs"]
+    pin_pt = leg_pt = None
+    for b_ in p["below_pts"]:
+        if b_["d"] != "SW00":
+            continue
+        if (not b_["npth"]) and b_["r"] <= 1.2 and pin_pt is None:
+            pin_pt = b_
+        if b_["npth"] and abs(b_["r"] * 2 - 1.7) < 0.2 and leg_pt is None:
+            leg_pt = b_
+    board_bot15 = p["z"]["eda_to_case"] - 1.6
+    ft15 = p["z"]["case_floor_t"]
+    # M_S15a 引脚尖端顶到底壳料：在 SW00 一根引脚正下方、z ∈ [板底−引脚深度−0.3, 板底−引脚深度+0.2] 塞 Ø1.0 柱
+    #   → 探针 z 上限 = 板底 − 引脚深度 + 0.05，与塞料重叠 → S15 报且键含 'pin'（引脚深度比固定脚长，固定脚探针够不着这里）
+    zt_pin = board_bot15 - d_pin + 0.05
+    c_pin = Part.makeCylinder(0.5, 0.5, V(pin_pt["x"] + ox_l, pin_pt["y"] + oy_l, zt_pin - 0.3))
+    base_sa = base.fuse(c_pin).removeSplitter()
+    r_, _ = _selfcheck(p, lib, base_sa, lid, meta)
+    res["M_S15a_pin_tip_hits_base"] = (not r_["S15"]) and any(":pin@" in k for k in r_["_S15"]["below_part_should_0"])
+    # M_S15b 固定脚尖端顶到底壳料：塞在 板底−固定脚深度 附近、但在 板底−引脚深度 之上（引脚探针够不着）
+    #   → 只有 leg 探针能抓到 → 报且键含 'leg'、不含 'pin'（证明两类件各按自己的深度量程）
+    zt_leg = board_bot15 - d_leg + 0.05
+    c_leg = Part.makeCylinder(0.4, 0.3, V(leg_pt["x"] + ox_l, leg_pt["y"] + oy_l, zt_leg - 0.25))
+    base_sb = base.fuse(c_leg).removeSplitter()
+    r_, _ = _selfcheck(p, lib, base_sb, lid, meta)
+    keys_b = list(r_["_S15"]["below_part_should_0"])
+    res["M_S15b_leg_tip_hits_base"] = (not r_["S15"]) and any(":leg@" in k for k in keys_b) and not any(":pin@" in k for k in keys_b)
+    # M_S15c 地板加厚 1.5（地板顶逼近板托顶）：所有朝下件都被顶 → 命中数 ≥ 键数×3
+    base_sc = base.fuse(_box(p["outer"]["cavity"][0], p["outer"]["cavity"][1], p["outer"]["cavity"][2], p["outer"]["cavity"][3],
+                             0.0, ft15 + 1.5)).removeSplitter()
+    r_, _ = _selfcheck(p, lib, base_sc, lid, meta)
+    res["M_S15c_floor_too_high"] = (not r_["S15"]) and len(r_["_S15"]["below_part_should_0"]) >= p["n_keys"] * 3
+    # M_S15d J1 信号脚焊锡顶到底壳料：在 J1 一个 Ø0.36 焊盘孔正下方、z ∈ [板底−0.45, 板底−0.1] 塞 Ø0.2 柱
+    #   → 按焊锡圆角 0.5 的量程能抓到 → 报且键含 'solder_fillet'
+    j1s = [b_ for b_ in p["below_pts"] if b_["d"] == "J1" and b_["r"] <= 0.3]
+    if j1s:
+        j_ = j1s[0]; zt_j = board_bot15 - items15["smd_solder_fillet"] + 0.05
+        c_j = Part.makeCylinder(0.1, 0.3, V(j_["x"] + ox_l, j_["y"] + oy_l, zt_j - 0.25))
+        base_sd = base.fuse(c_j).removeSplitter()
+        r_, _ = _selfcheck(p, lib, base_sd, lid, meta)
+        res["M_S15d_j1_solder_hits_base"] = (not r_["S15"]) and any(":solder_fillet@" in k for k in r_["_S15"]["below_part_should_0"])
+    else:
+        res["M_S15d_j1_solder_hits_base"] = False
+    # M_S16a【12-08 v4】在板下开阔区（两键中点，无任何朝下件）塞一块料：从地板顶到 地板顶 + 净空间 − 0.5，
+    #   即吃掉 0.5 的净空间但不碰任何件 → S15 不触发（那里没件）、S16 必触发。
+    #   这证明 S16 抓的是 S15 抓不到的东西：两件都不碰，但预留少了。
+    ka16 = sorted(p["key_axes"].values()); xs16 = sorted(set(round(a[0], 1) for a in ka16)); ys16 = sorted(set(round(a[1], 1) for a in ka16))
+    ox16, oy16 = p["outer"]["pcb_origin"]
+    px_, py_ = (xs16[0] + xs16[1]) / 2 + ox16, (ys16[0] + ys16[1]) / 2 + oy16        # 与 S16 同一个开阔点
+    f16 = p["z"]["case_floor_t"]                                                      # 变异构造用 plan 的地板顶（S16 自己量实体）
+    need16 = p["z"]["below_pcb_deepest"] + p["z"]["below_pcb_reserve"]
+    base16 = base.fuse(_box(px_ - 2.0, py_ - 2.0, px_ + 2.0, py_ + 2.0, f16 - 0.05, f16 + (need16 - 0.5))).removeSplitter()
+    r16, _ = _selfcheck(p, lib, base16, lid, meta)
+    res["M_S16a_reserve_eaten_S15_blind"] = (not r16["S16"]) and r16["S15"] and r16["_S16"]["free_under_seated_board_measured"] < need16
     return res, all(res.values())
 
 

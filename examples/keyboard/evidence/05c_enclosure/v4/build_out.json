@@ -1,0 +1,356 @@
+{
+ "ok": true,
+ "results": {
+  "S1": true,
+  "_S1": {
+   "base": {
+    "name": "KWB_Base",
+    "valid": true,
+    "solids": 1,
+    "bbox": [
+     193.2,
+     80.6,
+     9.3
+    ],
+    "volume_mm3": 43895.8,
+    "faces": 96,
+    "mesh_facets": 2676,
+    "mesh_solid": true,
+    "non_manifold": false,
+    "self_intersect": false,
+    "pass": true
+   },
+   "lid": {
+    "name": "KWB_Lid",
+    "valid": true,
+    "solids": 1,
+    "bbox": [
+     193.2,
+     80.6,
+     4.91
+    ],
+    "volume_mm3": 29725.5,
+    "faces": 365,
+    "mesh_facets": 9916,
+    "mesh_solid": true,
+    "non_manifold": false,
+    "self_intersect": false,
+    "pass": true
+   }
+  },
+  "S2": true,
+  "_S2": {
+   "overlap_mm3": 0.0
+  },
+  "S4": true,
+  "_S4": {
+   "reliefs_not_empty": [],
+   "rib_should_be_gt0": [
+    0.612,
+    0.612
+   ],
+   "n_keys": 24
+  },
+  "S5": true,
+  "_S5": {
+   "inside_should_be_0": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "outside_should_be_gt0": [
+    0.75,
+    0.75
+   ]
+  },
+  "S6": true,
+  "_S6": {
+   "hole_should_be_0": [
+    0.0
+   ],
+   "wall_should_be_gt0": [
+    1.65,
+    1.65
+   ],
+   "center_x_case": 169.599,
+   "width": 9.44,
+   "z_case": [
+    7.6,
+    11.11
+   ]
+  },
+  "S7": true,
+  "_S7": {
+   "total_h": 12.6,
+   "base_h": 9.3
+  },
+  "S8": true,
+  "_S8": {
+   "board_edges_in_base_should_0": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "on_support_should_be_gt0": [
+    5.9584,
+    5.9584,
+    5.9584,
+    5.9584
+   ],
+   "zs": 5.8,
+   "seated_top": 7.494,
+   "fit": 0.2
+  },
+  "S10": true,
+  "_S10": {
+   "blocked_center_posts": {},
+   "z_range": [
+    2.0,
+    5.95
+   ]
+  },
+  "S15": true,
+  "_S15": {
+   "below_part_should_0": {},
+   "n_probes": 124,
+   "depths": {
+    "smd_solder_fillet": 0.5,
+    "mx_switch_center_post": 0.9,
+    "mx_switch_legs": 1.3,
+    "mx_switch_pins": 1.7,
+    "usbc_shell_legs": 0.0
+   },
+   "unregistered_through_hole_parts": {},
+   "board_bottom": 6.0
+  },
+  "S16": true,
+  "_S16": {
+   "floor_top_measured": 2.0,
+   "ledge_top_measured": 5.8,
+   "free_under_seated_board_measured": 3.8,
+   "need_deepest_plus_reserve": 3.7,
+   "reserve": 2.0,
+   "probe_xy": [
+    28.15,
+    20.75
+   ],
+   "plan_free_under_seated_board": 3.8,
+   "why": ""
+  },
+  "S11": true,
+  "_S11": {
+   "pilot_blocked_should_0": {},
+   "wall_should_full": {},
+   "rib_above_rib_top_should_0": {},
+   "screw_body_blocked_should_0[lid,base]": {},
+   "pilot_too_small": {},
+   "n_bosses": 5
+  },
+  "S12": true,
+  "_S12": {
+   "base_in_seated_board_mm3": 0.0,
+   "boss_in_seated_board_should_0(diag)": {},
+   "lid_in_seated_board_mm3": 0.0,
+   "under_bar_in_base_should_0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bar_present_should_gt0": [
+    6.258,
+    5.558,
+    5.684
+   ],
+   "bar_too_thin": [],
+   "n_bars": 3,
+   "seated_board_box": [
+    9.6,
+    2.2,
+    183.6,
+    77.4,
+    5.8,
+    7.494
+   ],
+   "bar_z": [
+    7.694,
+    9.3
+   ]
+  },
+  "S14": true,
+  "_S14": {
+   "left_stop_should_gt0": [
+    5.9759,
+    5.9759
+   ],
+   "right_stop_should_gt0": [
+    4.8641,
+    4.8639
+   ],
+   "back_stop_should_gt0": [
+    6.2999,
+    6.2999
+   ],
+   "front_wall_should_gt0": [
+    5.294
+   ],
+   "stop_in_board_should_0": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "stop_top_above_seated_should_<=0": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "usb_hole_blocked_should_0": 0.0,
+   "n": {
+    "left": 2,
+    "right": 2,
+    "back": 2
+   },
+   "stop_z": [
+    2.0,
+    7.494
+   ],
+   "seated_top": 7.494,
+   "fit": 0.2
+  },
+  "S3": true,
+  "_S3": {
+   "lid_body_z_at_corner_col": [
+    9.3,
+    12.6
+   ],
+   "expect": [
+    9.3,
+    12.6
+   ],
+   "lid_bbox_z": [
+    7.694,
+    12.6
+   ],
+   "bar_bottom_case": 7.694
+  },
+  "S9": true,
+  "_S9": {
+   "overlap_moved_mm3": 576.8155
+  }
+ },
+ "mutation": {
+  "M_S4_fill_relief": true,
+  "M_S6_plug_usb": true,
+  "M_S8_remove_support": true,
+  "M_S10_block_center_post": true,
+  "M_S11_block_pilot": true,
+  "M_S11c_lid_thru_blocked": true,
+  "M_S11d_pilot_too_small": true,
+  "M_S12a_boss_through_board": true,
+  "M_S12b_bar_presses_board": true,
+  "M_S12c_junk_under_bar": true,
+  "M_S12d_bar_missing": true,
+  "M_S12e_bar_too_thin": [
+   [
+    "right",
+    0.5
+   ],
+   [
+    "front",
+    0.5
+   ],
+   [
+    "back",
+    0.5
+   ]
+  ],
+  "M_S12f_single_bar": true,
+  "M_S14a_no_stop_v2_replay": true,
+  "M_S14b_stop_away_from_board": true,
+  "M_S14c_stop_through_board": true,
+  "M_S14d_stop_above_board": true,
+  "M_S14e_no_right_back": true,
+  "M_S14f_usb_blocked": true,
+  "M_S15a_pin_tip_hits_base": true,
+  "M_S15b_leg_tip_hits_base": true,
+  "M_S15c_floor_too_high": true,
+  "M_S15d_j1_solder_hits_base": true,
+  "M_S16a_reserve_eaten_S15_blind": true
+ },
+ "files": [
+  "Z:/03.3D打印文件/会计键盘外壳/大赛v4/KWB_Base.stl",
+  "Z:/03.3D打印文件/会计键盘外壳/大赛v4/KWB_Lid.stl",
+  "Z:/03.3D打印文件/会计键盘外壳/大赛v4/KWB_Enclosure.step",
+  "Z:/03.3D打印文件/会计键盘外壳/大赛v4/KWB_Enclosure.3mf",
+  "Z:/03.3D打印文件/会计键盘外壳/大赛v4/KWB_Enclosure.FCStd",
+  "Z:/03.3D打印文件/会计键盘外壳/大赛v4/preview_iso.png",
+  "Z:/03.3D打印文件/会计键盘外壳/大赛v4/preview_top.png",
+  "Z:/03.3D打印文件/会计键盘外壳/大赛v4/preview_front.png",
+  "Z:/03.3D打印文件/会计键盘外壳/大赛v4/preview_right.png",
+  "Z:/03.3D打印文件/会计键盘外壳/大赛v4/preview_assembly_iso.png",
+  "Z:/03.3D打印文件/会计键盘外壳/大赛v4/preview_lid_bottom.png"
+ ],
+ "meta": {
+  "boss_pts": [
+   [
+    4.6,
+    11.214
+   ],
+   [
+    4.6,
+    68.365
+   ],
+   [
+    188.6,
+    11.214
+   ],
+   [
+    188.6,
+    39.79
+   ],
+   [
+    188.6,
+    68.365
+   ]
+  ],
+  "slot_zs": 5.8,
+  "slot_h": 1.8,
+  "slot_d": 0.0,
+  "supports": [
+   [
+    1.5,
+    12.0,
+    7.5,
+    18.0
+   ],
+   [
+    166.5,
+    1.5,
+    172.5,
+    7.5
+   ],
+   [
+    1.5,
+    52.5,
+    7.5,
+    58.5
+   ],
+   [
+    166.5,
+    67.5,
+    172.5,
+    73.5
+   ]
+  ],
+  "R": 3.0,
+  "n_stops": 6
+ },
+ "doc": "KWB_Enclosure_v4"
+}

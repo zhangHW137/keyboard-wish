@@ -1,0 +1,2 @@
+外壳规划：24 键，外形 193.2×80.6，顶盖总厚 3.30（台阶 1.5 + 让位 1.80），螺柱 5，压条 3，issues=0 → examples/keyboard/evidence/05c_enclosure/v4/plan_v4.json
+plan exit=0
