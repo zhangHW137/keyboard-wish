@@ -104,7 +104,7 @@ def _boss_ribs(x, y, p, cx0, cy0, cx1, cy1, sc, floor_t, rib_top):
 
 
 def build_base(p, lib):
-    """底壳：圆角外形 + 内腔 + PCB 四周卡槽 + 板托 + 5 个顶盖螺柱（全在板外留边里）+ USB-C 开口。返回 (shape, meta)。"""
+    """底壳：圆角外形 + 内腔 + PCB 四周卡槽（默认关）+ 板托 + 5 个顶盖螺柱（全在板外留边里）+ 刚性侧挡块 + USB-C 开口。返回 (shape, meta)。"""
     L, W = p["outer"]["size"]
     Hb = p["z"]["base_height"]
     t = p["outer"]["wall"]
@@ -120,15 +120,19 @@ def build_base(p, lib):
     cavity = lib["rounded_box"](cx1 - cx0, cy1 - cy0, Hb, R - t, z=floor_t).translated(V(cx0, cy0, 0))
     base = outer.cut(cavity)
 
-    # PCB 卡槽：沿内腔四壁，槽底 = 板底 − 间隙，槽高 = 板厚 + 间隙，槽深 1.0；板从上方插入被托住
+    # 【12-08 v3 取消 PCB 卡槽】v1/v2 沿内壁一圈 1.0 深的卡槽：槽底在板底下 fit、上不封口——板只被托、什么都卡不住
+    #（用户看 v2 实物：『只垫起来了』）。v3 = 板托托底 + 刚性侧挡块框住 x/y（plan.stops）+ 顶盖压条压顶。
+    # zs（板托顶 = 坐实板底）保留：板托、S8、变异都依赖。设 plan.outer.slot=True 可恢复旧几何
     slot_h = pcb_t + fit
-    slot_d = 1.0
+    slot_d = 0.0
     zs = z0 + p["z"]["pcb_bottom"] - fit
-    slots = [_box(cx0 - 1, cy0 - 1, cx0 + slot_d, cy1 + 1, zs, zs + slot_h),
-             _box(cx1 - slot_d, cy0 - 1, cx1 + 1, cy1 + 1, zs, zs + slot_h),
-             _box(cx0 - 1, cy0 - 1, cx1 + 1, cy0 + slot_d, zs, zs + slot_h),
-             _box(cx0 - 1, cy1 - slot_d, cx1 + 1, cy1 + 1, zs, zs + slot_h)]
-    base = base.cut(lib["fuse_all"](slots))
+    if p["outer"].get("slot", False):
+        slot_d = 1.0
+        slots = [_box(cx0 - 1, cy0 - 1, cx0 + slot_d, cy1 + 1, zs, zs + slot_h),
+                 _box(cx1 - slot_d, cy0 - 1, cx1 + 1, cy1 + 1, zs, zs + slot_h),
+                 _box(cx0 - 1, cy0 - 1, cx1 + 1, cy0 + slot_d, zs, zs + slot_h),
+                 _box(cx0 - 1, cy1 - slot_d, cx1 + 1, cy1 + 1, zs, zs + slot_h)]
+        base = base.cut(lib["fuse_all"](slots))
 
     # 板托：4 个方台从地板顶到槽底，托住板（板无安装孔）。位置取 plan.supports（规划脚本避开所有朝下件）
     ledges = [_box(r[0] + ox, r[1] + oy, r[2] + ox, r[3] + oy, floor_t, zs) for r in p["supports"]["rects"]]
@@ -173,9 +177,28 @@ def build_base(p, lib):
                z0 + u["z_bottom"], z0 + u["z_top"])
     base = base.cut(usb)
 
+    # 刚性侧挡块（用户 2026-12-08 定：『底壳固定、上壳压电路板』；弹性挡块 pcb_latch 已被可行性探针证伪，见 stackup）：
+    # 底壳 = 托（板托）+ 框（侧挡块定位 x/y）；上壳 = 压（压条压顶）。侧挡块从内壁/后壁伸到板边 + fit，z 盖住板厚，无弹性件。
+    # 在板托/柱/USB 之后融合：左右挡块穿过 5 根柱身（柱是根，实心不悬空）；S14 直接对最终 base 量「底壳对板的 x/y 约束」
+    stops = build_stops(p)
+    if stops:
+        base = base.fuse(lib["fuse_all"](stops)).removeSplitter()
+
     meta = {"boss_pts": boss_pts, "slot_zs": zs, "slot_h": slot_h, "slot_d": slot_d,
-            "supports": p["supports"]["rects"], "R": R}
+            "supports": p["supports"]["rects"], "R": R, "n_stops": len(stops)}
     return base, meta
+
+
+def build_stops(p):
+    """按 plan.stops.items 建每个刚性侧挡块，返回 [shape]。
+    侧挡块 = 一个盒：x/y 从内壁（或后壁）伸到板边 + fit，z 从地板顶到坐实板顶（只框住板厚，不高出板顶）。
+    左右挡块穿过 5 根螺柱的柱身（柱是根，实心不悬空）；后挡块从后内壁向前凸出（壁肋）。无弹性件。"""
+    out = []
+    sp = p.get("stops") or {}
+    for it in sp.get("items", []):
+        r = it["rect_case"]; z0, z1 = it["z"]
+        out.append(_box(r[0], r[1], r[2], r[3], z0, z1))
+    return out
 
 
 def build_lid(p, lib, meta):
@@ -324,19 +347,22 @@ def _selfcheck(p, lib, base, lid, meta):
     r["S7"] = bool(abs(bb.ZMax - (Hb + relief_d + ledge_t)) < 1e-3 and abs(base.BoundBox.ZLength - Hb) < 1e-3)
     r["_S7"] = {"total_h": round(bb.ZMax, 3), "base_h": round(base.BoundBox.ZLength, 3)}
 
-    # S8 PCB 固定：卡槽内探针应为空；每个板托正上方（板底 − 0.1 到板底）应有料（托住板）
+    # S8 PCB 固定（v3）：板放得进去 = 板盒四边 0.5 宽带内（板厚 z 范围）无料；每个板托正上方（板底 − 0.2 到板底）应有料（托住板）
+    #   （v1/v2 查的是「卡槽内无料」；卡槽取消后同一条断言改量板盒本身——底壳不能伸进板所在的空间）
     zs = meta["slot_zs"]
     fit = p["outer"]["pcb_fit"]
     bw, bh = p["board"]["size"]
-    in_slot = [probe(base, ox, oy, ox + bw, oy + 0.5, zs + 0.02, zs + meta["slot_h"] - 0.02),
-               probe(base, ox, oy + bh - 0.5, ox + bw, oy + bh, zs + 0.02, zs + meta["slot_h"] - 0.02),
-               probe(base, ox, oy, ox + 0.5, oy + bh, zs + 0.02, zs + meta["slot_h"] - 0.02),
-               probe(base, ox + bw - 0.5, oy, ox + bw, oy + bh, zs + 0.02, zs + meta["slot_h"] - 0.02)]
+    # z 范围用坐实板盒（实测总厚 1.694）；旧写法 zs + slot_h = 板基 1.6 + fit，上沿高出板顶 0.086
+    _sx0, _sy0, _sx1, _sy1, _szb, _szt = pcb_box_seated(p)
+    in_slot = [probe(base, ox, oy, ox + bw, oy + 0.5, _szb + 0.02, _szt - 0.02),
+               probe(base, ox, oy + bh - 0.5, ox + bw, oy + bh, _szb + 0.02, _szt - 0.02),
+               probe(base, ox, oy, ox + 0.5, oy + bh, _szb + 0.02, _szt - 0.02),
+               probe(base, ox + bw - 0.5, oy, ox + bw, oy + bh, _szb + 0.02, _szt - 0.02)]
     on_support = [probe(base, r_[0] + ox + 0.2, r_[1] + oy + 0.2, r_[2] + ox - 0.2, r_[3] + oy - 0.2, zs - 0.2, zs - 0.01)
                   for r_ in p["supports"]["rects"]]
     r["S8"] = bool(all(v == 0 for v in in_slot) and all(v > 0 for v in on_support) and len(on_support) == 4)
-    r["_S8"] = {"slot_should_be_0": in_slot, "on_support_should_be_gt0": on_support,
-                "zs": round(zs, 3), "slot_h": round(meta["slot_h"], 3), "fit": fit}
+    r["_S8"] = {"board_edges_in_base_should_0": in_slot, "on_support_should_be_gt0": on_support,
+                "zs": round(zs, 3), "seated_top": round(_szt, 3), "fit": fit}
 
     # S10 板下净空：每个 MX 中心孔（Ø4.0）正下方、从地板顶到板底，在底壳里应为空（中心导向柱 5.5 伸到这里）
     z0 = p["z"]["eda_to_case"]
@@ -444,6 +470,47 @@ def _selfcheck(p, lib, base, lid, meta):
                  "under_bar_in_base_should_0": under_bar, "bar_present_should_gt0": has_bar,
                  "bar_too_thin": thin, "n_bars": len(cl["items"]), "seated_board_box": [round(v, 3) for v in pcb_box_seated(p)],
                  "bar_z": [cz0, cz1]}
+
+    # ---- S14 底壳单独把板【框住】（用户 2026-12-08 定：底壳固定、上壳压板；v2 实物『底座固定不住电路板，只垫起来了』）----
+    # v2 真正的缺陷不是没压，是板没被框住：左右各能晃 7.6、前后 0.2/1.2。这里**只用 base**，对坐实板盒量底壳给的 x/y 约束：
+    #   (a) 左：每个左挡块投影下、板左边 − fit − 0.05 … 板左边 − 0.02 这层（贴板缝外侧）、板厚 z 范围内有料
+    #   (b) 右：同理，板右边 + fit 外侧
+    #   (c) 后：每个后挡块贴板缝外侧有料；前：前内壁本身（留边 = fit）在板前边 − fit − 0.05 … − 0.02 有料
+    #   (d) 底壳在「每个挡块矩形外扩 1.0 × 坐实板盒」范围内的料 = 0（不穿板）。【12-08 纠错】首版只量 plan 挡块盒本身：
+    #       变异把挡块往板内延伸 0.5，料在 plan 盒之外 → 量不到。外扩 1.0 把「挡块附近任何伸进板的料」都抓进来
+    #   (e) 挡块 z 顶 ≤ 坐实板顶 + 1e-3（不高出板顶，不进压条层）
+    #   (f) USB 开口（内缩 0.05、贯穿后壁 1.0、开口自身 z 范围）在底壳里 = 0（后挡不堵口）。
+    #       【12-08 纠错】首版把探针 z 上限写成 min(开口顶, 板顶) − 0.05：开口底 7.40 > 板顶 7.294 → 盒高为负。
+    #       开口整个在板顶上方，挡块只要 ≤ 板顶 就碰不到它——探针量开口自身 z 范围才抓得到「挡块高出板顶堵口」
+    #   (g) 左/右/后各 ≥ 1 块
+    sp = p.get("stops") or {"items": []}
+    ox_, oy_ = p["outer"]["pcb_origin"]; W_, H_ = p["board"]["size"]; fit_ = p["outer"]["pcb_fit"]
+    sz = sp["z"]; zb_, zt_ = sz["bottom"], sz["top"]; seated_top_ = sz["seated_board_top"]
+    side_l, side_r, side_b, side_f, in_board, tops = [], [], [], [], [], []
+    eps = 0.05
+    for it in sp["items"]:
+        rr = it["rect_case"]
+        in_board.append(round(base.common(_box(rr[0] - 1.0, rr[1] - 1.0, rr[2] + 1.0, rr[3] + 1.0, zb_, zt_)).common(board).Volume, 4))
+        tops.append(round(zt_ - seated_top_, 4))
+        if it["edge"] == "left":
+            side_l.append(probe(base, ox_ - fit_ - eps, rr[1] + 0.1, ox_ - 0.02, rr[3] - 0.1, zb_ + 0.1, zt_ - 0.1))
+        elif it["edge"] == "right":
+            side_r.append(probe(base, ox_ + W_ + 0.02, rr[1] + 0.1, ox_ + W_ + fit_ + eps, rr[3] - 0.1, zb_ + 0.1, zt_ - 0.1))
+        elif it["edge"] == "back":
+            side_b.append(probe(base, rr[0] + 0.1, oy_ + H_ + 0.02, rr[2] - 0.1, oy_ + H_ + fit_ + eps, zb_ + 0.1, zt_ - 0.1))
+    cx0_ = p["outer"]["cavity"][0]
+    side_f.append(probe(base, cx0_ + W_ / 2 - 10, oy_ - fit_ - eps, cx0_ + W_ / 2 + 10, oy_ - 0.02, zb_ + 0.1, zt_ - 0.1))
+    u_ = p["usb"]; ux_ = u_["center_x"] + ox_; cy1_ = p["outer"]["cavity"][3]
+    zlo_, zhi_ = p["z"]["eda_to_case"] + u_["z_bottom"], p["z"]["eda_to_case"] + u_["z_top"]
+    usb_blk = probe(base, ux_ - u_["width"] / 2 + 0.05, cy1_, ux_ + u_["width"] / 2 - 0.05, cy1_ + 1.0, zlo_ + 0.05, zhi_ - 0.05)
+    n_l, n_r, n_b = (sum(1 for it in sp["items"] if it["edge"] == e) for e in ("left", "right", "back"))
+    r["S14"] = bool(sp["items"]) and all(v > 0 for v in side_l) and all(v > 0 for v in side_r) \
+        and all(v > 0 for v in side_b) and all(v > 0 for v in side_f) and all(v == 0 for v in in_board) \
+        and all(v <= 1e-3 for v in tops) and usb_blk == 0 and n_l >= 1 and n_r >= 1 and n_b >= 1
+    r["_S14"] = {"left_stop_should_gt0": side_l, "right_stop_should_gt0": side_r, "back_stop_should_gt0": side_b,
+                 "front_wall_should_gt0": side_f, "stop_in_board_should_0": in_board, "stop_top_above_seated_should_<=0": tops,
+                 "usb_hole_blocked_should_0": usb_blk, "n": {"left": n_l, "right": n_r, "back": n_b},
+                 "stop_z": [zb_, zt_], "seated_top": seated_top_, "fit": fit_}
 
     # S3（v2）：顶盖**板体** z 范围 = [壁顶, 壁顶 + 让位 + 台阶]。压条从背面伸下来，整体包围盒下沿 = 压条底，
     # 所以 S3 不能再量包围盒——量「让位层顶面之上、压条投影之外」有没有料：取压条不在的左侧留边区一根细柱
@@ -587,6 +654,49 @@ def selfcheck_mutation(p, lib, base, lid, meta):
     p_1 = _copy.deepcopy(p); p_1["clamps"]["items"] = p_1["clamps"]["items"][:1]
     r_, _ = _selfcheck(p_1, lib, base, lid, meta); res["M_S12f_single_bar"] = (not r_["S12"])
 
+    # ---- S14 变异（底壳单独框住板；v2 实物『只垫起来了』的真实缺陷）----
+    lt = p["stops"]; lz = lt["z"]
+    ox_l, oy_l = p["outer"]["pcb_origin"]; W_l, H_l = p["board"]["size"]
+    items0 = lt["items"]
+    # M_S14a 【复现 v2】把全部侧挡块从底壳里切掉（只托不框）→ S14(a)(b)(c) 必须触发。v2 的端到端复现
+    big = []
+    for it in items0:
+        rr = it["rect_case"]
+        big.append(_box(rr[0] - 0.5, rr[1] - 0.5, rr[2] + 0.5, rr[3] + 0.5, lz["bottom"] - 0.5, lz["top"] + 0.5))
+    base_la = base.cut(lib["fuse_all"](big)).removeSplitter()
+    r_, _ = _selfcheck(p, lib, base_la, lid, meta); res["M_S14a_no_stop_v2_replay"] = (not r_["S14"])
+    # M_S14b 左挡块离板边远 1.0（板能左右晃）：把左挡块贴板面那一侧切掉 1.0（实体）→ 贴板缝探针层 [板边−fit−0.05, 板边−0.02] 无料 → (a) 触发
+    #   （首版只改 plan 副本：探针位置按【板边】算不按挡块 rect 算 → plan 改了探针不动、实体没变 → 没触发。变异构造错）
+    base_lb = base
+    for it in items0:
+        if it["edge"] == "left":
+            rr = it["rect_case"]
+            base_lb = base_lb.cut(_box(rr[2] - 1.0, rr[1] - 0.1, rr[2] + 0.1, rr[3] + 0.1, lz["bottom"] - 0.1, lz["top"] + 0.1)).removeSplitter()
+    r_, _ = _selfcheck(p, lib, base_lb, lid, meta); res["M_S14b_stop_away_from_board"] = (not r_["S14"])
+    # M_S14c 挡块伸进板盒（穿板）：第 0 个挡块往板内延伸 0.5（实体）→ (d) + S12a 触发
+    it0 = items0[0]; r0 = it0["rect_case"]
+    if it0["edge"] == "back":
+        ext = _box(r0[0], r0[1] - 0.5, r0[2], r0[1], lz["bottom"], lz["top"])
+    elif it0["edge"] == "left":
+        ext = _box(r0[2], r0[1], r0[2] + 0.5, r0[3], lz["bottom"], lz["top"])
+    else:
+        ext = _box(r0[0] - 0.5, r0[1], r0[0], r0[3], lz["bottom"], lz["top"])
+    base_lc = base.fuse(ext).removeSplitter()
+    r_, _ = _selfcheck(p, lib, base_lc, lid, meta); res["M_S14c_stop_through_board"] = (not r_["S14"]) and (not r_["S12"])
+    # M_S14d 挡块高出板顶进压条层：第 0 个挡块实体加高到坐实板顶 + 1.0；探针 z 上限从 plan.stops.z.top 读 → plan 副本同步抬 z.top → (e) tops > 0
+    #   （只改实体不改 plan：in_board 盒 z 仍 ≤ 板顶，tops 仍 = 0 → (e) 抓不到。plan 与实体必须一起改）
+    p_d = _copy.deepcopy(p); p_d["stops"]["z"]["top"] = round(lz["seated_board_top"] + 1.0, 3)
+    p_d["stops"]["items"][0]["z"][1] = p_d["stops"]["z"]["top"]
+    base_ld = base.fuse(_box(r0[0], r0[1], r0[2], r0[3], lz["top"] - 0.01, p_d["stops"]["z"]["top"])).removeSplitter()
+    r_, _ = _selfcheck(p_d, lib, base_ld, lid, meta); res["M_S14d_stop_above_board"] = (not r_["S14"]) and r_["_S14"]["stop_top_above_seated_should_<=0"][0] > 0
+    # M_S14e 只剩左边（右/后没有）：plan 副本 items 只留 left → (g) 触发
+    p_f = _copy.deepcopy(p); p_f["stops"]["items"] = [it for it in p_f["stops"]["items"] if it["edge"] == "left"]
+    r_, _ = _selfcheck(p_f, lib, base, lid, meta); res["M_S14e_no_right_back"] = (not r_["S14"])
+    # M_S14f 后挡堵 USB 口：在开口 x 范围、后壁内侧塞一块（z 在开口自身范围 7.40–10.91 内；挡块若高出板顶伸进开口就是这后果）→ (f) usb_blk > 0
+    ux0_ = p["usb"]["center_x"] + ox_l - p["usb"]["width"] / 2 + 0.2; cy1_ = p["outer"]["cavity"][3]
+    z_lo_m = p["z"]["eda_to_case"] + p["usb"]["z_bottom"] + 0.1; z_hi_m = p["z"]["eda_to_case"] + p["usb"]["z_top"] - 0.1
+    base_lg = base.fuse(_box(ux0_, oy_l + H_l + 0.2, ux0_ + 2.0, cy1_ + 0.5, z_lo_m, z_hi_m)).removeSplitter()
+    r_, _ = _selfcheck(p, lib, base_lg, lid, meta); res["M_S14f_usb_blocked"] = (not r_["S14"]) and r_["_S14"]["usb_hole_blocked_should_0"] > 0
     return res, all(res.values())
 
 

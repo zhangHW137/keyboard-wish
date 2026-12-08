@@ -411,7 +411,8 @@ def plan(place, comps, ms, inputs=None, bodies_doc=None, via_list=None):
 
     # ---- 顶盖固定点（用户决定 2026-12-07：左侧留边 2 柱 + 右区 3 柱，无卡扣；2026-12-08 改：3 柱也挪到留边里，板外）。位置由脚本找，不写死 ----
     outer_d = {"rect": [round(v, 3) for v in outer], "size": [round(outer[2], 3), round(outer[3], 3)],
-               "pcb_origin": [round(v, 3) for v in pcb_origin]}
+               "pcb_origin": [round(v, 3) for v in pcb_origin],
+               "cavity": [round(v, 3) for v in cavity]}          # 挡块规划要知道内壁位置
     body_tbl = body_table(comps, bodies_doc or {"footprints": {}})
     obstacles = top_obstacles(comps, body_tbl) if (lcd_bb and usb_bb and n_keys) else []
     mount = (plan_mount(axes, key_cap, lcd_win, usb_bb, plug_channel, outer_d, cap, fdm, lm, mx, em, issues,
@@ -445,6 +446,11 @@ def plan(place, comps, ms, inputs=None, bodies_doc=None, via_list=None):
     #（全在同一条边上，板绕那条边还能翘）。独立成函数，变异直接喂
     cl = lm.get("pcb_clamp", {})
     clamp_hits = check_clamps(clamps["items"], pcb_rect, cl.get("min_count", 2), issues)
+    # ---- 底壳刚性侧挡块（用户 2026-12-08 定：底壳固定、上壳压板；弹性挡块 pcb_latch 已被可行性探针证伪）----
+    stops = (plan_stops(W, H, clamps, fdm, lm, z, pcb_t_total, pcb_origin, outer_d, mount, usb_win, issues)
+             if (lcd_bb and usb_bb and n_keys) else {"items": [], "n": 0})
+    stop_hits = check_stops(stops["items"], W, H, pcb_origin, outer_d, [it["rect_case"] for it in clamps.get("items", [])],
+                            usb_win, lm.get("pcb_stop", {"n": {}}), fit, fdm["min_feature_mm"], issues) if stops["items"] else []
 
     out = {
         "note": "enclosure_plan.py 规划（mm，EDA 坐标：原点=板左下角，y 向上）。外壳坐标 = EDA 坐标 + pcb_origin。",
@@ -474,12 +480,18 @@ def plan(place, comps, ms, inputs=None, bodies_doc=None, via_list=None):
         "usb": usb_win, "usb_body": [round(v, 3) for v in usb_bb] if usb_bb else None,
         "outer": {**outer_d,
                   "wall": wall, "pcb_origin": [round(v, 3) for v in pcb_origin],
-                  "cavity": [round(v, 3) for v in cavity], "pcb_fit": fit, "min_feature": fdm["min_feature_mm"]},
+                  "cavity": [round(v, 3) for v in cavity], "pcb_fit": fit, "min_feature": fdm["min_feature_mm"],
+                  # 【12-08 v3】沿内壁的 PCB 卡槽取消：v1/v2 的卡槽上不封口、只托不卡；v3 = 板托托底 + 刚性侧挡块框住 x/y（pcb_stop）+ 顶盖压条压顶。
+                  # 侧挡块从内壁伸到板边、穿过卡槽所在位置。设 true 可恢复旧几何（enclosure_build.build_base 消费）
+                  "slot": False,
+                  "_slot_note": "v1/v2 遗留：槽深 1.0、槽高 = 板厚 + fit、上不封口 → 板只被托住，什么都卡不住（用户看 v2 实物：『只垫起来了』）。v3 取消"},
         "plug_channel": plug_channel,
         "edge_margin": {k: round(v, 3) for k, v in em.items()},
         "supports": supports, "below_pts": below_pts,
         "boss_vs_pcb": {"pcb_rect_case": [round(v, 3) for v in pcb_c], "boss_r": lm["screw"]["boss_od"] / 2, "hits": boss_hits},
         "clamp_check": {"problems": clamp_hits, "min_count": lm.get("pcb_clamp", {}).get("min_count", 2)},
+        "stops": stops,
+        "stop_check": {"problems": stop_hits, "want": lm.get("pcb_stop", {}).get("n", {})},
         "relief_zones": [{"part": rz["part"], "rect": [round(rz["rect"][0] + pcb_origin[0], 3), round(rz["rect"][1] + pcb_origin[1], 3),
                                                       round(rz["rect"][2] + pcb_origin[0], 3), round(rz["rect"][3] + pcb_origin[1], 3)],
                           "depth": rz["depth"], "floor_z": round(rz["floor_eda"] + z["eda_to_case"], 3)} for rz in relief_zones],
@@ -795,6 +807,166 @@ def plan_clamps(W, H, obstacles, lid_holes, mx, fdm, lm, z, pcb_t, pcb_origin, i
             "coords": "rect = EDA 坐标（原点=板左下角）；rect_case = 外壳坐标；z = 外壳坐标"}
 
 
+
+
+def plan_stops(W, H, clamps, fdm, lm, z, pcb_t, pcb_origin, outer, mount, usb, issues):
+    """底壳刚性侧挡块（用户 2026-12-08 定：『底壳固定、上壳压电路板』；弹性挡块 pcb_latch 已被可行性探针证伪，见 stackup）。
+
+    分工：底壳 = 托（板托）+ 框（本函数的侧挡块，定位 x/y）；上壳 = 压（压条压顶）。
+    侧挡块 = 刚性凸台，从内壁伸到板边 + fit，z 盖住板厚；无弹性件、可打印。
+      左右侧挡：x 从内壁 cx0/cx1 到板边 ∓ fit（跨整个留边，穿过 5 根柱身——柱就是它的根）；沿 y 取 n 段，避开柱身圆柱面与桥
+      后挡：y 从后内壁 cy1 向前凸出（留边 − fit），顶住板后边；沿 x 取 n 段，避开 USB 开口 keepout
+      前边：前留边 0.2 = fit，前内壁天然限位，不做挡块
+    断言 check_stops（独立函数，变异直接喂）：N1 数量 = 登记；N2 挡块贴板面到板边 = fit（±0.01）；N3 挡块 ∩ 压条投影 = 0（z 上限 = 板顶，仍要求 xy 不叠，防 z 登记漂移）；
+    N4 后挡不堵 USB 开口（含 usb_wall_keep）；N5 左右后三向都有（板不能平移）；N6 挡块长 ∈ [min_len, max_len]；N7 挡块不碰板托（板托在板内，天然不碰；显式断言防漂移）。
+    """
+    st = lm["pcb_stop"]
+    fit, mf = fdm["fit_clearance_mm"], fdm["min_feature_mm"]
+    n, min_l, max_l = st["n"], st["min_len_mm"], st["max_len_mm"]
+    ox, oy = pcb_origin
+    cx0, cy0, cx1, cy1 = outer["cavity"]
+    seated_bot = (z["pcb_bottom"] + z["eda_to_case"]) - fit
+    seated_top = seated_bot + pcb_t
+    floor_t = z["case_floor_t"]
+    below = st["stop_below_mm"]
+    bosses = [(s["x"], s["y"]) for s in mount.get("screws", [])]
+    boss_r = mount["screw"]["boss_od"] / 2
+    # 可打印性
+    if cy1 - (oy + H) - fit < mf - 1e-9:
+        issues.append(f"N0 后挡块凸出高 {cy1 - (oy + H) - fit:.2f} < min_feature {mf}（壁肋打不实）")
+    # z：左右从地板起（穿柱身、柱为根）；后挡也从地板起（与后壁一体）
+    z_lo = floor_t if st.get("edge_stop_from_floor", True) else round(seated_bot - below, 3)
+    z_hi = seated_top
+    items = []
+
+    # ---- 左右侧挡：沿 y 找不碰柱身（外接方 + mf）的区间，取 n 段 ----
+    def runs_along(lo, hi, blocked):
+        """[lo,hi] 里去掉 blocked 区间后的自由区间列表。"""
+        free, cur = [], [lo, hi]
+        for b0, b1 in sorted(blocked):
+            if b1 <= cur[0] or b0 >= cur[1]:
+                continue
+            if b0 > cur[0]:
+                free.append([cur[0], b0])
+            cur = [max(cur[0], b1), cur[1]]
+        if cur[1] - cur[0] > 1e-9:
+            free.append(cur)
+        return free
+
+    for edge in ("left", "right"):
+        want = n.get(edge, 0)
+        blocked = [[sy - boss_r - mf, sy + boss_r + mf] for sx, sy in bosses
+                   if (edge == "left" and sx < ox) or (edge == "right" and sx > ox + W)]
+        # 前后各让 mf 给圆角/壁
+        free = [r for r in runs_along(oy - fit + mf, oy + H + fit - mf, blocked) if r[1] - r[0] >= min_l]
+        if not free:
+            issues.append(f"N1 {edge} 边找不到 ≥{min_l} 的放挡块区间（柱身/圆角占满）"); continue
+        # 【12-08 纠错】首版把 want 个全塞进最长段：右 2 段各 10.088 中间只隔 0.53 —— FDM 会粘成一块，等于 1 个挡块。
+        # 改：每段最多放 (段长 + 2mf) // (max_len + 2mf) 个（按满长算，保证段内相邻挡块间隔 ≥ 2mf），不够的分散到别的段
+        free.sort(key=lambda r: r[1] - r[0], reverse=True)
+        plan_alloc, left = [], want
+        for r in free:
+            cap = max(1, int((r[1] - r[0] + 2 * mf) // (max_l + 2 * mf)))
+            take = min(cap, left)
+            if take > 0:
+                plan_alloc.append((r, take)); left -= take
+            if left <= 0:
+                break
+        if left > 0:
+            room = free[0][1] - free[0][0]
+            issues.append(f"N1 {edge} 边可用段 {[round(r[1]-r[0],1) for r in free]} 放不下 {want} 个 ≥{min_l} 的挡块"); continue
+        x0, x1 = (cx0, ox - fit) if edge == "left" else (ox + W + fit, cx1)
+        i = 0
+        for (f0, f1), take in plan_alloc:
+            room = f1 - f0
+            # 段内：两端与块间各留 ≥ 2mf；seg = min(max_l, (room − (take+1)·2mf)/take)，保证 N8（间隔 ≥ 2mf）不报
+            seg = round(min(max_l, (room - (take + 1) * 2 * mf) / take), 3)
+            gap = round((room - take * seg) / (take + 1), 3)
+            for k in range(take):
+                y0 = round(f0 + gap * (k + 1) + seg * k, 3)
+                items.append({"edge": edge, "i": i, "rect_case": [round(x0, 3), y0, round(x1, 3), round(y0 + seg, 3)], "len": seg,
+                              "z": [z_lo, round(z_hi, 3)], "dir": "x" if edge == "left" else "-x", "band": [round(f0, 3), round(f1, 3)]})
+                i += 1
+
+    # ---- 后挡：从后内壁 cy1 向前凸出，沿 x 避开 USB 开口 keepout ----
+    want = n.get("back", 0)
+    ux = usb["center_x"] + ox
+    keep = st.get("usb_wall_keep_mm", mf)
+    usb_k = [ux - usb["width"] / 2 - keep, ux + usb["width"] / 2 + keep]
+    # 也避开左右侧挡块（它们贴到内壁，后挡与左右挡在角落相交是允许的——都是底壳料；但 USB 开口必须避）
+    free = [r for r in runs_along(cx0 + mf, cx1 - mf, [usb_k]) if r[1] - r[0] >= min_l]
+    if not free:
+        issues.append(f"N1 后边找不到 ≥{min_l} 的放挡块区间（USB 开口占满）")
+    else:
+        # 按可用段长度比例分配 want 个：至少 1 个在最长段；其余放到够长的段
+        free.sort(key=lambda r: r[1] - r[0], reverse=True)
+        placed, left = [], want
+        for k, r in enumerate(free):
+            take = min(left, max(1, int((r[1] - r[0] + 2 * mf) // (min_l + 2 * mf))) if k == 0 else max(0, int((r[1] - r[0] + 2 * mf) // (min_l + 2 * mf))))
+            take = min(take, left)
+            if take <= 0:
+                continue
+            room = r[1] - r[0]
+            seg = round(min(max_l, (room - (take - 1) * 2 * mf) / take), 3)
+            gap = round((room - take * seg) / (take + 1), 3)
+            for i in range(take):
+                x0 = round(r[0] + gap * (i + 1) + seg * i, 3)
+                placed.append({"edge": "back", "i": len(placed), "rect_case": [x0, round(oy + H + fit, 3), round(x0 + seg, 3), cy1],
+                               "len": seg, "z": [z_lo, round(z_hi, 3)], "dir": "-y"})
+            left -= take
+            if left <= 0:
+                break
+        if left > 0:
+            issues.append(f"N1 后边放不下 {want} 个挡块（USB 开口 keepout 切断后只剩 {want - left} 个位置）")
+        items += placed
+    return {"items": items, "n": len(items), "want": dict(n),
+            "z": {"bottom": z_lo, "top": round(z_hi, 3), "seated_board_top": round(seated_top, 3), "seated_board_bottom": round(seated_bot, 3)},
+            "fit": fit, "usb_keepout_x": [round(v, 3) for v in usb_k], "back_stop_depth": round(cy1 - (oy + H + fit), 3),
+            "coords": "_case = 外壳坐标（mm）"}
+
+
+def check_stops(items, W, H, pcb_origin, outer, clamps, usb, st, fit, mf, issues):
+    """断言 N（独立于 plan_stops 的选点；变异直接喂）。"""
+    ox, oy = pcb_origin
+    cx0, cy0, cx1, cy1 = outer["cavity"]
+    min_l, max_l = st["min_len_mm"], st["max_len_mm"]
+    cnt, bad = {}, []
+    for it in items:
+        e = it["edge"]; cnt[e] = cnt.get(e, 0) + 1
+        r = it["rect_case"]
+        L = r[3] - r[1] if e in ("left", "right") else r[2] - r[0]
+        # N2 贴板面：left → r[2] = ox − fit；right → r[0] = ox + W + fit；back → r[1] = oy + H + fit
+        face = {"left": r[2] - (ox - fit), "right": r[0] - (ox + W + fit), "back": r[1] - (oy + H + fit)}[e]
+        if abs(face) > 0.01:
+            issues.append(f"N2 {e}#{it['i']} 挡块贴板面偏离板边+fit {face:+.3f}（不是 fit {fit}）"); bad.append("N2")
+        if not (min_l - 1e-6 <= L <= max_l + 1e-6):
+            issues.append(f"N6 {e}#{it['i']} 挡块长 {L:.2f} ∉ [{min_l}, {max_l}]"); bad.append("N6")
+        # N3 ∩ 压条投影 = 0
+        for c in clamps:
+            if overlap2d(r, c) > 1e-9:
+                issues.append(f"N3 {e}#{it['i']} 挡块与压条投影重叠"); bad.append("N3")
+        # N4 后挡不堵 USB 开口
+        if e == "back":
+            ux = usb["center_x"] + ox; keep = st.get("usb_wall_keep_mm", 0.8)
+            if overlap2d(r, [ux - usb["width"] / 2 - keep, cy1 - 5, ux + usb["width"] / 2 + keep, cy1]) > 1e-9:
+                issues.append(f"N4 后挡 #{it['i']} 伸进 USB 开口 keepout"); bad.append("N4")
+        # N7 板托在板内，挡块在板外：显式断言防漂移（挡块伸到板上就会压到板边器件）
+        if overlap2d(r, [ox, oy, ox + W, oy + H]) > 1e-9:
+            issues.append(f"N7 {e}#{it['i']} 挡块伸进板投影（应在板边外侧）"); bad.append("N7")
+    for e, k in st["n"].items():
+        if cnt.get(e, 0) != k:
+            issues.append(f"N1 {e} 边挡块 {cnt.get(e, 0)} 个 ≠ 登记 {k}"); bad.append("N1")
+    if not (cnt.get("left") and cnt.get("right") and cnt.get("back")):
+        issues.append(f"N5 挡块没有覆盖 左/右/后 三向 {cnt}（板能平移）"); bad.append("N5")
+    # N8 同边相邻挡块间隔 ≥ 2×min_feature（间隔太小 FDM 粘成一块，等于 1 个挡块；12-08 右边 0.53 的教训）
+    for e in ("left", "right", "back"):
+        rs = sorted([it["rect_case"] for it in items if it["edge"] == e], key=lambda r: r[1] if e != "back" else r[0])
+        for a, b in zip(rs, rs[1:]):
+            g = (b[0] - a[2]) if e == "back" else (b[1] - a[3])
+            if 0 < g < 2 * mf - 1e-9:
+                issues.append(f"N8 {e} 边相邻挡块间隔 {g:.2f} < 2×min_feature {2*mf:.2f}（会粘成一块）"); bad.append("N8")
+    return bad
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="外壳规划：从 PCB 读数推导外壳参数并断言")
     ap.add_argument("--place", help="pcb_layout.py 输出（取板框）")
@@ -1021,6 +1193,48 @@ def selftest(ms):
     # 变异 Z2c：地板厚 4.3（筋贴柱侧高 = 5.5−4.3 = 1.2 < 1.6 → 薄片；内高 12.4−4.3 仍 ≥ 3 不触发 Z，隔离出 Z2 的高度条）
     m20 = copy.deepcopy(ms); m20["fdm"]["floor_mm"] = 4.3
     i21 = plan(place, comps, m20)[1]; res["Z2c"] = any("薄片" in s for s in i21)
+    # ---- 底壳刚性侧挡块变异（用户 2026-12-08 定：底壳固定、上壳压板）。正例对照 = 上面 g_cl ----
+    st_ok = g_cl["stops"]["items"]
+    res["stop_pass"] = (sum(1 for it in st_ok if it["edge"] == "left") == 2 and sum(1 for it in st_ok if it["edge"] == "back") == 2
+                        and not any(s.startswith("N") for s in g_is))
+    st_par = ms["lid_mount"]["pcb_stop"]
+    def _chk(items, st_, cl=None, usb=None):
+        iss = []; check_stops(items, W, H, g_cl["outer"]["pcb_origin"], {"cavity": g_cl["outer"]["cavity"]},
+                              cl if cl is not None else [c["rect_case"] for c in g_cl["clamps"]["items"]],
+                              usb or g_cl["usb"], st_, 0.2, ms["fdm"]["min_feature_mm"], iss); return iss
+    # N1 数量：只给左边 1 个
+    res["N1"] = any(s.startswith("N1 ") for s in _chk([it for it in st_ok if it["edge"] == "left"][:1], st_par))
+    # N2 贴板面偏了 0.3（挡块伸到板上 → 会压板边器件；离板边远 → 板能晃）
+    bad = copy.deepcopy(st_ok[:1]); bad[0]["rect_case"][2] += 0.3
+    res["N2"] = any(s.startswith("N2") for s in _chk(bad, st_par))
+    # N3 与压条投影重叠：直接喂一个落在右压条里的挡块
+    bad = copy.deepcopy(st_ok[:1]); bad[0]["rect_case"] = [181.2, 50.0, 183.2, 58.0]
+    res["N3"] = any(s.startswith("N3") for s in _chk(bad, st_par))
+    # N4 后挡伸进 USB keepout：直接喂
+    ux_ = g_cl["usb"]["center_x"] + g_cl["outer"]["pcb_origin"][0]
+    bad = [{"edge": "back", "i": 0, "rect_case": [ux_ - 3.0, g_cl["outer"]["pcb_origin"][1] + H + 0.2, ux_ + 3.0, g_cl["outer"]["cavity"][3]], "len": 6.0, "z": [2.0, 7.0]}]
+    res["N4"] = any(s.startswith("N4") for s in _chk(bad, st_par))
+    # N5 没有后挡（板 y 向能晃）：登记 back 2，只喂 left/right
+    res["N5"] = any(s.startswith("N5") for s in _chk([it for it in st_ok if it["edge"] != "back"], st_par))
+    # N6 太短：直接喂长 3 的挡块
+    bad = copy.deepcopy(st_ok[:1]); bad[0]["rect_case"][3] = bad[0]["rect_case"][1] + 3.0; bad[0]["len"] = 3.0
+    res["N6"] = any(s.startswith("N6") for s in _chk(bad, st_par))
+    # N7 伸进板投影：直接喂
+    bad = copy.deepcopy(st_ok[:1]); bad[0]["rect_case"][2] = g_cl["outer"]["pcb_origin"][0] + 2.0
+    res["N7"] = any(s.startswith("N7") for s in _chk(bad, st_par))
+    # N8 相邻挡块间隔太小（0.5 < 1.6）：把左 #1 往左 #0 挪到只隔 0.5
+    bad = [copy.deepcopy(it) for it in st_ok if it["edge"] == "left"]
+    if len(bad) >= 2:
+        bad[1]["rect_case"][1] = bad[0]["rect_case"][3] + 0.5; bad[1]["rect_case"][3] = bad[1]["rect_case"][1] + bad[1]["len"]
+    res["N8"] = any(s.startswith("N8") for s in _chk(bad, st_par))
+    # N0 后挡凸出太薄：后留边 = edge_margin.back(fit) + usb.mouth_protrude → 把 mouth_protrude 改 −0.4（后留边 1.2 → 0.8；− fit 0.2 = 0.6 < 0.8）
+    #   （第一次改 edge_margin.back=0.6 没触发：后留边不只由它决定，变异构造错——「变异没触发先怀疑变异构造」）
+    m0 = copy.deepcopy(ms); m0["usbc_16p"]["mouth_protrude_mm"] = -0.4
+    res["N0"] = any(s.startswith("N0") for s in plan(place, comps, m0)[1])
+    # N1 规划器放不下：左边登记 6 个（柱身把 y 切成 3 段，放不下 6 个 ≥8）
+    m1 = copy.deepcopy(ms); m1["lid_mount"]["pcb_stop"]["n"] = {"left": 6, "right": 2, "back": 2}
+    res["N1b"] = any(s.startswith("N1 left") for s in plan(place, comps, m1)[1])
+
     # 变异 W2：place 板框高度 +0.4（模拟误用中间版本）→ 走 main() 路径必须 exit 1 且报 W2
     import tempfile
     bad_place = dict(place); bad_place["board_mil"] = [W / MIL, (H + 0.4) / MIL]
@@ -1034,6 +1248,7 @@ def selftest(ms):
     # 正例本身必须 0 issues；每条变异都必须被对应断言抓到
     for k, ok in res.items():
         print("[变异 %s] 触发=%s" % (k, "是" if ok else "否"))
+    # 正例必须 0 issues（侧挡块在板边外侧，与板上压条天然不叠；合成板右压条铺满不影响）
     all_ok = (not gi) and all(res.values())
     print("[自检] %d 条断言全部可被触发：%s；正例 issues=%d" % (len(res), "是" if all(res.values()) else "否", len(gi)))
     print("[自检]", "通过" if all_ok else "失败")

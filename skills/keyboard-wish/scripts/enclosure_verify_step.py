@@ -151,10 +151,51 @@ def verify(pcb_step, case_step, plan_path, out_dir):
     if not bars:
         say("压条：0 条（plan 无 clamps —— v1 形态：板只被托住没被压住）")
 
+    # ---- 6b. 底壳单独框住板（V8；用户 2026-12-08：『底壳固定、上壳压板』）。【不信 plan 的挡块位置】----
+    # 做法：沿板四边各取一条「贴板缝外侧」的探针带（离板边 fit … fit+0.1，z = 坐实板厚范围），按 0.5 步长扫，
+    #       底壳在每步有没有料 → 有料段总长 / 最长有料段。板要被框住：左、右、后各至少 1 段 ≥ min_len 且总长 ≥ 阈值；前边 = 前内壁（留边 = fit）。
+    #       v1/v2 壳：那里只有 1.0 深卡槽的槽底（z 在板底以下）→ 板厚层无料 → 必须 FAIL。
+    #       探针带 z 用 STEP 板本体实测 z 范围内缩 0.1，x/y 用 STEP 板本体 bbox 外扩 fit —— 全部从 STEP 读，不用 plan.stops
+    step = 0.5
+    band_w = 0.1
+    z_lo, z_hi = seated_bottom + 0.1, seated_bottom + bt - 0.1
+    def scan(axis, fixed_lo, fixed_hi, start, end, outward):
+        """axis: 'x' 扫 x（前后边）或 'y' 扫 y（左右边）。fixed_*: 探针带在垂直方向的 [lo,hi]。返回 (有料段列表, 总长)。"""
+        hits, cur, s_ = [], None, start
+        t = start
+        while t <= end + 1e-9:
+            if axis == "x":
+                box = Part.makeBox(step, fixed_hi - fixed_lo, z_hi - z_lo, V(t, fixed_lo, z_lo))
+            else:
+                box = Part.makeBox(fixed_hi - fixed_lo, step, z_hi - z_lo, V(fixed_lo, t, z_lo))
+            has = base.common(box).Volume > 1e-6
+            if has and cur is None:
+                cur = t
+            if (not has) and cur is not None:
+                hits.append((round(cur, 2), round(t, 2))); cur = None
+            t += step
+        if cur is not None:
+            hits.append((round(cur, 2), round(t, 2)))
+        return hits, round(sum(b - a for a, b in hits), 3)
+    bx0, by0, bx1, by1 = ox, oy, ox + bw, oy + bh
+    edges = {}
+    edges["left"] = scan("y", bx0 - fit - band_w, bx0 - fit, by0, by1, -1)
+    edges["right"] = scan("y", bx1 + fit, bx1 + fit + band_w, by0, by1, +1)
+    edges["back"] = scan("x", by1 + fit, by1 + fit + band_w, bx0, bx1, +1)
+    edges["front"] = scan("x", by0 - fit - band_w, by0 - fit, bx0, bx1, -1)
+    min_len = 8.0
+    res["side_stops_STEP"] = {e: {"runs": v[0], "total": v[1], "longest": round(max((b - a for a, b in v[0]), default=0), 2)} for e, v in edges.items()}
+    for e, v in res["side_stops_STEP"].items():
+        say("侧挡 %-5s 贴板缝探针带内有料段 %s  总长 %.1f  最长 %.1f" % (e, v["runs"], v["total"], v["longest"]))
+    framed = all(res["side_stops_STEP"][e]["longest"] >= min_len for e in ("left", "right", "back", "front"))
+    res["framed_by_base_alone"] = framed
+    say("V8 底壳单独框住板（左/右/后/前 各有 ≥%.0f 长贴板挡块）：%s" % (min_len, "是" if framed else "否 ←←← 板能平移（v1/v2 形态：只托不框）"))
+
     # ---- 7. 判定 ----
     res["ok"] = (size_ok and res["base_x_pcb_mm3"] == 0 and res["lid_x_pcb_mm3"] == 0 and not res["boss_hits"]
                  and res["n_bars"] >= 2
-                 and all(b["gap_mm"] is not None and b["gap_mm"] >= 0.1 for b in bars))
+                 and all(b["gap_mm"] is not None and b["gap_mm"] >= 0.1 for b in bars)
+                 and framed)
     why = []
     if not size_ok: why.append("V1 板框/板厚")
     if res["base_x_pcb_mm3"]: why.append("底壳∩板 %.3f mm³" % res["base_x_pcb_mm3"])
@@ -162,6 +203,7 @@ def verify(pcb_step, case_step, plan_path, out_dir):
     if res["boss_hits"]: why.append("柱穿板 %s" % [b[0] for b in res["boss_hits"]])
     if res["n_bars"] < 2: why.append("压条 %d 条 < 2" % res["n_bars"])
     if any(b["gap_mm"] is None or b["gap_mm"] < 0.1 for b in bars): why.append("压条间隙不足")
+    if not framed: why.append("V8 底壳没框住板 %s" % {e: v["longest"] for e, v in res["side_stops_STEP"].items()})
 
     say("VERIFY %s" % ("PASS" if res["ok"] else "FAIL"))
     if why: say("FAIL 原因：" + "；".join(why))

@@ -1,0 +1,35 @@
+plan=D:\dianzi\嘉立创大赛\examples\keyboard\evidence\05c_enclosure\v3\plan_v3.json inputs={'place': 'C:/Users/zhang/AppData/Local/Temp/jlc_contest/r5/pcb_place_v5b.json', 'comps': 'examples/keyboard/evidence/05d_3d_model_fix/正式路径重验/pcb_comps.json', 'board_mm': [174.0, 75.2], 'bodies': 'D:\\dianzi\\嘉立创大赛\\skills\\keyboard-wish\\data\\footprint_bodies.json', 'n_vias': 114}
+BUILD_DATE=2026-12-08 15:36:34
+S1 PASS {'base': {'name': 'KWB_Base', 'valid': True, 'solids': 1, 'bbox': [193.2, 80.6, 9.1], 'volume_mm3': 43498.6, 'faces': 96, 'mesh_facets': 2676, 'mesh_solid': True, 'non_manifold': False, 'self_intersect': False, 'pass': True}, 'lid': {'name': 'KWB_Lid', 'valid': True, 'solids': 1, 'bbox': [193.2, 80.6, 4.91], 'volume_mm3': 29602.1, 'faces': 365, 'mesh_facets': 9916, 'mesh_solid': True, 'non_manifold': False, 'self_intersect': False, 'pass': True}}
+S10 PASS {'blocked_center_posts': {}, 'z_range': [2.0, 5.75]}
+S11 PASS {'pilot_blocked_should_0': {}, 'wall_should_full': {}, 'rib_above_rib_top_should_0': {}, 'screw_body_blocked_should_0[lid,base]': {}, 'pilot_too_small': {}, 'n_bosses': 5}
+S12 PASS {'base_in_seated_board_mm3': 0.0, 'boss_in_seated_board_should_0(diag)': {}, 'lid_in_seated_board_mm3': 0.0, 'under_bar_in_base_should_0': [0.0, 0.0, 0.0], 'bar_present_should_gt0': [3.71, 2.73, 5.684], 'bar_too_thin': [], 'n_bars': 3, 'seated_board_box': [9.6, 2.2, 183.6, 77.4, 5.6, 7.294], 'bar_z': [7.494, 9.1]}
+S14 PASS {'left_stop_should_gt0': [5.7501, 5.7501], 'right_stop_should_gt0': [4.6804, 4.6801], 'back_stop_should_gt0': [6.0619, 6.0619], 'front_wall_should_gt0': [5.094], 'stop_in_board_should_0': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 'stop_top_above_seated_should_<=0': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 'usb_hole_blocked_should_0': 0.0, 'n': {'left': 2, 'right': 2, 'back': 2}, 'stop_z': [2.0, 7.294], 'seated_top': 7.294, 'fit': 0.2}
+S2 PASS {'overlap_mm3': 0.0}
+S3 PASS {'lid_body_z_at_corner_col': [9.1, 12.4], 'expect': [9.1, 12.4], 'lid_bbox_z': [7.494, 12.4], 'bar_bottom_case': 7.494}
+S4 PASS {'reliefs_not_empty': [], 'rib_should_be_gt0': [0.612, 0.612], 'n_keys': 24}
+S5 PASS {'inside_should_be_0': [0.0, 0.0, 0.0, 0.0], 'outside_should_be_gt0': [0.75, 0.75]}
+S6 PASS {'hole_should_be_0': [0.0], 'wall_should_be_gt0': [1.65, 1.65], 'center_x_case': 169.599, 'width': 9.44, 'z_case': [7.4, 10.91]}
+S7 PASS {'total_h': 12.4, 'base_h': 9.1}
+S8 PASS {'board_edges_in_base_should_0': [0.0, 0.0, 0.0, 0.0], 'on_support_should_be_gt0': [5.9584, 5.9584, 5.9584, 5.9584], 'zs': 5.6, 'seated_top': 7.294, 'fit': 0.2}
+S9 PASS {'overlap_moved_mm3': 576.8155}
+M_S10_block_center_post PASS
+M_S11_block_pilot PASS
+M_S11c_lid_thru_blocked PASS
+M_S11d_pilot_too_small PASS
+M_S12a_boss_through_board PASS
+M_S12b_bar_presses_board PASS
+M_S12c_junk_under_bar PASS
+M_S12d_bar_missing PASS
+M_S12e_bar_too_thin PASS
+M_S12f_single_bar PASS
+M_S14a_no_stop_v2_replay PASS
+M_S14b_stop_away_from_board PASS
+M_S14c_stop_through_board PASS
+M_S14d_stop_above_board PASS
+M_S14e_no_right_back PASS
+M_S14f_usb_blocked PASS
+M_S4_fill_relief PASS
+M_S6_plug_usb PASS
+M_S8_remove_support PASS
+BUILD PASS files=11
