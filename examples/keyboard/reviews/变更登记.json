@@ -3,9 +3,12 @@
  "changes": [
   {
    "id": "ECR-001",
-   "title": "R2/R3 USB 串阻料号修正",
+   "title": "R2/R3 USB 串阻阻值修正（10kΩ → 22Ω C17557）",
+   "version": "v1.1",
    "status": "待批准",
    "gates_to_rerun": [
+    "G1",
+    "G2",
     "G3",
     "G4"
    ],

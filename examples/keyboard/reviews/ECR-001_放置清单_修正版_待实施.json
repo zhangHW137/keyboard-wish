@@ -2,7 +2,7 @@
   "projectId": "71897cb2bc3cba783ef6c0b086e2d03abb4be470c4255b4c7fb2c72a66560454",
   "schematicName": "Schematic1",
   "pageName": "P1",
-  "_note": "zone_layout.py 生成：按功能分区，坐标已过包围盒断言",
+  "_note": "ECR-001 v1.1 待实施版：由 放置清单_P1.json（HEAD，R2/R3 = C17414）仅改 R2/R3 两行的 name 与 symbolUuid 为 22Ω C17557。坐标/库/封装不变。用户批准 ECR-001 前不得应用。",
   "items": [
     {
       "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -33,8 +33,8 @@
     },
     {
       "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-      "name": "0805W8F1001T5E_C17513",
-      "symbolUuid": "e53e6dc510d04c78ab30b973136c05f9",
+      "name": "0805W8F2200T5E_C17557",
+      "symbolUuid": "d3b9deed753d4dcb90943347b5c42f64",
       "x": 190,
       "y": 710,
       "designator": "R2",
@@ -42,8 +42,8 @@
     },
     {
       "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-      "name": "0805W8F1001T5E_C17513",
-      "symbolUuid": "e53e6dc510d04c78ab30b973136c05f9",
+      "name": "0805W8F2200T5E_C17557",
+      "symbolUuid": "d3b9deed753d4dcb90943347b5c42f64",
       "x": 190,
       "y": 690,
       "designator": "R3",
@@ -678,6 +678,5 @@
         "height": 274
       }
     }
-  },
-  "_fix_2026_12_07": "R2/R3 由 10kΩ C17414 改为 1kΩ C17513（USB D+/D- 串阻，需求书 v0.6 第 114/138 行）；此前放置清单手写错料，bom_check.py 抓出"
+  }
 }

@@ -24,14 +24,14 @@
    "title": "每颗贴片料的库存已在贴片库页面核实（实时，不可脚本化）",
    "type": "manual",
    "result": "unverified",
-   "detail": "逐颗打开 jlc-smt.com 搜索页，看「加入购物车」是否可点"
+   "detail": "逐颗打开 jlc-smt.com 详情页，看「库存总量」与「加入购物车」是否可点；视口窄时价格区会被挤出，先确认看到了再下结论"
   },
   {
    "id": "G2-04",
-   "title": "规格书推荐型号的电流/电压已对手册核实（AW9364 教训）",
+   "title": "关键参数已对照原厂一手文档（型号手册 / 芯片厂商设计指南），不是二手来源",
    "type": "manual",
    "result": "unverified",
-   "detail": "读原厂手册，记录页码与参数"
+   "detail": "逐项读原文并记章节或页码。范围不只「屏厂推荐型号」：阻值/容值/电流/电压这类设计参数同样算。教训：AW9364 每路 20mA；USB 串阻 1kΩ（乐鑫指南 §1.3.13 为 22/33Ω）"
   },
   {
    "id": "G2-05",
@@ -39,14 +39,22 @@
    "type": "manual",
    "result": "unverified",
    "detail": "读需求书 P5/P7 项"
+  },
+  {
+   "id": "G2-06",
+   "title": "计划 BOM 每颗料写明选型依据（来源 + 定位）；无出处的参数不能进 BOM",
+   "type": "cmd",
+   "result": "fail",
+   "detail": "  ✗ C15850 电容 10uF 10V —— 依据: (空)\n  ✗ C17414 电阻 10kΩ 1%（EN 上拉 R1） —— 依据: (空)\n  ✗ C17513 电阻 1kΩ 1%（USB D+/D- 串阻 R2/R3） —— 依据: (空)\n  ✗ C27834 电阻 5.1kΩ 1%（USB-C CC1/CC2 下拉，UFP 必需） —— 依据: (空)\n  ✗ (自购) 按键轴 MX 5针 静音红 —— 依据: (空)\n  ✗ C9900183751 屏幕 1.69寸 IPS 240x280 ST7789V2 —— 依据: (空)",
+   "exit": 1
   }
  ],
  "summary": {
   "pass": 2,
-  "fail": 0,
+  "fail": 1,
   "unverified": 3,
   "skipped": 0
  },
- "verdict": "待人工确认",
+ "verdict": "不通过",
  "project": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard"
 }

@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""BOM 交叉核对（放行门禁）：板上每颗器件的立创编号 ↔ 计划 BOM 逐颗对照。
+"""BOM 交叉核对（放行门禁）：板上每颗器件的立创编号 ↔ 计划 BOM 逐颗对照；另可查计划是否写明选型依据。
 
 为什么需要它（2026-12-07 真实事故）：
-  原理图放置清单是手写的，R2/R3（USB D+/D- 串阻，计划 1kΩ C17513）被写成 10kΩ C17414。
+  原理图放置清单是手写的，R2/R3（USB D+/D- 串阻，当时计划 1kΩ C17513）被写成 10kΩ C17414。
   网表自检、几何校验、原理图 DRC、PCB 布局断言、PCB 真 DRC **全部通过**——
   因为这些检查只证明「接对了脚」，不证明「这颗料是计划里的那颗」。
   直到导出 BOM 与计划对照才发现：3 颗 10kΩ、0 颗 1kΩ。
   硬件工程师交付前会把 BOM 和选型表对一遍；这一步必须脚本化，放在「导出制造文件」之前。
+  **后续（2026-12-08，ECR-001 v1.1）**：对照乐鑫设计指南后发现**计划值 1kΩ 本身就是错的**（应为 22/33Ω）。
+  本脚本能抓「板 ≠ 计划」，抓不到「计划本身错」——后者是 --require-basis 要解决的问题（见 check_basis）。
+  教训：交叉核对的两端里，如果「正确的一端」是无出处的人工输入，核对只能保证一致性，不能保证正确性。
 
 检查项（三向）：
   1) 板上有、计划没有的料            → 「多出」
@@ -15,12 +18,14 @@
   3) 两边都有但数量不一致            → 「数量」
   4) 计划里的料在板上被标 Add into BOM = No → 「不贴片」（计划要贴片的料不能被排除出 BOM）
   5) 自购料：计划 lcsc 为空、用 eda_symbol_from「Cxxx (封装名)」引用库封装 → 板上编号等于引用编号才算匹配
+  6) --require-basis：计划每颗料须有 basis 字段（来源 + 定位）→ 「缺依据」（见 check_basis）
 
 用法：
-  python bom_check.py --comps pcb_comps.json --plan bom_v1.json [--out 报告.json]
+  python bom_check.py --comps pcb_comps.json --plan bom_v1.json [--out 报告.json]        # 板 ↔ 计划（G3）
+  python bom_check.py --plan bom_v1.json --require-basis [--comps …] [--out 报告.json]  # 计划有无选型依据（G2）；板子不存在时可单跑
       pcb_comps.json = read_pcb.py 的输出（components[].supplierId / addIntoBom / d）
   python bom_check.py --selftest        # 变异测试，退出码 0 = 全部变异被抓住
-退出码：0 一致；1 有不一致；2 输入错误。
+退出码：0 一致；1 有不一致或缺依据；2 输入错误。
 """
 from __future__ import annotations
 
@@ -105,6 +110,43 @@ def check(comps: list, plan_parts: list, self_buy_no_bom_ok: bool = True) -> dic
     return {"ok": not issues, "issues": issues, "board_by_lcsc": board, "planned": planned}
 
 
+BASIS_FIELD = "basis"
+
+
+def check_basis(plan_parts: list, field: str = BASIS_FIELD) -> dict:
+    """选型依据检查（G2 方案评审用）：计划里每颗料都必须写明「这个型号/这个值从哪来的」。
+
+    为什么需要它（2026-12-08，ECR-001 v1.1 根因）：
+      R2/R3 是 USB D+/D- 串阻，计划写 1kΩ——不是用户定的，是 Agent 选的，选的时候没对照原厂设计指南。
+      乐鑫《ESP32-S3 硬件设计指南》§1.3.13 写明串阻「初始值可为 22/33Ω」。1kΩ 与板上的 10kΩ 一样不能工作。
+      当时 bom_v1.json 的 13 颗料里，`source` 字段全是采购渠道（smt / user_buy），
+      **没有一颗记了选型依据**——所以这个值能一路通行到投板前夜。同类教训：AW9364 每路 20mA。
+      硬件工程师的选型表都有「依据」列（手册页码 / 设计指南章节 / 用户确认）；本检查把这一列变成门禁。
+
+    依据的写法：非空字符串，且含「来源 + 定位」，例如
+      "乐鑫 ESP32-S3 硬件设计指南 §1.3.13"  "ME6211 datasheet p.4 特性表"  "用户确认 2026-12-05"
+    判据（三条都要满足，防「有字段就算」）：
+      1) 非空；2) 含定位符（§ / 第..节 / p./页 / 行 / line / 确认 / 教训 / 按公式 / 公式 / 计算 / =）；
+      3) 不是纯占位（"待定" "TBD" "无" "N/A" "?" "-"）。
+    自购料（lcsc 为空）同样要写依据——「用户指定型号」也是依据。
+
+    返回 {ok, missing:[{role, lcsc, basis}], n_parts, n_with}。
+    """
+    import re as _re
+    PLACEHOLDER = _re.compile(r"^\s*(待定|待补|tbd|无|n/?a|\?|-|—|待确认)\s*$", _re.I)
+    LOCATOR = _re.compile(r"(§|第\s*\d+[\.\d]*\s*[节章]|p\.?\s*\d|页|行|line|确认|教训|按公式|公式|计算|=|手册|datasheet|指南|规格书|用户)")
+    missing = []
+    n_with = 0
+    for p in plan_parts:
+        b = p.get(field)
+        text = "" if b is None else str(b).strip()
+        if text and not PLACEHOLDER.match(text) and LOCATOR.search(text):
+            n_with += 1
+            continue
+        missing.append({"role": p.get("role"), "lcsc": p.get("lcsc") or "(自购)", "basis": text})
+    return {"ok": not missing, "missing": missing, "n_parts": len(plan_parts), "n_with": n_with}
+
+
 # ---------------------------------------------------------------- selftest
 def selftest() -> int:
     T = Path(__file__).resolve().parent
@@ -155,7 +197,34 @@ def selftest() -> int:
     res.append(mutate("自购料编号与 eda_symbol_from 不符", m, plan_real, ["extra", "missing"]))
     n = sum(res)
     print(f"\n{n}/{len(res)} 通过")
-    return 0 if n == len(res) else 1
+
+    # ---- 选型依据（--require-basis）变异：每条判据都要有一个「应被抓」的样本和一个「应放行」的样本
+    print("\nbom_check 选型依据变异测试：")
+    B = []
+    all_ok = [{"role": "R1 10k EN 上拉", "lcsc": "C17414", "basis": "ESP32-S3 硬件设计指南 §1.3.3 EN RC 10k/1µF"},
+              {"role": "R2 22R USB 串阻", "lcsc": "C17557", "basis": "乐鑫 ESP32-S3 硬件设计指南 §1.3.13 串阻 22/33Ω"},
+              {"role": "MX 轴", "lcsc": None, "basis": "用户确认 2026-12-05 CHERRY MX2A-71NB"},
+              {"role": "R4 18R 背光设定", "lcsc": "C25270", "basis": "BCR401U datasheet 公式 I=V/(Rint∥Rext)，计算 17.9Ω→18Ω"}]
+    r = check_basis(all_ok)
+    B.append(r["ok"] is True and r["n_with"] == 4)
+    print(f"  {'✓' if B[-1] else '✗'} 全部有依据（应放行）: ok={r['ok']} n_with={r['n_with']}")
+    for label, basis in (("空字符串", ""), ("None（字段缺失按 None 计）", None),
+                         ("纯占位「待定」", "待定"), ("纯占位 TBD", "TBD"),
+                         ("有字但无定位（「常用值」）", "常用值"), ("有字但无定位（「经验」）", "经验")):
+        p = copy.deepcopy(all_ok); p[1]["basis"] = basis
+        r = check_basis(p)
+        B.append(r["ok"] is False and [m["role"] for m in r["missing"]] == [all_ok[1]["role"]])
+        print(f"  {'✓' if B[-1] else '✗'} {label}: ok={r['ok']} missing={[m['role'] for m in r['missing']]}")
+    p = copy.deepcopy(all_ok); p[1].pop("basis")
+    r = check_basis(p)
+    B.append(r["ok"] is False and len(r["missing"]) == 1)
+    print(f"  {'✓' if B[-1] else '✗'} 整个字段不存在: ok={r['ok']} missing={len(r['missing'])}")
+    res2 = [B]
+    n2 = sum(res2[0])
+    print(f"{n2}/{len(res2[0])} 通过")
+    if n != len(res) or n2 != len(res2[0]):
+        return 1
+    return 0
 
 
 def main(argv=None) -> int:
@@ -163,32 +232,49 @@ def main(argv=None) -> int:
     ap.add_argument("--comps", help="read_pcb.py 的输出 JSON")
     ap.add_argument("--plan", help="计划 BOM JSON（{\"parts\":[...]}）")
     ap.add_argument("--out", help="报告输出路径")
+    ap.add_argument("--require-basis", action="store_true",
+                    help="另查计划 BOM 每颗料是否写明选型依据（basis 字段，须含来源与定位）")
     ap.add_argument("--selftest", action="store_true")
     ns = ap.parse_args(argv)
     if ns.selftest:
         return selftest()
-    if not ns.comps or not ns.plan:
+    if ns.require_basis and not ns.plan:
+        ap.print_usage(); return 2
+    if not ns.require_basis and not (ns.comps and ns.plan):
         ap.print_usage(); return 2
     try:
-        comps_doc = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
-        comps = comps_doc["components"] if isinstance(comps_doc, dict) and "components" in comps_doc else comps_doc
+        comps = []
+        if ns.comps:
+            comps_doc = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
+            comps = comps_doc["components"] if isinstance(comps_doc, dict) and "components" in comps_doc else comps_doc
         plan = json.loads(Path(ns.plan).read_text(encoding="utf-8"))
         parts = plan["parts"] if isinstance(plan, dict) and "parts" in plan else plan
     except (OSError, ValueError, KeyError) as e:
         print(f"输入错误: {e}", file=sys.stderr); return 2
-    r = check(comps, parts)
+    # 只要依据、不给板子读回 → 只跑依据检查（G2 方案阶段板子还不存在，不能依赖 G3/S4 的产物）
+    basis_only = ns.require_basis and not ns.comps
+    r = {"ok": True, "issues": [], "board_by_lcsc": {}, "planned": {}} if basis_only else check(comps, parts)
+    if ns.require_basis:
+        r["basis"] = check_basis(parts)
     if ns.out:
         Path(ns.out).write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
-    for lcsc in sorted(set(list(r["board_by_lcsc"].keys()) + list(r["planned"].keys())), key=str):
-        have = len(r["board_by_lcsc"].get(lcsc, [])); want = r["planned"].get(lcsc)
-        mark = "✓" if (want is None or want == have) and (lcsc in r["planned"] or lcsc == "(none)") else "✗"
-        print(f"  {mark} {lcsc:14s} 计划 {want if want is not None else '-':>4}  板上 {have:3d}")
-    if r["ok"]:
-        print("BOM 核对：一致 ✅")
-    else:
-        print(f"BOM 核对：{len(r['issues'])} 处不一致 ❌")
-        for i in r["issues"]: print("  ✗", i["kind"], "-", i["detail"])
-    return 0 if r["ok"] else 1
+    if not basis_only:
+        for lcsc in sorted(set(list(r["board_by_lcsc"].keys()) + list(r["planned"].keys())), key=str):
+            have = len(r["board_by_lcsc"].get(lcsc, [])); want = r["planned"].get(lcsc)
+            mark = "✓" if (want is None or want == have) and (lcsc in r["planned"] or lcsc == "(none)") else "✗"
+            print(f"  {mark} {lcsc:14s} 计划 {want if want is not None else '-':>4}  板上 {have:3d}")
+        if r["ok"]:
+            print("BOM 核对：一致 ✅")
+        else:
+            print(f"BOM 核对：{len(r['issues'])} 处不一致 ❌")
+            for i in r["issues"]: print("  ✗", i["kind"], "-", i["detail"])
+    if ns.require_basis:
+        rb = r["basis"]
+        print(f"选型依据：{rb['n_with']}/{rb['n_parts']} 颗有依据" + (" ✅" if rb["ok"] else " ❌"))
+        for m in rb["missing"]:
+            print(f"  ✗ {m['lcsc']} {m['role']} —— 依据: {m['basis'] or '(空)'}")
+    ok = r["ok"] and (not ns.require_basis or r["basis"]["ok"])
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

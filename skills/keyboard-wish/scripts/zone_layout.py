@@ -68,7 +68,8 @@ def zone_plan() -> dict:
     # bbox 上边沿 y2 要给标题带留 26：器件 fullBBox 顶 ≤ y2-26（check_overlap 断言 TITLE_BAND）。
     # 下边沿 y1 = 最低器件底 − 5 左右；区块之间至少留 10 给两条边框（各外扩 5）。
     zones = {
-        "usb":        {"title": "① USB-C 接口（16P 卧贴）", "note": "CC1/CC2 各 5.1kΩ 下拉（受电必需）；D+/D− 经 1kΩ 到 IO20/IO19", "bbox": [40, 640, 420, 800]},
+        # 串阻 22Ω：乐鑫 ESP32-S3 硬件设计指南 §1.3.13（初始值 22/33Ω）。曾误写 1kΩ，见 ECR-001
+        "usb":        {"title": "① USB-C 接口（16P 卧贴）", "note": "CC1/CC2 各 5.1kΩ 下拉（受电必需）；D+/D− 经 22Ω 到 IO20/IO19", "bbox": [40, 640, 420, 800]},
         "power":      {"title": "② 电源：ME6211C33 LDO 3.3V", "note": "VBUS 5V → 3V3；EN 上拉 10kΩ + 10µF 延时", "bbox": [440, 630, 820, 800]},
         "mcu":        {"title": "③ 主控 ESP32-S3-WROOM-1 N16R8", "note": "USB：IO19/IO20；行 IO1/2/41/42；列 IO4/5/6/7/15/17；屏 SPI IO39/40/48/47/45", "bbox": [40, 280, 420, 598]},
         "backlight":  {"title": "④ 屏幕背光恒流 BCR401U（60mA）", "note": "VBUS → LEDA，LEDK → OUT；REXT 18Ω 设定 60mA；线性恒流，压差 2V 无需电感", "bbox": [540, 379, 820, 560]},

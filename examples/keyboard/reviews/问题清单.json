@@ -3,13 +3,13 @@
  "issues": [
   {
    "id": "I-001",
-   "title": "R2/R3 USB 串阻料号错误：板上为 10kΩ C17414，计划为 1kΩ C17513",
-   "found_by": "G3-04 bom_check.py（2026-12-07 导出 BOM 时首次发现）",
+   "title": "R2/R3 USB 串阻阻值错误：板上 10kΩ C17414，原计划 1kΩ C17513，原厂指南建议 22/33Ω",
+   "found_by": "G3-04 bom_check.py（2026-12-07 导出 BOM 首次发现料号不符）；2026-12-08 对照乐鑫设计指南发现计划值本身不成立",
    "severity": "high",
    "status": "open",
    "ecr": "ECR-001",
-   "impact": "USB D+/D- 串阻 10kΩ 远大于设计值，全速 USB 信号边沿严重变缓，设备可能无法枚举",
-   "evidence": "pcb_comps_official_2026-12-07.json; reviews/G3_原理图评审_2026-12-08.md"
+   "impact": "10kΩ 与 1kΩ 均远超 USB 全速串阻量级（十几到几十欧），设备无法枚举；按原计划修正仍不能工作",
+   "evidence": "pcb_comps_official_2026-12-07.json; reviews/G3_原理图评审_2026-12-08.md; reviews/ECR-001_R2R3串阻阻值修正.md"
   },
   {
    "id": "I-002",
@@ -40,12 +40,23 @@
    "ecr": null,
    "impact": "底壳可矮 3.6mm；压条间隙贴限",
    "evidence": "evidence/05c_enclosure/"
+  },
+  {
+   "id": "I-005",
+   "title": "G2 方案评审缺「推荐值已对照原厂设计指南」检查项；USB 串阻与 AW9364 两次同类教训",
+   "found_by": "ECR-001 v1.1 根因分析（2026-12-08）",
+   "severity": "medium",
+   "status": "open",
+   "ecr": "ECR-001",
+   "impact": "流程缺口：参数从二手来源进入 BOM 计划，G2 不拦。属 Skill 缺陷，不是单块板的问题",
+   "evidence": "reviews/ECR-001_R2R3串阻阻值修正.md §2(c); 需求书_v0.6.md 教训 15"
   }
  ],
  "not_closed": [
   "I-001",
   "I-002",
   "I-003",
-  "I-004"
+  "I-004",
+  "I-005"
  ]
 }
