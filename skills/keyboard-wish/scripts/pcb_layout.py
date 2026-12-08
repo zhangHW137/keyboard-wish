@@ -65,10 +65,16 @@ SW_BODY_MM = 15.63                       # 厂商规格（datasheets/MX2A 数据
 #   rot=0 时轴体全部引脚/铜圆都在轴心下方（y −2.54 … −9.6，见 sw_obstacles_rel_axis_mm），轴心上方 ±7.815 的本体投影内无任何铜。
 #   v4 及之前 DIODE_OFF_MM=(1.0, −11.8) 是建立在偏框上的：真实 15.63 方体下它在 y −11.8 已伸出本体、底排超板底、中排侵入下一排本体（断言 I 抓出）。
 #   v5：(1.0, +3.5) —— 焊盘框 y +2.52…+4.48，距 pad2 上缘(−1.44) 3.96mm，距上一排轴体最近引脚(本轴 +6.41) 1.93mm ≥ DFM_SMD_TO_TH_GAP。
-#   D 的 K 脚在封装 −x 侧（comps 实测：K00 pad x=−66.9，ROW0 pad x=+66.9）；轴体 pad2（网 K00）在轴心 +3.81 → rot=180 让 K 朝 +x 对准轴体 pad2。
+#   comps 实测（D00 rot=180 状态）：K00 pad 在 −x、ROW0 pad 在 +x → rot=0 时 K 脚在 +x，正对轴体 pad2（轴心 +3.81）。
 #   （教训：rot=0 时曾凭猜测写注释；引脚朝向一律读 comps 焊盘坐标，不猜。）
-DIODE_OFF_MM = (1.0, 3.5)
-DIODE_ROT = 180                         # K 脚朝 +x，对准轴体 pad2（轴心 +3.81）
+# v7（ECR-002，用户决定 2026-12-08「二极管在按键正中间的安装孔上面、正好对齐」）：x 1.0 → 0.0，rot 180 → 0。
+#   为什么必须转 180→0：居中后 K 脚落在轴心 (−1.70, 3.5)，K 线到 pad2 (+3.81, −2.54) 的直线穿过 Ø4.0 中心孔（距孔缘 −1.02）。
+#   rot=0 后 K 脚 (+1.70, 3.5) → pad2 一段直线 6.40mm，距中心孔缘 0.632、距固定脚孔缘 1.059（≥ 0.35）。
+#   y=3.5 不动：焊盘下缘 3.025 距中心孔上缘 2.0 有 1.025；y=3.0 只剩 0.525。
+DIODE_OFF_MM = (0.0, 3.5)
+DIODE_ROT = 0                           # K 脚朝 +x（rot=0），对准轴体 pad2（轴心 +3.81）；断言 Q 强制
+DFM_D_TO_NPTH_MM = 0.5                  # 二极管焊盘 ↔ 本键 NPTH 孔缘（本 Skill 取值；嘉立创孔到铜 ≥0.3）
+DIODE_CENTER_TOL_MM = 0.01              # 断言 O：二极管中心 x 与轴心 x 允差
 D_PAD_HALF_MM = (90.552 * MIL, 38.565 * MIL)   # SOD-123 焊盘包围盒半宽（mil→mm，实测 fp fullBBox）
 LCD_X_MM = 134.0                         # 屏幕中心 x（布线教训：右移让 DC/CS/RST 脚靠近 U1 顶 pin）
 LCD_TOP_GAP_MM = 2.0                     # 屏顶距 J1 本体后端
@@ -205,13 +211,20 @@ def npth_rel_axis(holes_spec):
     return out
 
 
-def plan(comps, keymap, bodies, coppers, holes_spec):
-    """返回 (place{d: {x,y,rot,group,bbox_mil,kind}}, issues[list[str]], meta)。bbox 为绝对 mil 轴对齐包围盒。"""
+def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
+    """返回 (place{d: {x,y,rot,group,bbox_mil,kind}}, issues[list[str]], meta)。bbox 为绝对 mil 轴对齐包围盒。
+
+    freeze（ECR-002）：{位号: comps 条目} —— 这些器件【不动】，直接沿用板上现值 x/y/rot，bbox 由 comps 焊盘重新算。
+      用于「只动某几颗、其余保持」的变更单（用户约束「只重新布局二极管」）。
+      好处：① 不依赖「布局前读数」这种易错前提（教训：拿布局后读数当输入，R5/R6 推导反了 3 条断言失败）；
+            ② 变更范围由代码显式列出，diff 可逐项解释。
+      冻结件仍参与全部间距/板框断言（挪了邻居要能抓到）。"""
     by = {c["d"]: c for c in comps}
     place, issues = {}, []
     W, H = BOARD_W_MM / MIL, BOARD_H_MM / MIL
     mm = lambda v: v / MIL
     notes = []
+    freeze = dict(freeze or {})
 
     def body_of(d, fallback):
         fb = bodies.get("footprints", {}).get(d)
@@ -223,6 +236,23 @@ def plan(comps, keymap, bodies, coppers, holes_spec):
         b = rot_bbox(rel_bbox, rot)
         place[d] = {"x": x, "y": y, "rot": rot % 360, "group": group, "kind": kind,
                     "bbox_mil": [x + b[0], y + b[1], x + b[2], y + b[3]]}
+
+    def put_frozen(d, c, group, kind):
+        """冻结件：x/y/rot 沿用 comps 现值；bbox 优先用库 bodyBBox（本体，含 J1 口部），没有本体条目的用焊盘绝对坐标包围盒。
+        教训（selftest 正例抓到）：第一版只用焊盘包围盒 → J1 口部（在本体上、不是焊盘）丢了，断言 F 报「口部未伸出板顶」。
+        焊盘绝对坐标由 read_pcb 给出、已含器件当前 rotation（eda_cli docstring）。
+        轴体不在这里放：它需要 axis_mil/obstacles_mil/npth_mil，见下方键区循环对 freeze 的分支。"""
+        fb = bodies.get("footprints", {}).get(d)
+        if fb:
+            b = rot_bbox([fb["body_mm"][0] / MIL, fb["body_mm"][1] / MIL, fb["body_mm"][2] / MIL, fb["body_mm"][3] / MIL], c["rot"])
+        else:
+            xs, ys = [], []
+            for p_ in c["pads"]:
+                bb = pad_bbox(p_, c["x"], c["y"])
+                xs += [c["x"] + bb[0], c["x"] + bb[2]]; ys += [c["y"] + bb[1], c["y"] + bb[3]]
+            b = [min(xs) - c["x"], min(ys) - c["y"], max(xs) - c["x"], max(ys) - c["y"]]
+        place[d] = {"x": c["x"], "y": c["y"], "rot": c["rot"] % 360, "group": group, "kind": kind, "frozen": True,
+                    "bbox_mil": [c["x"] + b[0], c["y"] + b[1], c["x"] + b[2], c["y"] + b[3]]}
 
     # ---- 键区几何（全部从数据推导）----
     sw_rel, lib_center_rel_axis = _derive_key_origin(bodies)    # (xmin, ymin, xmax, ymax) 相对轴心 mm（厂商规格）
@@ -262,25 +292,47 @@ def plan(comps, keymap, bodies, coppers, holes_spec):
         axis_x, axis_y = KX0 / MIL + k["col"] * PITCH, KY0 / MIL - k["row"] * PITCH
         d = f"SW{k['row']}{k['col']}"
         ox, oy = axis_x - sw_axis[0], axis_y - sw_axis[1]
-        place[d] = {"x": ox, "y": oy, "rot": SW_ROT, "group": "matrix", "kind": "switch",
+        if d in freeze:
+            # 冻结轴体：原点/旋转沿用板上现值；轴心由「原点 + SW_AXIS 经当前 rot」反推（与断言 C2 同式）。
+            # 必须用反推值而不是栅格公式值——两者若不一致说明板上的轴体不在栅格上，断言 C 会报。
+            c = freeze[d]
+            axis_x = c["x"] + _rot(sw_axis[0], sw_axis[1], c["rot"])[0]
+            axis_y = c["y"] + _rot(sw_axis[0], sw_axis[1], c["rot"])[1]
+            ox, oy = c["x"], c["y"]
+            sw_rot = c["rot"] % 360
+        else:
+            sw_rot = SW_ROT
+        place[d] = {"x": ox, "y": oy, "rot": sw_rot, "group": "matrix", "kind": "switch",
                     "axis_mil": [axis_x, axis_y],
                     "bbox_mil": [axis_x + sw_bbox_rel_mil[0], axis_y + sw_bbox_rel_mil[1],
                                  axis_x + sw_bbox_rel_mil[2], axis_y + sw_bbox_rel_mil[3]],
-                    "obstacles_mil": [[axis_x + o[0], axis_y + o[1], o[2]] for o in sw_obstacles_rel],
-                    "npth_mil": [[axis_x + _rot(mm(o[0]), mm(o[1]), SW_ROT)[0], axis_y + _rot(mm(o[0]), mm(o[1]), SW_ROT)[1], o[2]] for o in npth_rel]}
+                    "obstacles_mil": [[axis_x + _rot(o[0], o[1], sw_rot)[0], axis_y + _rot(o[0], o[1], sw_rot)[1], o[2]] for o in sw_obstacles_rel],
+                    "npth_mil": [[axis_x + _rot(mm(o[0]), mm(o[1]), sw_rot)[0], axis_y + _rot(mm(o[0]), mm(o[1]), sw_rot)[1], o[2]] for o in npth_rel]}
                     # npth_mil: [[cx, cy, drill_mm]] 轴体 NPTH 绝对 mil（断言 M 用；几何来自 data/mx_switch_5pin_holes.json）
         put(f"D{k['row']}{k['col']}", axis_x + mm(DIODE_OFF_MM[0]), axis_y + mm(DIODE_OFF_MM[1]), DIODE_ROT, "matrix",
             [-D_PAD_HALF_MM[0] / MIL, -D_PAD_HALF_MM[1] / MIL, D_PAD_HALF_MM[0] / MIL, D_PAD_HALF_MM[1] / MIL], "diode")
 
+    # ---- 冻结件（ECR-002）：非轴体、非二极管的器件若在 freeze 里，直接沿用现值，跳过下面 ②–⑤ 的推导
+    def _frozen_group(d):
+        return {"U1": ("mcu", "mcu"), "LCD1": ("lcd", "lcd"), "J1": ("usb", "connector")}.get(d, ("power", "passive"))
+
     # ---- ② USB-C：rot=180，口部（−y → +y）伸出板顶 J1_MOUTH_EXT_MM
     j1_body = body_of("J1", pads_bbox(by["J1"]))
     jy = H + mm(J1_MOUTH_EXT_MM) - mm(-J1_MOUTH_Y_MM)          # rot180 后口部 y = 原点 + 5.221
-    put("J1", J1_X_MM / MIL, jy, J1_ROT, "usb", j1_body, "connector")
+    if "J1" in freeze:
+        put_frozen("J1", freeze["J1"], "usb", "connector")
+    else:
+        put("J1", J1_X_MM / MIL, jy, J1_ROT, "usb", j1_body, "connector")
 
     # ---- ③ 主控：rot=180，天线朝板下沿；馈点侧缘距板右边 MCU_EDGE_GAP_MM（官方 Max 2），天线顶端齐板底（官方 Max 1）
     u1_body = body_of("U1", pads_bbox(by["U1"]))
     rb = rot_bbox(u1_body, MCU_ROT)
-    put("U1", (BOARD_W_MM - MCU_EDGE_GAP_MM - rb[2] * MIL) / MIL, -rb[1], MCU_ROT, "mcu", u1_body, "mcu")
+    if "U1" in freeze:
+        put_frozen("U1", freeze["U1"], "mcu", "mcu")
+        rb = [place["U1"]["bbox_mil"][0] - place["U1"]["x"], place["U1"]["bbox_mil"][1] - place["U1"]["y"],
+              place["U1"]["bbox_mil"][2] - place["U1"]["x"], place["U1"]["bbox_mil"][3] - place["U1"]["y"]]
+    else:
+        put("U1", (BOARD_W_MM - MCU_EDGE_GAP_MM - rb[2] * MIL) / MIL, -rb[1], MCU_ROT, "mcu", u1_body, "mcu")
     keepout = [place["U1"]["x"] + rb[0], place["U1"]["y"] + rb[1], place["U1"]["x"] + rb[2], place["U1"]["y"] + rb[1] + mm(MCU_KEEPOUT_DEPTH_MM)]
     # 天线净空切割区（官方图）：天线另一侧（左）ANT_CUT_SIDE_MM 宽、板底起 ANT_CUT_DEPTH_MM 深。板框在此挖掉。
     cutouts = [[keepout[0] - mm(ANT_CUT_SIDE_MM), 0.0, keepout[0], mm(ANT_CUT_DEPTH_MM)]]
@@ -288,39 +340,55 @@ def plan(comps, keymap, bodies, coppers, holes_spec):
     # ---- ④ 屏幕：屏体在焊盘上方（rot=0）；屏顶 = J1 本体后端 − LCD_TOP_GAP_MM
     lcd_body = body_of("LCD1", pads_bbox(by["LCD1"]))
     lcd_top = (place["J1"]["bbox_mil"][1]) - mm(LCD_TOP_GAP_MM)
-    put("LCD1", LCD_X_MM / MIL, lcd_top - lcd_body[3], 0, "lcd", lcd_body, "lcd")
+    if "LCD1" in freeze:
+        put_frozen("LCD1", freeze["LCD1"], "lcd", "lcd")
+    else:
+        put("LCD1", LCD_X_MM / MIL, lcd_top - lcd_body[3], 0, "lcd", lcd_body, "lcd")
 
     # ---- ⑤ 电源 / 背光 / USB 电阻
     for d, (x, y, r) in POWER_PLACE.items():
-        put(d, x / MIL, y / MIL, r, "backlight" if d in ("U3", "R4") else "power", body_of(d, pads_bbox(by[d])), "passive")
+        if d in freeze:
+            g_, k_ = ("backlight", "passive") if d in ("U3", "R4") else ("power", "passive")
+            put_frozen(d, freeze[d], g_, k_)
+        else:
+            put(d, x / MIL, y / MIL, r, "backlight" if d in ("U3", "R4") else "power", body_of(d, pads_bbox(by[d])), "passive")
     for d, y in zip(USB_RES_ORDER, USB_RES_Y):
         if d in USB_SERIES:
-            put(d, USB_RES_X_MM / MIL, y / MIL, USB_RES_ROT[d], "usb", body_of(d, pads_bbox(by[d])), "passive")
+            if d in freeze:
+                put_frozen(d, freeze[d], "usb", "passive")
+            else:
+                put(d, USB_RES_X_MM / MIL, y / MIL, USB_RES_ROT[d], "usb", body_of(d, pads_bbox(by[d])), "passive")
     # CC 下拉 R5/R6：J1 正下方，x 与各自 CC 脚对齐（从 J1 焊盘读数推导）。
     #   两颗若靠得太近（pad 包围盒宽 + DFM_SMD_GAP），围绕中点对称推开——保持与 J1 中心对称，走线仍不交叉。
     #   教训：第一版把最小中心距写死 3.0mm，而 rot=270 后 0805 的 pad bbox 宽 133mil=3.38mm → 本体重叠 0.38mm；
     #   几何量从数据推导，不写死。
     cc_pin = {}
-    for p_ in by["J1"]["pads"]:
-        if p_.get("n") in ("A5", "B5"):
-            rx, _ry = _rot(p_["x"] - by["J1"]["x"], p_["y"] - by["J1"]["y"], J1_ROT)
-            cc_pin["R5" if p_["n"] == "A5" else "R6"] = place["J1"]["x"] + rx
-    assert len(cc_pin) == 2, f"J1 封装里找不到 A5/B5（CC1/CC2）焊盘：{sorted(cc_pin)}"
-    _rb = rot_bbox(pads_bbox(by["R5"]), CC_RES_ROT)
-    cc_min_pitch = (_rb[2] - _rb[0]) + mm(DFM_SMD_GAP_MM + 0.01)   # 旋转后 pad 包围盒宽 + 贴片间距（+0.01mm 消浮点擦边：否则 B2 的 < 比较会被 1ulp 误触发）
-    _lo, _hi = ("R6", "R5") if cc_pin["R6"] < cc_pin["R5"] else ("R5", "R6")
-    cc_pin_delta = 0.0
-    if cc_pin[_hi] - cc_pin[_lo] < cc_min_pitch:
-        _mid = (cc_pin[_hi] + cc_pin[_lo]) / 2
-        cc_pin_delta = (cc_min_pitch - (cc_pin[_hi] - cc_pin[_lo])) / 2
-        cc_pin[_lo], cc_pin[_hi] = _mid - cc_min_pitch / 2, _mid + cc_min_pitch / 2
-    for d in ("R5", "R6"):
-        put(d, cc_pin[d], CC_RES_Y_MM / MIL, CC_RES_ROT, "usb", body_of(d, pads_bbox(by[d])), "passive")
-    if cc_pin_delta:
-        notes.append(f"CC 下拉 R5/R6 放 J1 正下方 y={CC_RES_Y_MM}mm rot={CC_RES_ROT}（CC 脚朝上）；"
-                     f"两脚距小于最小中心距 {cc_min_pitch:.1f}mil → 围绕中点各外推 {cc_pin_delta:.1f}mil")
+    if "R5" in freeze and "R6" in freeze:
+        for d in ("R5", "R6"):
+            put_frozen(d, freeze[d], "usb", "passive")
+        cc_pin_delta = 0.0
+        notes.append("R5/R6 冻结（沿用板上现值，不从 J1 焊盘重推）")
     else:
-        notes.append(f"CC 下拉 R5/R6 放 J1 正下方 y={CC_RES_Y_MM}mm rot={CC_RES_ROT}，与 CC 脚 x 对齐")
+        for p_ in by["J1"]["pads"]:
+            if p_.get("n") in ("A5", "B5"):
+                rx, _ry = _rot(p_["x"] - by["J1"]["x"], p_["y"] - by["J1"]["y"], J1_ROT)
+                cc_pin["R5" if p_["n"] == "A5" else "R6"] = place["J1"]["x"] + rx
+        assert len(cc_pin) == 2, f"J1 封装里找不到 A5/B5（CC1/CC2）焊盘：{sorted(cc_pin)}"
+        _rb = rot_bbox(pads_bbox(by["R5"]), CC_RES_ROT)
+        cc_min_pitch = (_rb[2] - _rb[0]) + mm(DFM_SMD_GAP_MM + 0.01)   # 旋转后 pad 包围盒宽 + 贴片间距（+0.01mm 消浮点擦边：否则 B2 的 < 比较会被 1ulp 误触发）
+        _lo, _hi = ("R6", "R5") if cc_pin["R6"] < cc_pin["R5"] else ("R5", "R6")
+        cc_pin_delta = 0.0
+        if cc_pin[_hi] - cc_pin[_lo] < cc_min_pitch:
+            _mid = (cc_pin[_hi] + cc_pin[_lo]) / 2
+            cc_pin_delta = (cc_min_pitch - (cc_pin[_hi] - cc_pin[_lo])) / 2
+            cc_pin[_lo], cc_pin[_hi] = _mid - cc_min_pitch / 2, _mid + cc_min_pitch / 2
+        for d in ("R5", "R6"):
+            put(d, cc_pin[d], CC_RES_Y_MM / MIL, CC_RES_ROT, "usb", body_of(d, pads_bbox(by[d])), "passive")
+        if cc_pin_delta:
+            notes.append(f"CC 下拉 R5/R6 放 J1 正下方 y={CC_RES_Y_MM}mm rot={CC_RES_ROT}（CC 脚朝上）；"
+                         f"两脚距小于最小中心距 {cc_min_pitch:.1f}mil → 围绕中点各外推 {cc_pin_delta:.1f}mil")
+        else:
+            notes.append(f"CC 下拉 R5/R6 放 J1 正下方 y={CC_RES_Y_MM}mm rot={CC_RES_ROT}，与 CC 脚 x 对齐")
 
     # ================= 断言（清单见 pcb-rules.md §12.4）=================
     names = sorted(place)
@@ -330,7 +398,9 @@ def plan(comps, keymap, bodies, coppers, holes_spec):
     # A. 全部在板框内
     for d in names:
         b = place[d]["bbox_mil"]
-        if d != "J1" and (b[0] < 0 or b[1] < 0 or b[2] > W + 0.5 or b[3] > H + 0.5):
+        # 左/下也留 0.5mil 容差（与右/上对称）。教训（ECR-002 冻结模式）：板上 y 由 mm 换算而来，回算有 1e-6mm 残差，
+        #   U1 天线顶端「齐板底」被 −1e-06 判成超出板框——浮点擦边，不是几何问题。
+        if d != "J1" and (b[0] < -0.5 or b[1] < -0.5 or b[2] > W + 0.5 or b[3] > H + 0.5):
             issues.append(f"{d} 超出板框：bbox mm x[{b[0]*MIL:.1f},{b[2]*MIL:.1f}] y[{b[1]*MIL:.1f},{b[3]*MIL:.1f}]，板 {BOARD_W_MM}×{BOARD_H_MM}")
     # A2. 本体距板边：接插件/按键 DFM_CONN_TO_EDGE_MM，其余 DFM_BODY_TO_EDGE_MM；J1 只查左右下三边（口部伸出板顶）；
     #     U1 不走这里，按乐鑫官方摆法单独断言（K）
@@ -427,13 +497,20 @@ def plan(comps, keymap, bodies, coppers, holes_spec):
     #    ② 电阻 pad 上缘到 J1 扇出最低过孔盘下缘 ≥ CC_RES_TOP_GAP_MM（过孔位置取 pcb_route._j1_fanout 的 DP 孔高度，由 pad 下沿推导）
     #    ③ 两颗本体间距 ≥ DFM_SMD_GAP_MM（B2 已覆盖，这里显式报一条更清楚的）
     #    ④ 电阻本体在 J1 本体 x 范围内（「正下方」）
+    #    冻结模式（ECR-002）：comps 读数里 J1 焊盘已是板上绝对坐标 → 直接取 p.x；非冻结时 J1 刚被 put 到新位置，
+    #    读数还是旧位置 → 需按「新原点 + (读数 − 旧原点) 经 J1_ROT 旋转」换算。用 J1 是否冻结区分两种情况。
+    _j1_frozen = "J1" in freeze
     for d, pin in (("R5", "A5"), ("R6", "B5")):
         if d not in place:
             continue
-        px = next((place["J1"]["x"] + _rot(p_["x"] - by["J1"]["x"], p_["y"] - by["J1"]["y"], J1_ROT)[0]
-                   for p_ in by["J1"]["pads"] if p_.get("n") == pin), None)
-        if px is None or abs(place[d]["x"] - px) > cc_pin_delta + 0.5:
-            issues.append(f"{d}({pin}) x={place[d]['x']*MIL:.2f}mm 未与 J1 {pin} 脚 x={(px or 0)*MIL:.2f}mm 对齐（允许外推 {cc_pin_delta:.1f}mil）")
+        if _j1_frozen:
+            px = next((p_["x"] for p_ in by["J1"]["pads"] if p_.get("n") == pin), None)
+        else:
+            px = next((place["J1"]["x"] + _rot(p_["x"] - by["J1"]["x"], p_["y"] - by["J1"]["y"], J1_ROT)[0]
+                       for p_ in by["J1"]["pads"] if p_.get("n") == pin), None)
+        _tol = cc_pin_delta + 0.5 if not _j1_frozen else 0.5
+        if px is None or abs(place[d]["x"] - px) > _tol:
+            issues.append(f"{d}({pin}) x={place[d]['x']*MIL:.2f}mm 未与 J1 {pin} 脚 x={(px or 0)*MIL:.2f}mm 对齐（允许外推 {_tol:.1f}mil）")
     if "R5" in place and "R6" in place:
         if (place["R5"]["x"] - place["R6"]["x"]) * (1 if place["R5"]["x"] > place["R6"]["x"] else -1) <= 0:
             issues.append("R5(CC1)/R6(CC2) 左右顺序与 J1 A5/B5 不一致")
@@ -444,19 +521,26 @@ def plan(comps, keymap, bodies, coppers, holes_spec):
     _sig = [p_ for p_ in by["J1"]["pads"] if p_.get("n") in ("A5", "A6", "A7", "B5", "B6", "B7")]
     if _sig:
         _ph = max(p_["pad"][2] for p_ in _sig if p_["pad"][0] == "RECT")          # 信号 pad 高（mil，rot=0 时沿 y）
-        _sig_y = place["J1"]["y"] + _rot(0, _sig[0]["y"] - by["J1"]["y"], J1_ROT)[1]
+        if _j1_frozen:
+            _sig_y = _sig[0]["y"]                      # 读数已是板上绝对坐标
+        else:
+            _sig_y = place["J1"]["y"] + _rot(0, _sig[0]["y"] - by["J1"]["y"], J1_ROT)[1]
         _via_bot = _sig_y - _ph / 2 - J1_FANOUT_MAX_STUB - 12.0
         for d in ("R5", "R6"):
             if d in place and (_via_bot - place[d]["bbox_mil"][3]) * MIL < CC_RES_TOP_GAP_MM:
                 issues.append(f"{d} pad 上缘 y={place[d]['bbox_mil'][3]*MIL:.2f}mm 距 J1 扇出最低过孔下缘 {_via_bot*MIL:.2f}mm < {CC_RES_TOP_GAP_MM}mm")
     #    ⑤ 朝向：CC 脚（接 J1）必须在 GND 脚**上方**。方向从 comps 焊盘读数推导（rot=0 时 pad1/pad2 相对 y），不写死 270。
     #       变异测试（rot 改 90）：断言 N①②③④ 全不报——它们不看 rot，只靠 B2 浮点擦边「碰巧」拦住 → 必须显式断言。
+    #       冻结模式：读数已是最终状态，直接比较绝对 y，不再旋转（教训：再转一次 CC/GND 上下颠倒，误报）。
     for d, cc_net in (("R5", "CC1"), ("R6", "CC2")):
         if d not in place:
             continue
         _rel = {}
         for p_ in by[d]["pads"]:
-            _rel[p_.get("net") or ""] = _rot(0.0, p_["y"] - by[d]["y"], place[d]["rot"])[1]
+            if d in freeze:
+                _rel[p_.get("net") or ""] = p_["y"]
+            else:
+                _rel[p_.get("net") or ""] = _rot(0.0, p_["y"] - by[d]["y"], place[d]["rot"])[1]
         if cc_net in _rel and "GND" in _rel and not _rel[cc_net] > _rel["GND"]:
             issues.append(f"{d} rot={place[d]['rot']}：{cc_net} 脚不在 GND 脚上方（CC 脚应朝上接 J1 扇出）")
     # H. 所有器件都有位置
@@ -500,6 +584,45 @@ def plan(comps, keymap, bodies, coppers, holes_spec):
                 dist = math.hypot(cx - nx, cy - ny) * MIL - r * MIL
                 if dist < DFM_SMD_TO_TH_GAP_MM - 1e-6:
                     issues.append(f"{d} 与 {sw} 焊盘/铜圆 间距 {dist:.2f}mm < {DFM_SMD_TO_TH_GAP_MM}mm")
+    # O/P/Q（ECR-002，用户决定 2026-12-08「二极管在按键正中间的安装孔上面、正好对齐」）。
+    #   断言 I 只查二极管 ↔ 轴体【铜障碍】，中心孔/固定脚孔这类 NPTH 无人查——v6c 的 x=1.0 偏置正是从这个漏洞通过的。
+    #   变异（selftest）：O←DIODE_OFF x 改 1.0；P←DIODE_OFF y 改 2.6；Q←DIODE_ROT 改 180。三条各只触发自己那条。
+    for d in [n for n in names if place[n]["kind"] == "diode"]:
+        key = "SW" + d[1:]
+        ax_, ay_ = place[key]["axis_mil"]
+        db = place[d]["bbox_mil"]
+        # O. 二极管中心 x == 轴心 x（「正好对齐」）
+        if abs((place[d]["x"] - ax_) * MIL) > DIODE_CENTER_TOL_MM:
+            issues.append(f"{d} 中心 x 偏离 {key} 轴心 {(place[d]['x']-ax_)*MIL:.3f}mm > {DIODE_CENTER_TOL_MM}mm（未居中）")
+        # P. 二极管焊盘 ↔ 本键全部 NPTH 孔缘 ≥ DFM_D_TO_NPTH_MM（圆-矩真实距离，不用外接圆）
+        for (cx, cy, drill) in place[key]["npth_mil"]:
+            r_ = mm(drill) / 2
+            nx = min(max(cx, db[0]), db[2]); ny = min(max(cy, db[1]), db[3])
+            dist = math.hypot(cx - nx, cy - ny) * MIL - r_ * MIL
+            if dist < DFM_D_TO_NPTH_MM - 1e-6:
+                issues.append(f"{d} 焊盘 ↔ {key} NPTH Ø{drill} 孔缘 {dist:.3f}mm < {DFM_D_TO_NPTH_MM}mm")
+        # Q. K 脚在轴心右侧：K 脚 → 轴体 pad2 (+3.81,−2.54) 的直线段不穿 Ø4.0 中心孔（孔缘净空 ≥ 0.35，嘉立创 NPTH 补偿 0.15+距线 0.2）
+        #    从 comps 读 D 的 K 脚相对偏移（rot=0 状态），经 DIODE_ROT 旋转；轴体 pad2 相对偏移取自 obstacles 里 x 最大的那颗引脚。
+        _dc = by[d]
+        _k_rel = next(((p_["x"] - _dc["x"], p_["y"] - _dc["y"]) for p_ in _dc["pads"] if (p_.get("net") or "").startswith("K")), None)
+        if _k_rel is None:
+            issues.append(f"{d} comps 里找不到 K 网焊盘")
+        else:
+            # comps 读数是当时 rot 下的偏移：先按 −读数rot 转回 rot=0，再按目标 rot 转
+            k0 = _rot(_k_rel[0], _k_rel[1], -(_dc.get("rot", 0) or 0))
+            kx, ky = _rot(k0[0], k0[1], place[d]["rot"])
+            k_abs = (place[d]["x"] + kx, place[d]["y"] + ky)
+            _pads_rel = sorted(place[key]["obstacles_mil"][:2], key=lambda o: -o[0])     # x 最大的是 pad2（网 K）
+            px_, py_, pr_ = _pads_rel[0]
+            cx_, cy_ = place[key]["axis_mil"]
+            # 线段 K脚→pad2 到中心孔圆心 (轴心) 的最近距离 − 孔半径 2.0mm − 线半宽 0.127
+            vx_, vy_ = px_ - k_abs[0], py_ - k_abs[1]
+            L2 = vx_ * vx_ + vy_ * vy_
+            t_ = 0.0 if L2 == 0 else max(0.0, min(1.0, ((cx_ - k_abs[0]) * vx_ + (cy_ - k_abs[1]) * vy_) / L2))
+            nearest = math.hypot(k_abs[0] + t_ * vx_ - cx_, k_abs[1] + t_ * vy_ - cy_)
+            clear = nearest * MIL - 2.0 - 0.127
+            if not (k_abs[0] > cx_ and clear >= 0.35):
+                issues.append(f"{d} rot={place[d]['rot']}：K 脚 ({(k_abs[0]-cx_)*MIL:+.2f},{(k_abs[1]-cy_)*MIL:+.2f})mm 直连 {key} pad2 距中心孔缘 {clear:.3f}mm（需 K 脚在轴心右侧且 ≥0.35）")
     # M. 孔缘到板边：轴体全部 NPTH（中心孔 Ø4.0 + 两固定脚 Ø1.7，几何从 holes_spec 读）孔缘距板边 ≥ DFM_HOLE_TO_EDGE_MM。
     #    教训（2026-12-06）：A2 只查器件 bbox（焊盘+铜圆）到板边 ≥1.2，没查 NPTH 孔缘；真 DRC 抓出顶排 6 个中心孔超板顶 19.5mil。
     #    任何「器件带 NPTH/槽孔」的布局都要单独查孔缘——bbox 不含 NPTH。
@@ -556,6 +679,53 @@ def plan(comps, keymap, bodies, coppers, holes_spec):
     return place, issues, meta
 
 
+def _load_inputs(ns):
+    comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
+    axis = json.loads(Path(ns.axis).read_text(encoding="utf-8"))
+    bodies = json.loads(Path(ns.bodies).read_text(encoding="utf-8"))
+    coppers = json.loads(Path(ns.coppers).read_text(encoding="utf-8"))
+    holes_spec = json.loads(Path(ns.holes).read_text(encoding="utf-8"))
+    keymap = json.loads(Path(ns.keymap).read_text(encoding="utf-8"))
+    if abs(axis["axis_offset_mm"][0] - SW_AXIS[0]) > 0.01 or abs(axis["axis_offset_mm"][1] - SW_AXIS[1]) > 0.01:
+        raise SystemExit("mx_axis 与 pcb_layout 的轴心常量不一致")
+    return comps, keymap, bodies, coppers, holes_spec
+
+
+def selftest(ns):
+    """断言 O/P/Q 的变异测试（规则：加断言必须同时加变异；新检查先在正常数据跑）。
+    前提：--comps 是【布局后】读数（板上器件已摆好），配合 freeze 全部非二极管件。
+    正例：新常量 (0.0, 3.5) rot 0 → issues 0。
+    变异：只改一个模块常量 → 只触发对应那一条（其余断言不报）。"""
+    comps, keymap, bodies, coppers, holes_spec = _load_inputs(ns)
+    by = {c["d"]: c for c in comps}
+    freeze = {d: c for d, c in by.items() if not d.startswith("D")}
+    cases = [
+        ("正例 (0.0,3.5) rot0", {"DIODE_OFF_MM": (0.0, 3.5), "DIODE_ROT": 0}, 0, ()),
+        ("变异O x=1.0", {"DIODE_OFF_MM": (1.0, 3.5), "DIODE_ROT": 0}, 24, ("未居中",)),
+        ("变异P y=2.6", {"DIODE_OFF_MM": (0.0, 2.6), "DIODE_ROT": 0}, 24, ("NPTH",)),
+        ("变异Q rot=180", {"DIODE_OFF_MM": (0.0, 3.5), "DIODE_ROT": 180}, 24, ("K 脚",)),
+    ]
+    saved = {k: globals()[k] for k in ("DIODE_OFF_MM", "DIODE_ROT")}
+    n_ok = 0
+    try:
+        for name, patch, n_expect, needles in cases:
+            globals().update(patch)
+            place, issues, meta = plan(comps, keymap, bodies, coppers, holes_spec, freeze=freeze)
+            hit = [i for i in issues if any(nd in i for nd in needles)] if needles else []
+            other = [i for i in issues if not any(nd in i for nd in needles)] if needles else list(issues)
+            ok = (len(issues) == n_expect) and (len(hit) == n_expect) and not other
+            # 板框三键必须与冻结前一致（用户约束：板尺寸不变）
+            ok = ok and meta["board_mm"] == [BOARD_W_MM, BOARD_H_MM]
+            n_ok += bool(ok)
+            print(f"  [{'PASS' if ok else 'FAIL'}] {name}: issues={len(issues)} 命中={len(hit)} 其它={len(other)}")
+            for i in (other[:3] if needles else issues[:3]):
+                print("       ·", i)
+    finally:
+        globals().update(saved)
+    print(f"selftest {n_ok}/{len(cases)}")
+    return 0 if n_ok == len(cases) else 1
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--comps", required=True, help="read_pcb.py 输出")
@@ -564,23 +734,30 @@ def main(argv=None) -> int:
     ap.add_argument("--coppers", required=True, help="data/footprint_coppers.json")
     ap.add_argument("--holes", required=True, help="data/mx_switch_5pin_holes.json（NPTH 几何，断言 M 用）")
     ap.add_argument("--keymap", required=True)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--freeze-all-but", default=None,
+                    help="ECR-002：逗号分隔的位号前缀，这些前缀的器件由本脚本重新规划，其余全部沿用 comps 现值（如 D 表示只动二极管）")
+    ap.add_argument("--selftest", action="store_true", help="断言 O/P/Q 变异测试（需 --comps 为布局后读数）")
     ns = ap.parse_args(argv)
     try:
         self_test()
     except AssertionError as e:
         print(e, file=sys.stderr); return 2
+    if ns.selftest:
+        return selftest(ns)
+    if not ns.out:
+        print("缺少 --out", file=sys.stderr); return 2
 
-    comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
-    axis = json.loads(Path(ns.axis).read_text(encoding="utf-8"))
-    bodies = json.loads(Path(ns.bodies).read_text(encoding="utf-8"))
-    coppers = json.loads(Path(ns.coppers).read_text(encoding="utf-8"))
-    holes_spec = json.loads(Path(ns.holes).read_text(encoding="utf-8"))
-    keymap = json.loads(Path(ns.keymap).read_text(encoding="utf-8"))
-    if abs(axis["axis_offset_mm"][0] - SW_AXIS[0]) > 0.01 or abs(axis["axis_offset_mm"][1] - SW_AXIS[1]) > 0.01:
-        print("mx_axis 与 pcb_layout 的轴心常量不一致", file=sys.stderr); return 2
-    place, issues, meta = plan(comps, keymap, bodies, coppers, holes_spec)
+    comps, keymap, bodies, coppers, holes_spec = _load_inputs(ns)
+    freeze = None
+    if ns.freeze_all_but:
+        keep = tuple(s.strip() for s in ns.freeze_all_but.split(",") if s.strip())
+        freeze = {c["d"]: c for c in comps if not c["d"].startswith(keep)}
+        print(f"冻结 {len(freeze)} 颗（沿用现值），重新规划 {len(comps) - len(freeze)} 颗：前缀 {keep}")
+    place, issues, meta = plan(comps, keymap, bodies, coppers, holes_spec, freeze=freeze)
     out = {"note": "pcb_layout.py 规划（mil，原点=板左下角，rotation 逆时针）", **meta, "place": place, "issues": issues}
+    if freeze:
+        out["frozen"] = sorted(freeze)
     Path(ns.out).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"规划 {len(place)} 颗，板框 {BOARD_W_MM}×{BOARD_H_MM} mm → {ns.out}")
     for n in meta.get("notes", []):

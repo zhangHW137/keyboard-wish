@@ -79,6 +79,12 @@
      "type": "cmd",
      "title": "计划 BOM 每颗料写明选型依据（来源 + 定位）；无出处的参数不能进 BOM",
      "cmd": "python {skill}/scripts/bom_check.py --plan {project}/bom_v1.json --require-basis"
+    },
+    {
+     "id": "G2-07",
+     "type": "cmd",
+     "title": "计划 role 里的标称值 == 料号真实标称值（抓「算对值、选错料」：R4 写 18Ω 实选 180Ω）",
+     "cmd": "python {skill}/scripts/bom_check.py --plan {project}/bom_v1.json --readback {project}/器件读回_P1.json --check-nominal"
     }
    ]
   },
@@ -138,6 +144,33 @@
      "type": "manual",
      "title": "原理图渲染图已看（分区、标号可读、无遮挡）",
      "how": "看 evidence/原理图_P1_分区边框.png"
+    },
+    {
+     "id": "G3-07",
+     "type": "cmd",
+     "title": "原理图器件读回的标称值与计划 role 一致（R4 教训：料号对、数量对，但值差 10 倍）",
+     "cmd": "python {skill}/scripts/bom_check.py --plan {project}/bom_v1.json --readback {project}/器件读回_P1.json --check-nominal"
+    },
+    {
+     "id": "G3-08",
+     "type": "cmd",
+     "title": "悬空豁免表 ↔ 网表反查：写「悬空」的脚不得接信号网（ECR-003 S-09：J1 B7/B6 写悬空实际接 USB）",
+     "cmd": "python {skill}/scripts/check_matrix.py --netlist {project}/网表_P1_v1.json --floating {project}/悬空豁免_P1.json",
+     "ecr": "ECR-003"
+    },
+    {
+     "id": "G3-09",
+     "type": "cmd",
+     "title": "二极管电流方向 ↔ 引脚分配表 _scan 声明相容（ECR-003 §1.2：区块标题写 ROW 扫描而阴极在行线侧 → 24 键失效）",
+     "cmd": "python {skill}/scripts/check_matrix.py --netlist {project}/网表_P1_v1.json --pins {project}/引脚分配表.json --scan",
+     "ecr": "ECR-003"
+    },
+    {
+     "id": "G3-10",
+     "type": "cmd",
+     "title": "矩阵一致性检查脚本自身变异测试通过",
+     "cmd": "python {skill}/scripts/check_matrix.py --selftest",
+     "ecr": "ECR-003"
     }
    ]
   },
