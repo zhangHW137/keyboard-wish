@@ -1,0 +1,51 @@
+{
+ "gate": "G5",
+ "title": "投板评审",
+ "stage": "S5",
+ "results": [
+  {
+   "id": "G5-01",
+   "title": "Gerber 包已导出且层数与叠层一致（4 层：2 外 + 2 内）",
+   "type": "assert",
+   "result": "pass",
+   "detail": "gerber.ok = True; gerber.n_copper_layers = 4; gerber.has_outline = True",
+   "file": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard\\fab\\export_report.json"
+  },
+  {
+   "id": "G5-02",
+   "title": "BOM 与计划一致（导出件再核一次）",
+   "type": "assert",
+   "result": "fail",
+   "detail": "bom_issues 应为空，实际 2 项: [{'kind': 'qty', 'lcsc': 'C17414', 'detail': \"计划 1 颗，板上 3 颗: ['R1', 'R2', 'R3']\"}, {'kind': 'missing', 'lcsc': 'C17513', 'detail': '计划要 2 颗，板上 0 颗'}]"
+  },
+  {
+   "id": "G5-03",
+   "title": "Gerber 已在查看器里打开核对（板框、钻孔、丝印、层序）",
+   "type": "manual",
+   "result": "unverified",
+   "detail": "用嘉立创 Gerber 查看器或 KiCad GerberView 打开 zip"
+  },
+  {
+   "id": "G5-04",
+   "title": "投板核对表逐项有结论（板厚 1.6、阻焊颜色、表面处理、过孔盖油）",
+   "type": "manual",
+   "result": "unverified",
+   "detail": "读投板核对表"
+  },
+  {
+   "id": "G5-05",
+   "title": "引脚分配表已交付给固件",
+   "type": "manual",
+   "result": "unverified",
+   "detail": "读 引脚分配表.md，核对每个键/屏线对应 GPIO"
+  }
+ ],
+ "summary": {
+  "pass": 1,
+  "fail": 1,
+  "unverified": 3,
+  "skipped": 0
+ },
+ "verdict": "不通过",
+ "project": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard"
+}

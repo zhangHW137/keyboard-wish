@@ -1,0 +1,27 @@
+export_fab 变异测试：
+  ✓ Gerber 4 铜层正对照 ok=True
+  ✓ Gerber 只 2 铜层 → 抓住
+  ✓ Gerber 缺板框 → 抓住
+  ✓ Gerber 缺钻孔 → 抓住
+  ✓ 包里有 .txt 不算钻孔（首跑假阳性）n_drills=3
+  ✓ 只有一个 .txt 没有真钻孔 → 抓住
+  ✓ 丝印层不算铜层（防把 GTO 数进去）n=4
+  ✓ BOM 正对照 ok=True
+  ✓ 真实事故：BOM=板（3 颗 10k）但板≠计划 → 行/位号一致、issues 非空
+  ✓ 只 R2 错：BOM=板 但计划 10k 要 1 颗板上 2 颗、22R 要 2 颗板上 1 颗 → issues 非空
+  ✓ BOM 旧（3 颗 10k）而板已改对（1+2）→ qty 不一致抓住
+  ✓ BOM 多一行 C9（板上没有）→ 抓住
+  ✓ BOM 是 UTF-8 → 按魔数解码不抛错
+  ✓ BOM 乱码 → 抓住
+  ✓ PnP 正对照（真实格式：表头无引号）ok=True
+  ✓ PnP 表头带引号也能解（两种都认）
+  ✓ PnP 少 SW2 → 抓住
+  ✓ PnP 多 X9 → 抓住
+  ✓ PnP 表头不是 Designator → 抓住
+  ✓ export_all 假 EDA 正常路径 ok=True、会话已关、坐标文件改名为 .csv
+  ✓ export_all 核对抛错 → 报告仍返回、带 check_error、ok=False、三文件在盘
+  ✓ 输出目录已存在 → 拒跑（且未开会话）
+  ✓ save 返回 false → CliError（含 pnp）且会话已关
+  ✓ 报告 ok 由 checks 全真决定（坏样本必 False）
+
+24/24 通过

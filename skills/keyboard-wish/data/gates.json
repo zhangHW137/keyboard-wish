@@ -211,9 +211,11 @@
      "title": "Gerber 包已导出且层数与叠层一致（4 层：2 外 + 2 内）",
      "file": "project://fab/export_report.json",
      "equals": {
-      "ok": true,
-      "n_copper_layers": 4
-     }
+      "gerber.ok": true,
+      "gerber.n_copper_layers": 4,
+      "gerber.has_outline": true
+     },
+     "note": "2026-12-08 修正：原写法断言顶层 ok，但 export_report 的 ok 是「全部核对通过」的全局标志——BOM 不一致时 Gerber 明明合格也被判失败（假阴性）。门禁各查各的：Gerber 看 gerber.*，BOM 看 bom_issues。"
     },
     {
      "id": "G5-02",

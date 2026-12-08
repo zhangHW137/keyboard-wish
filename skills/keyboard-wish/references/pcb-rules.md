@@ -425,3 +425,62 @@ PCB 文档源码里器件记录是 `"footprintPrimitives":true`——**改库之
 - `LIB_Device.batchSearchDevices` 服务端 `INTERNAL_ERROR`（result.lists is not an array）→ 用 `LIB_Device.search(key, undefined, undefined, itemsOfPage, page)`。
 - `LIB_Footprint.getGeometry` 对系统库条目 `INVALID_PARAM`（参数完全正确；remarks「收藏库与扩展库不支持」）→ `getDocumentSource` 解析 efoo，**坐标单位 0.01mm**。
 - JS 嵌入 Python：属性名数字开头不能用点号（`tr['copperThickness0.5oz']`）；先 `node --check` 再 invoke。
+
+## 16. 制造文件导出（⑦；Gerber / BOM / 坐标文件；2026-12-08 实测，4.1.126）
+
+脚本：`export_fab.py --project <正式工程目录> --plan <计划 BOM> --out <全新目录>`。导出与核对绑成一个动作，写 `fab/export_report.json` 供 G5 读。
+退出码：0 全部核对通过；1 导出成功但有核对项不过；2 导出失败/输入错误。`--selftest` 24/24。
+
+### 16.1 三个导出接口的真实返回（`doc api --search ManufactureData` 实读 + 探针实证）
+
+| 接口 | 返回 | 落盘文件名 | 实际格式 |
+|---|---|---|---|
+| `pcb_ManufactureData.getGerberFile(name)` | `File \| undefined` | `name`（**无扩展名**） | zip（PK），MIME `application/zip` |
+| `pcb_ManufactureData.getBomFile(name, "csv")` | `File \| undefined` | `name.csv` | **UTF-16LE**（魔数 `FF FE`）、TAB 分隔、表头裸列名 |
+| `pcb_ManufactureData.getPickAndPlaceFile(name, "csv", "mm")` | `File \| undefined` | `name`（**无扩展名**） | **UTF-16LE**、TAB 分隔、**表头裸列名、数据行每格 `"xxx"` 带引号**、坐标带 `mm` 后缀 |
+
+- 三者**只对当前激活的 PCB 文档生效**，未激活返回 `undefined` → 先 `ensure_pcb_active.py`。
+- 不传 layers 参数 = 编辑器「一键输出」默认：板内真实使用的层 + 钻孔。会计键盘实得 17 个成员：4 铜层（GTL/GBL/G1/G2）+ 丝印 2 + 阻焊 2 + 锡膏 1 + 板框 GKO + 文档层 GDL + 钻孔图 GDD + **3 个 .DRL**（PTH 通孔 / NPTH 通孔 / PTH 过孔）+ `FlyingProbeTesting.json` + `PCB下单必读.txt`。
+- **默认不导 BottomPasteMask（GBP）**：板底无贴片件时不生成，层数核对别把它算进去。
+
+### 16.2 `sys_FileSystem.saveFileToFileSystem(uri, file, name)` 的三个分支（探针实证）
+
+| 情形 | 返回 | 磁盘 |
+|---|---|---|
+| 目录存在、文件不存在 | `true` | 写入，字节数 = `File.size` |
+| **目录存在、同名文件已存在** | **`true`** | **静默覆盖**（2026-12-08：第二次写 `KWB_Gerber`，276080 → 276058 字节，无任何报错） |
+| 目录不存在 / 不在白名单 | `false` | 不写 |
+
+- **推翻此前记录**：「同名存在返回 false」是错的。接口不会拒绝覆盖 → **脚本必须在开会话前检查输出目录不存在，已存在直接拒跑**（`export_all` 的 `mkdir(exist_ok=False)`）。靠接口拒绝覆盖 = 靠一个不存在的保证。
+- `uri` 在前、`file` 在后；目录 uri 结尾要 `/`，用 `str(Path.resolve()).replace("\\", "/")`。
+- Gerber zip 两次导出字节不同（zip 内时间戳），**BOM / 坐标文件字节完全一致**（md5 `262b9785` / `2c42c558` 两次相同）→ 可重现性核对只对后两者。
+
+### 16.3 三个「导出成功但核对报错」的首跑事故（都已固化为 selftest 用例）
+
+1. **坐标文件表头判别过严**：解析器要求首行以 `"Designator"`（带引号）开头，真实表头是裸的 `Designator`，只有数据行带引号 → 导出成功却报「首行不是 Designator」。
+   → 判别表头只认列名不认引号（`lstrip('"')`）。**写解析器前先 `xxd` 看真实字节**，不凭上一轮探针的屏幕打印猜。
+2. **核对抛错 → 报告丢失**：异常一路抛到 `main` 被吞，3 个文件已落盘却没有 `export_report.json`。
+   → 核对阶段单独 try/except：出错也写报告，`check_error` 记错、`checks` 全 False、`ok=False`。**文件在盘上而报告不在 = 下一个人不知道这盘文件可不可信。**
+3. **`PCB下单必读.txt` 被数成钻孔**：`DRILL_RE` 里写了 `\.TXT$`（Excellon 没有这个扩展名），报告写「钻孔 4」实为 3。
+   → 去掉 `.TXT$`，只认 `.DRL/.XLN/.DRR`。假阳性不影响 `ok`（≥1 就过），但**报告里的数字不实本身就是缺陷**。
+
+### 16.4 核对器自身的恒真 / 假阴性（selftest 抓到的两个）
+
+- **`check_bom.ok` 漏并 `bom_check.ok`**：板上 R2/R3 = 10k ≠ 计划，BOM 是从板导出的所以「BOM↔板」两条一致性检查全过，`bom.ok` 仍为 True，只有 `bom_issues` 非空。
+  真实事故的形态：**BOM 与板永远一致**（BOM 从板来），能抓的只有「板↔计划」→ `ok` 必须是三条的合取。
+  变异「真实事故：BOM=板（3 颗 10k）但板≠计划」专门抓这个。
+- **G5-01 门禁假阴性**：`gates.json` 原断言顶层 `ok: true` + `n_copper_layers: 4`，但 `export_report` 的 `ok` 是「全部核对通过」的全局标志、`n_copper_layers` 在 `gerber.*` 下 → Gerber 明明合格也被判失败，依据栏还写「缺字段」。
+  → 门禁改 `gerber.ok / gerber.n_copper_layers / gerber.has_outline`（`gate_check._get` 支持点路径）。**门禁各查各的，不借全局 ok**。
+
+### 16.5 `bom_issues` 的读法（G5-02）
+
+- `qty C17414 计划 1 颗，板上 3 颗 [R1,R2,R3]` + `missing C17513 计划要 2 颗，板上 0 颗` = 板上 R2/R3 被放成 10kΩ（2026-12-07 真实事故）。
+- **计划文件 `bom_v1.json` 里 C17513 是 1kΩ**，ECR-001 v1.1 要改成 C17557 22Ω（待批）。批了之后 `missing` 的料号会变成 C17557——两条路都不过，**缺的不是同一颗料**，汇报时讲清楚。
+- 12-07 官方读回与本次会话读回 64 颗编号完全一致 → 板没变，差异在计划与 ECR。
+
+### 16.6 流程约束
+
+- 正式工程**只读**：复制到 `tempfile.mkdtemp()` 开会话，`finally` 关会话 + 删副本；正式工程 md5 开跑前后一致。
+- 报告记 `project_fingerprint`（.eprj3 + pcb/*.epcb2 的 md5）→ 证明导的是哪一版板。
+- BOM 对照用**本次会话读回的**器件（`eda.comps`），不用旧的读回文件。
+- G5 结论如实：会计键盘 2026-12-08 **不通过**（G5-01 过 / G5-02 不过 / G5-03–05 人工项未验证），评审记录 `examples/keyboard/reviews/REV-G5-20261208.md`。
