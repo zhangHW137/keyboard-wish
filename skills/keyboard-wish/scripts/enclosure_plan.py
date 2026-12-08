@@ -18,6 +18,12 @@ Z 向尺寸链（板面 = PCB 上表面 = z 0，向上为正）：
   python enclosure_plan.py --place pcb_place.json --comps pcb_comps.json --out enclosure_plan.json
   python enclosure_plan.py --selftest            # 正反例自检（不需要 EDA 数据）
 退出码：0 通过；1 断言失败；2 输入错误
+
+板怎么固定（用户 2026-12-08 选方案 A，v1 的教训）：
+  板无安装孔。底壳 4 个板托从下面托住板底；顶盖背面 2 条压条从上面压住板顶（落在板边无器件带）；
+  5 根螺柱全部在板外的留边里。**PCB 本体是所有底壳/顶盖特征的禁区**——v1 的右区 3 柱全部贯穿 PCB，
+  21 条断言无一覆盖（禁区只有键帽/屏窗/USB/高件坑，没有板本身）。现在：plan_mount 的 forbid 含板矩形，
+  断言 P1/P2 独立再查「柱 ∩ 板 = 0」「压条 ∩ 板 > 0」。
 """
 from __future__ import annotations
 
@@ -31,15 +37,92 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parent / "data" / "mechanical_stackup.json"
+BODIES = HERE.parent / "data" / "footprint_bodies.json"
 MIL = 0.0254
 
 LCD_BODY_REL = [-15.126, -10.425, 15.126, 27.325]     # 库 bodyBBox，rot=0（data/footprint_bodies.json）
 USB_BODY_REL = [-4.596, -5.221, 4.598, 2.789]
 SMD_HEIGHT = 1.0          # 0805 / SOT-23-5 / SC-74-6 本体高 ≤1.0（保守常数）；坑内最高件在 plan() 里按 stackup 取 max
+# 顶面器件高度（mm，相对板顶）：压条要避开的「有高度」的东西。按封装名前缀匹配；没登记的按 SMD_HEIGHT
+TOP_HEIGHT_BY_FP = {"SOD-123": 1.5, "WIRELM-SMD_ESP32": 3.25, "USB-C_SMD": 3.26, "LCD-SMD": 1.66}
+# data/footprint_bodies.json 里每个封装只存了一个代表位号；用「位号 → 封装名」从 comps 现查，不写死封装名
+BODY_REP_DESIGNATORS = ["R1", "C1", "D00", "U1", "U2", "U3", "J1", "LCD1", "SW00"]
 
 
 def load(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def body_table(comps, bodies_doc):
+    """封装名 → 库 bodyBBox（rot=0，相对封装原点，mm）。用 footprint_bodies.json 的代表位号到 comps 里查它用的封装名。
+    代表位号不在板上（例如拆了 SW00）就跳过该封装，不会报错；缺的封装在 top_obstacles() 里用焊盘外廓兜底。"""
+    out = {}
+    fp = bodies_doc.get("footprints", {})
+    for d in BODY_REP_DESIGNATORS:
+        c = comps.get(d)
+        if c and d in fp and c.get("fp"):
+            out[c["fp"]] = fp[d]["body_mm"]
+    return out
+
+
+def pad_rects(comp):
+    """一颗器件的全部金属焊盘在 EDA 坐标里的外接矩形列表（mm）。焊盘坐标是绝对值（已含器件旋转）；
+    焊盘自身 w/h 不随器件旋转的情况：器件旋转 90° 时再把矩形绕器件原点转一次取并集（宁可大不可小）。"""
+    out = []
+    rot = comp.get("rot") or 0
+    cx, cy = comp["x"] * MIL, comp["y"] * MIL
+    a = math.radians(rot)
+    ca, sa = math.cos(a), math.sin(a)
+    for p in comp["pads"]:
+        if p.get("met") is False or not p.get("pad"):
+            continue                                            # NPTH 不是顶面障碍（孔里是塑料脚）
+        s = p["pad"]
+        if s[0] == "POLYGON":
+            # 【12-08 纠错】点列格式是 [x0,y0,"L",x1,y1,...]：每段前面有段类型标记（"L"/"ARC"…）。
+            # 曾按 s[1][2::2]/s[1][3::2] 取值 → 从 "L" 后隔一个取，x/y 整体对调（J1 外壳焊盘被登记到板外）。
+            # 正确做法：遇到非数值就跳过，其余按 x,y 成对读
+            pts = [v for v in s[1] if isinstance(v, (int, float))]
+            xs = [v * MIL for v in pts[0::2]]
+            ys = [v * MIL for v in pts[1::2]]
+            if xs and ys:
+                out.append([min(xs), min(ys), max(xs), max(ys)])
+            continue
+        if s[0] in ("RECT", "ELLIPSE", "OVAL") and len(s) >= 3:
+            w, h = s[1] * MIL, s[2] * MIL
+            x, y = p["x"] * MIL, p["y"] * MIL
+            boxes = [[x - w / 2, y - h / 2, x + w / 2, y + h / 2]]
+            if abs(rot % 180) > 1:                             # 旋转过的器件：焊盘矩形可能也转了，取旋转后的并集
+                pts = [(bx - cx, by - cy) for bx, by in ((x - w/2, y - h/2), (x + w/2, y - h/2), (x + w/2, y + h/2), (x - w/2, y + h/2))]
+                rx = [px * ca - py * sa + cx for px, py in pts]
+                ry = [px * sa + py * ca + cy for px, py in pts]
+                boxes.append([min(rx), min(ry), max(rx), max(ry)])
+            out.extend(boxes)
+    return out
+
+
+def top_obstacles(comps, body_tbl, skip=("SW",)):
+    """板顶面有高度的东西（EDA 坐标矩形 + 顶高），压条/顶盖实心区的禁区。
+    每颗器件 = 库 body 矩形（有登记）∪ 全部金属焊盘矩形。MX 轴体跳过：它在键孔让位坑里，由 relief 矩形守。
+    返回 [(designator, rect, top_h)]；body 来源写进每项（缺 body 的只有焊盘，标 'pads'）。"""
+    out = []
+    for d, c in comps.items():
+        if d.startswith(skip):
+            continue
+        fp = c.get("fp") or ""
+        h = SMD_HEIGHT
+        for k, v in TOP_HEIGHT_BY_FP.items():
+            if fp.startswith(k):
+                h = v
+                break
+        rel = body_tbl.get(fp) if fp else None
+        if rel:
+            out.append((d, body_bbox_mm(c, rel), h, "body+pads"))
+        pr = pad_rects(c)
+        if not rel and not pr:
+            continue                                           # 没 body 没金属焊盘（合成数据里的空器件）——不算障碍
+        for r in pr:
+            out.append((d, r, max(h, 0.1), "body+pads" if rel else "pads"))
+    return out
 
 
 def body_bbox_mm(comp, rel_mm, rot=None):
@@ -84,11 +167,13 @@ def gap(a, b):
     return max(dx, dy)
 
 
-def plan(place, comps, ms, inputs=None):
+def plan(place, comps, ms, inputs=None, bodies_doc=None, via_list=None):
     """返回 (plan, issues)。issues 非空 = 断言失败。坐标全部 mm、EDA 坐标（原点=板左下角，y 向上）。
 
     inputs（可选）：{"place": 路径, "comps": 路径} 写进输出做溯源；不要把它塞进 place/comps 数据本身
     （曾因 comps["_path"]=... 把字符串混进器件字典，遍历 pads 时 TypeError）。
+    bodies_doc（可选）：data/footprint_bodies.json 的内容，给压条规划提供器件本体；不给则只有焊盘。
+    via_list（可选）：pcb_route.py 输出的 vias 列表（mil，含 x/y/dia），压条避开过孔。
     """
     mx, pcb, lcd, usb, fdm, lm = (ms[k] for k in ("mx_switch", "pcb", "lcd_zjy169t", "usbc_16p", "fdm", "lid_mount"))
     issues = []
@@ -297,11 +382,16 @@ def plan(place, comps, ms, inputs=None):
     if abs(z["rib_w"] - 2 * fdm["min_feature_mm"]) > 1e-9:
         issues.append(f"Z2 筋厚 {z['rib_w']:.2f} ≠ 2×最小特征 {2 * fdm['min_feature_mm']:.2f}（打不实）")
 
-    # 断言 V：左侧留边若 > 配合间隙，说明要放柱子 → 至少容得下 Ø boss_od 柱子 + 两边各 min_feature
+    # 断言 V：留边若 > 配合间隙，说明要放贴壁柱 → 至少容得下 Ø boss_od 柱身 + 柱到板边一道最小特征宽的缝。
+    # 【12-08】左右两边分别查。v1 右留边 0.2 却把 3 根柱放进板投影里——留边放不下柱，柱就只能穿板
     lm_ = ms["lid_mount"]
-    need_left = lm_["screw"]["boss_od"] + 2 * fdm["min_feature_mm"] if em["left"] > fit + 1e-9 else 0.0
-    if em["left"] < need_left - 1e-9:
-        issues.append(f"V 左留边 {em['left']:.2f} 放不下 Ø{lm_['screw']['boss_od']} 螺柱（需 {need_left:.2f} 含两侧肋）")
+    for side in ("left", "right"):
+        need = lm_["screw"]["boss_od"] + fdm["min_feature_mm"] if em[side] > fit + 1e-9 else 0.0
+        if em[side] < need - 1e-9:
+            issues.append(f"V {side} 留边 {em[side]:.2f} 放不下 Ø{lm_['screw']['boss_od']} 螺柱（需 {need:.2f} = 柱身 + 柱到板的缝）")
+
+    # ---- PCB 本体（EDA 坐标）：所有底壳/顶盖特征的禁区。柱、筋、桥、压条都要对它做几何判断 ----
+    pcb_rect = [0.0, 0.0, W, H]
 
     # ---- 板下朝下件足迹：所有带通孔的 pad（PTH 引脚 + NPTH 固定脚）。板托/底壳特征必须避开 ----
     below_pts = []
@@ -319,12 +409,42 @@ def plan(place, comps, ms, inputs=None):
         issues.append(f"X MX 固定脚 ×{n_mx_npth} 朝下伸出但 below_pcb 未登记 mx_switch_legs")
     supports = plan_supports(W, H, below_pts, fdm, issues)
 
-    # ---- 顶盖固定点（用户决定 2026-12-07：左侧留边放 2 柱 + 右区 3 柱，无卡扣）。位置由脚本找，不写死 ----
+    # ---- 顶盖固定点（用户决定 2026-12-07：左侧留边 2 柱 + 右区 3 柱，无卡扣；2026-12-08 改：3 柱也挪到留边里，板外）。位置由脚本找，不写死 ----
     outer_d = {"rect": [round(v, 3) for v in outer], "size": [round(outer[2], 3), round(outer[3], 3)],
                "pcb_origin": [round(v, 3) for v in pcb_origin]}
+    body_tbl = body_table(comps, bodies_doc or {"footprints": {}})
+    obstacles = top_obstacles(comps, body_tbl) if (lcd_bb and usb_bb and n_keys) else []
     mount = (plan_mount(axes, key_cap, lcd_win, usb_bb, plug_channel, outer_d, cap, fdm, lm, mx, em, issues,
-                        [rz["rect"] for rz in relief_zones])
+                        [rz["rect"] for rz in relief_zones], pcb_rect, W, H)
              if (lcd_bb and usb_bb and n_keys) else {"screws": [], "left_screws": []})
+
+    # ---- 断言 P1/P2：柱 ∩ PCB。v1 右 3 柱全部贯穿 PCB（35.97 / 35.97 / 11.79 mm³），规划禁区与 21 条断言无一覆盖。
+    #      这里不看 forbid（那是「怎么选点」），直接对板量（「选出来对不对」）。独立成函数，变异直接喂 ----
+    sc_ = lm["screw"]
+    pcb_c = [pcb_rect[0] + pcb_origin[0], pcb_rect[1] + pcb_origin[1], pcb_rect[2] + pcb_origin[0], pcb_rect[3] + pcb_origin[1]]
+    boss_hits = check_boss_vs_pcb(mount["screws"], pcb_c, sc_["boss_od"], issues)
+    # ---- 顶盖压条（板托托底 + 压条压顶 = 板被夹住）。落在板边顶面无器件带；z 由本脚本推导 ----
+    # 板厚用「实测总厚」thickness_total_mm（用户 12-08 导出的 STEP：1.694 = 板基 1.6 + 两面阻焊）：
+    # 板托托板底、压条压板的上表面，中间是真实总厚。用板基 1.6 会把坐实板顶算低 0.094 → 间隙虚大 0.094。
+    # （不设「总厚 ≈ 板基」断言：两者差 = 阻焊层，是预期值；真正要守的是压条高 P4c，它会随总厚自动变）
+    pcb_t_total = pcb.get("thickness_total_mm") or pcb["thickness_mm"]
+    lid_holes = [key_cap] + ([list(lcd_win)] if lcd_win else []) + ([list(usb_bb)] if usb_bb else [])
+    if plug_channel:
+        lid_holes.append([plug_channel["x"][0], plug_channel["y"][0], plug_channel["x"][1], outer[3] - pcb_origin[1]])
+    lid_holes += [list(rz["rect"]) for rz in relief_zones]
+    # 过孔：压条不压过孔。【未核实】本工程过孔是否盖油——仓库里没有盖油/开窗设置记录，保守按「可能露铜」处理：
+    # 过孔按外径 + 两侧 fit 外扩成方块进禁区（成本为零：带被切短一点而已）。走线不避（线宽 0.2–0.25 必有阻焊）。
+    via_blockers = []
+    for v in (via_list or []):
+        rr = v["dia"] * MIL / 2 + fit
+        via_blockers.append([v["x"] * MIL - rr, v["y"] * MIL - rr, v["x"] * MIL + rr, v["y"] * MIL + rr])
+    clamps = (plan_clamps(W, H, obstacles, lid_holes, mx, fdm, lm, z, pcb_t_total, pcb_origin, issues,
+                          extra_blockers=via_blockers)
+              if (lcd_bb and usb_bb and n_keys) else {"items": [], "n": 0})
+    # 断言 P3：每条压条必须真的压在板上（∩ 板 ≥ 面积的 95%）、两两不相交；至少 min_count 条且至少压两条不同板边
+    #（全在同一条边上，板绕那条边还能翘）。独立成函数，变异直接喂
+    cl = lm.get("pcb_clamp", {})
+    clamp_hits = check_clamps(clamps["items"], pcb_rect, cl.get("min_count", 2), issues)
 
     out = {
         "note": "enclosure_plan.py 规划（mm，EDA 坐标：原点=板左下角，y 向上）。外壳坐标 = EDA 坐标 + pcb_origin。",
@@ -333,7 +453,12 @@ def plan(place, comps, ms, inputs=None):
         "inputs": {"place": (inputs or {}).get("place"), "comps": (inputs or {}).get("comps"),
                    "board_mm": [round(W, 3), round(H, 3)]},
         "mount": mount,
-        "board": {"size": [round(W, 3), round(H, 3)], "thickness": pcb["thickness_mm"]},
+        "pcb_rect": [round(v, 3) for v in pcb_rect],
+        "clamps": clamps,
+        "top_obstacles": [{"d": d, "rect": [round(v, 3) for v in r], "top": h, "src": s} for d, r, h, s in obstacles[:400]],
+        "board": {"size": [round(W, 3), round(H, 3)], "thickness": pcb["thickness_mm"],
+                  "thickness_total": pcb_t_total,
+                  "_thickness_note": "thickness = 板基（EDA 坐标系板顶 0 / 板底 −1.6）；thickness_total = 实测总厚含阻焊（坐实板顶用）"},
         "n_keys": n_keys, "key_axes": axes,
         "key_cap_1u": cap, "key_body": body,
         "keyfield_cap": [round(v, 3) for v in key_cap], "keyfield_body": [round(v, 3) for v in key_body],
@@ -353,12 +478,59 @@ def plan(place, comps, ms, inputs=None):
         "plug_channel": plug_channel,
         "edge_margin": {k: round(v, 3) for k, v in em.items()},
         "supports": supports, "below_pts": below_pts,
+        "boss_vs_pcb": {"pcb_rect_case": [round(v, 3) for v in pcb_c], "boss_r": lm["screw"]["boss_od"] / 2, "hits": boss_hits},
+        "clamp_check": {"problems": clamp_hits, "min_count": lm.get("pcb_clamp", {}).get("min_count", 2)},
         "relief_zones": [{"part": rz["part"], "rect": [round(rz["rect"][0] + pcb_origin[0], 3), round(rz["rect"][1] + pcb_origin[1], 3),
                                                       round(rz["rect"][2] + pcb_origin[0], 3), round(rz["rect"][3] + pcb_origin[1], 3)],
                           "depth": rz["depth"], "floor_z": round(rz["floor_eda"] + z["eda_to_case"], 3)} for rz in relief_zones],
         "issues": issues,
     }
     return out, issues
+
+
+def check_boss_vs_pcb(screws, pcb_rect, boss_od, issues):
+    """断言 P1/P2（独立函数，变异直接喂）：
+    P1 每根柱的 Ø boss_od 外接方 ∩ PCB 板矩形 = 0（口径保守：外接方不碰板 ⇒ 圆柱更不碰；柱含贴壁桥、筋都从柱心长出）。
+    P2 柱心不在板投影内。返回命中列表 [{"i", "xy", "overlap_mm2"}]。"""
+    br = boss_od / 2
+    hits = []
+    for i, s in enumerate(screws):
+        box = [s["x"] - br, s["y"] - br, s["x"] + br, s["y"] + br]
+        a = overlap2d(box, pcb_rect)
+        if a > 0:
+            hits.append({"i": i, "xy": [s["x"], s["y"]], "overlap_mm2": round(a, 3)})
+    if hits:
+        issues.append(f"P1 {len(hits)} 根螺柱贯穿 PCB 本体（外接方口径）：{[(h['i'], h['xy'], h['overlap_mm2']) for h in hits]}")
+    in_board = [i for i, s in enumerate(screws)
+                if pcb_rect[0] <= s["x"] <= pcb_rect[2] and pcb_rect[1] <= s["y"] <= pcb_rect[3]]
+    if in_board:
+        issues.append(f"P2 螺柱轴心落在 PCB 投影内：{in_board}")
+    return hits
+
+
+def check_clamps(items, pcb_rect, min_count, issues):
+    """断言 P3（独立函数，变异直接喂）：
+    P3 压条数 ≥ min_count（板只被托住没被压住 → 上翻/翘动）；
+    P3b 至少压两条**相邻**板边（两条对边只能限制一个方向，板绕平行于它们的轴仍能翘；一条边更不行）；
+    P3c 每条压条 ≥ 95% 面积落在板上（真压到板）；P3d 压条两两不重叠。返回问题列表。"""
+    bad = []
+    if len(items) < min_count:
+        issues.append(f"P3 压条只有 {len(items)} 条 < {min_count}：板只被托住没被压住，上翻/翘动"); bad.append("P3")
+    edges = sorted({c["edge"] for c in items})
+    opp = {frozenset(("left", "right")), frozenset(("front", "back"))}
+    adjacent = any(frozenset((edges[i], edges[j])) not in opp
+                   for i in range(len(edges)) for j in range(i + 1, len(edges)))
+    if items and not adjacent:
+        issues.append(f"P3b 压条 {edges} 没有压在两条相邻板边上（只有一条边或只有两条对边）：板仍能翘，至少压两条相邻边"); bad.append("P3b")
+    for i, c in enumerate(items):
+        r_ = c["rect"]
+        frac = overlap2d(r_, pcb_rect) / max((r_[2] - r_[0]) * (r_[3] - r_[1]), 1e-9)
+        if frac < 0.95:
+            issues.append(f"P3c 压条 {i} 只有 {frac:.0%} 落在板上"); bad.append("P3c")
+        for j in range(i + 1, len(items)):
+            if overlap2d(r_, items[j]["rect"]) > 0:
+                issues.append(f"P3d 压条 {i}/{j} 相互重叠"); bad.append("P3d")
+    return bad
 
 
 def plan_supports(W, H, pts, fdm, issues):
@@ -404,17 +576,18 @@ def plan_supports(W, H, pts, fdm, issues):
             "note": "EDA 坐标；板托从地板顶到 PCB 槽底，顶住板底。离朝下件中心 ≥ r + clearance"}
 
 
-def plan_mount(axes, key_cap, lcd_win, usb_bb, plug_channel, outer, cap, fdm, lm, mx, em, issues, tall_rects=()):
+def plan_mount(axes, key_cap, lcd_win, usb_bb, plug_channel, outer, cap, fdm, lm, mx, em, issues, tall_rects=(),
+               pcb_rect=None, W=None, H=None):
     """顶盖固定点。在 EDA 坐标里算（外壳框 outer 原点 = EDA 原点，pcb_origin 已含在 outer 里），输出外壳坐标。
-    左侧：若左留边 > 配合间隙，在左留边里贴内壁放 2 根柱（x = −pcb_origin.x + wall + boss_od/2，y 靠两端、避开让位坑行）；
-    右区：自由区内能放下 Ø pad_od 凸台的点（到键帽/屏窗/USB 槽/外壁 ≥ min_feature），贪心选最分散的 n 个。
+    柱只能放在 **PCB 本体之外**（板在柱的 z 区间内：板底 z=5.6、板顶 7.4，柱从地板顶 2.0 长到壁顶 9.1）。
+    【12-08 教训】v1 右区 3 柱全在板投影里、全部贯穿 PCB：forbid 只有键帽/屏窗/USB/高件坑，没有板。
+    现在：板矩形是 forbid 的第一项；左右留边里贴内壁各放柱；还需要更多柱时只在板外环带（留边/前后边）找。
     卡扣：用户 2026-12-07 改为『扩大外壳』，不再做卡扣（左侧内壁到轴体 1.40 放不下 2.0 厚悬臂，已算过）。
     """
     ox, oy = outer["pcb_origin"]
     ow, oh = outer["size"]
     wall = fdm["wall_mm"]
     mf = fdm["min_feature_mm"]
-    relief = mx["relief_size_mm"]
     sc = lm["screw"]
 
     def to_case(b):
@@ -423,22 +596,48 @@ def plan_mount(axes, key_cap, lcd_win, usb_bb, plug_channel, outer, cap, fdm, lm
     forbid = [key_cap_c, to_case(lcd_win), to_case(usb_bb),
               [plug_channel["x"][0] + ox, usb_bb[1] + oy, plug_channel["x"][1] + ox, oh + 1]]
     forbid += [to_case(r) for r in tall_rects]            # 高件让位坑（ESP32）：顶盖在此是空的，不能放柱
+    # PCB 本体：板贯穿柱的整个 z 区间 → 柱（含 pad 凸台）必须整体在板外。板矩形按 fit 外扩，柱也不许顶死板边
+    pcb_c = to_case(pcb_rect) if pcb_rect else None
+    if pcb_c:
+        forbid.append([pcb_c[0] - fdm["fit_clearance_mm"], pcb_c[1] - fdm["fit_clearance_mm"],
+                       pcb_c[2] + fdm["fit_clearance_mm"], pcb_c[3] + fdm["fit_clearance_mm"]])
 
-    # 左留边柱：x 贴内壁；y 取键帽外廓两端（第一行轴心 y、最后一行轴心 y）——左留边里没有让位坑
-    left = []
+    # 左右留边柱：x 贴内壁。左留边 2 根（y = 首行/末行轴心）；右留边（用户 2026-12-08 方案 A）= 其余全部，
+    # 沿 y 均布、含两端。留边宽 7.6 只容得下 Ø boss_od 柱身（Ø pad_od 凸台是顶盖沉头处的选点口径，
+    # 顶盖整块厚不建凸台实体，所以留边柱按 boss_od 核对间距与边界，不走 circle_ok）。
+    left, right = [], []
     strip = None
-    if em["left"] > fdm["fit_clearance_mm"] + 1e-9:
-        ys = sorted({round(v[1], 3) for v in axes.values()})
-        cx = wall + sc["boss_od"] / 2
+    ys = sorted({round(v[1], 3) for v in axes.values()})
+    n_left = 2 if em["left"] > fdm["fit_clearance_mm"] + 1e-9 else 0
+    n_right_fixed = max(sc["n"] - n_left, 0) if em.get("right", 0) > fdm["fit_clearance_mm"] + 1e-9 else 0
+    r_b = sc["boss_od"] / 2
+    if n_left:
+        cx = wall + r_b
         # 左端整条加厚（x 从内壁到键帽左缘），代替 Ø9 圆凸台：留边里没有键孔，条状更简单且不碰键帽
         strip = {"x0": wall, "x1": round(key_cap_c[0], 3), "t": sc["pad_t"]}
-        for cy in (ys[0] + oy, ys[-1] + oy):
-            boss_r_edge = cx + sc["boss_od"] / 2
-            if boss_r_edge > key_cap_c[0] + 1e-9:
-                issues.append(f"V2 左柱右缘 {boss_r_edge:.2f} 越过键帽外廓左缘 {key_cap_c[0]:.2f}")
-            if cx - sc["boss_od"] / 2 < wall - 1e-9:
+        y_lo, y_hi = ys[0] + oy, ys[-1] + oy
+        for cy in (y_lo, y_hi):
+            if cx + r_b > key_cap_c[0] + 1e-9:
+                issues.append(f"V2 左柱右缘 {cx + r_b:.2f} 越过键帽外廓左缘 {key_cap_c[0]:.2f}")
+            if cx - r_b < wall - 1e-9:
                 issues.append("V2 左柱伸出内壁")
             left.append({"x": round(cx, 3), "y": round(cy, 3)})
+    if n_right_fixed:
+        cx = ow - wall - r_b
+        y_lo, y_hi = ys[0] + oy, ys[-1] + oy
+        # n 根沿 [y_lo, y_hi] 均布（两端都放）；间距不足时 U4 报
+        pts = [y_lo + (y_hi - y_lo) * i / max(n_right_fixed - 1, 1) for i in range(n_right_fixed)]
+        for cy in pts:
+            if cx + r_b > ow - wall + 1e-9:
+                issues.append("V3 右柱伸出内壁")
+            if pcb_c and cx - r_b - pcb_c[2] < mf - 1e-9:
+                issues.append(f"V3b 右柱左缘 {cx - r_b:.2f} 到 PCB 右边 {pcb_c[2]:.2f} 的缝 {cx - r_b - pcb_c[2]:.2f} < 最小特征 {mf:.2f}（留边 {em['right']:.2f} 不够：需 ≥ boss_od + min_feature = {sc['boss_od'] + mf:.2f}）")
+            right.append({"x": round(cx, 3), "y": round(cy, 3)})
+        for i in range(len(pts)):
+            for j in range(i + 1, len(pts)):
+                d = abs(pts[i] - pts[j])
+                if d < sc["boss_od"] + mf - 1e-9:
+                    issues.append(f"U4 右留边 {n_right_fixed} 根柱间距 {d:.2f} < boss_od + min_feature {sc['boss_od'] + mf:.2f}（柱子粘成一坨）")
 
     pad_r = sc["pad_od"] / 2
 
@@ -448,40 +647,152 @@ def plan_mount(axes, key_cap, lcd_win, usb_bb, plug_channel, outer, cap, fdm, lm
         c = [cx - pad_r, cy - pad_r, cx + pad_r, cy + pad_r]
         return all(gap(c, fb) >= mf for fb in forbid)
 
+    # 留边里已放的柱优先；还差 n_right 根 → 只在板外环带找（forbid 已含板矩形，候选点天然在板外）
     step = 0.5
     cand = [(round(x * step, 2), round(y * step, 2))
             for x in range(int(wall / step), int(ow / step) + 1)
             for y in range(int(wall / step), int(oh / step) + 1)
             if circle_ok(x * step, y * step)]
     chosen = []
-    n_right = sc["n"] - len(left)
+    fixed = left + right
+    n_right = max(sc["n"] - len(fixed), 0)
     if cand and n_right > 0:
         first = max(cand, key=lambda c: min(c[0] - wall, ow - wall - c[0]) + min(c[1] - wall, oh - wall - c[1]))
         chosen = [first]
         min_d = sc["pad_od"] + mf
         while len(chosen) < n_right:
             far = [c for c in cand
-                   if all(math.hypot(c[0] - s[0], c[1] - s[1]) >= min_d for s in chosen)]
+                   if all(math.hypot(c[0] - s[0], c[1] - s[1]) >= min_d for s in chosen + fixed)]
             if not far:
                 break
-            chosen.append(max(far, key=lambda c: min(math.hypot(c[0] - s[0], c[1] - s[1]) for s in chosen)))
+            chosen.append(max(far, key=lambda c: min(math.hypot(c[0] - s[0], c[1] - s[1]) for s in chosen + fixed)))
     if len(chosen) < max(n_right, 0):
-        issues.append(f"U 右区自由区放不下 {n_right} 个 Ø{sc['pad_od']} 螺柱凸台（只找到 {len(chosen)}）")
-    allpts = left + [{"x": c[0], "y": c[1]} for c in chosen]
+        issues.append(f"U 板外环带放不下 {n_right} 个 Ø{sc['pad_od']} 螺柱凸台（只找到 {len(chosen)}）")
+    allpts = fixed + [{"x": c[0], "y": c[1]} for c in chosen]
     for i in range(len(allpts)):
         for j in range(i + 1, len(allpts)):
             d = math.hypot(allpts[i]["x"] - allpts[j]["x"], allpts[i]["y"] - allpts[j]["y"])
             if d < sc["pad_od"] + mf:
                 issues.append(f"U2 螺柱凸台 {i}/{j} 间距 {d:.2f} < {sc['pad_od'] + mf}")
-    return {"screws": [round(v, 3) for v in ()] or [{"x": p["x"], "y": p["y"]} for p in allpts],
+    return {"screws": [{"x": p["x"], "y": p["y"]} for p in allpts],
             "left_screws": left, "right_screws": [{"x": round(c[0], 3), "y": round(c[1], 3)} for c in chosen],
+            "edge_screws_right": right,
             "screw_pad_od": sc["pad_od"], "screw_pad_t": sc["pad_t"],
             "screw": {k: sc[k] for k in ("boss_od", "pilot_d", "thru_d", "cb_d", "cb_depth")},
             "forbid": {"key_cap": [round(v, 3) for v in forbid[0]], "lcd_window": [round(v, 3) for v in forbid[1]],
                        "usb": [round(v, 3) for v in forbid[2]],
-                       "plug_channel": [round(v, 3) for v in forbid[3][:3]] + [round(oh, 3)]},
+                       "plug_channel": [round(v, 3) for v in forbid[3][:3]] + [round(oh, 3)],
+                       "pcb": [round(v, 3) for v in pcb_c] if pcb_c else None},
             "n_candidates": len(cand), "edge_margin": em, "left_strip": strip,
             "coords": "外壳坐标（原点 = 外壳左下角）"}
+
+
+def plan_clamps(W, H, obstacles, lid_holes, mx, fdm, lm, z, pcb_t, pcb_origin, issues, extra_blockers=()):
+    """顶盖压条：沿板边顶面「无器件带」放矩形压条，板被夹在板托（托底）与压条（压顶）之间。
+
+    做法：四条边各取一条「离板边 edge_inset、宽 width」的带，沿边以 0.1 mm 栅格扫，找出既不碰板上顶面东西、
+    又落在顶盖实心区的连续空段；每条边取最长的一段（≥ min_len 才要），两端再各退 fit 不贴死器件。
+    各边按候选长度**降序**依次放，放一条就把它（外扩 fit）加进禁区让后面的边重扫 → 角落归长压条，
+    压条两两不可能重叠（【12-08】首版四边各取各的最长段，合成板右带/前带在板角重叠，被变异抓出）。
+      板上顶面要避开的（obstacles）：器件本体 body + 金属焊盘（top_obstacles()）
+      顶盖要是实心的（lid_holes）：键帽外廓（含全部键孔让位坑）、屏窗、USB 本体与贯通槽、高件让位坑
+    左边通常被键孔让位坑占满（取不到）；右 + 前（或后）两条成对角即可限制板的 x/y/z。
+    z：压条顶 = 顶盖背面（让位坑底）；压条底 = 坐实板顶 + gap。坐实板顶 = 板托顶 + 板厚 = 板底 − fit + 板厚。
+    返回 {"items": [{edge, rect(EDA), rect_case, len, z_bottom_case, z_top_case}], "z": {...}, "bands": {...}}
+    """
+    cl = lm["pcb_clamp"]
+    w, ins, min_len, gp = cl["width_mm"], cl["edge_inset_mm"], cl["min_len_mm"], cl["gap_to_board_mm"]
+    fit, mf = fdm["fit_clearance_mm"], fdm["min_feature_mm"]
+    if w < 2 * mf - 1e-9:
+        issues.append(f"P4 压条宽 {w:.2f} < 2×最小特征 {2 * mf:.2f}（FDM 打不实）")
+    if ins < fit - 1e-9:
+        issues.append(f"P4b 压条离板边 {ins:.2f} < 配合间隙 {fit:.2f}（压到板边毛刺/倒角）")
+    z_lid_bot = z["relief_floor"] + z["eda_to_case"]                     # 顶盖背面（外壳 z）
+    seated_top = (z["pcb_bottom"] + z["eda_to_case"]) - fit + pcb_t       # 坐实板顶（外壳 z）
+    z_bot = round(seated_top + gp, 3)
+    h = round(z_lid_bot - z_bot, 3)
+    if h < 2 * mf - 1e-9:
+        issues.append(f"P4c 压条高 {h:.2f} < 2×最小特征 {2 * mf:.2f}（薄片，一压就断）")
+    base_blockers = [o[1] for o in obstacles] + [list(r) for r in lid_holes] + [list(r) for r in extra_blockers]
+    ox, oy = pcb_origin
+    res = 0.1
+
+    def band_of(edge):
+        # 带的范围：沿边方向覆盖整条板边（0..L），垂直边方向 = [ins, ins + w]（从板边往板内量）
+        if edge == "right":
+            return (W - ins - w, 0.0, W - ins, H), H
+        if edge == "left":
+            return (ins, 0.0, ins + w, H), H
+        if edge == "front":
+            return (0.0, ins, W, ins + w), W
+        return (0.0, H - ins - w, W, H - ins), W
+
+    def _len(rect, edge):
+        return (rect[3] - rect[1]) if edge in ("right", "left") else (rect[2] - rect[0])
+
+    def best_run(edge, blockers):
+        """这条带上最长的可用段 → rect(EDA)；没有 ≥ min_len 的返回 None。bands 诊断用 diag[edge] 回传。"""
+        band, L = band_of(edge)
+        vert = edge in ("right", "left")
+        m = int(round(L / res))
+        free = bytearray([1]) * m
+        for i in range(m):
+            a, b = i * res, (i + 1) * res
+            cell = [band[0], a, band[2], b] if vert else [a, band[1], b, band[3]]
+            if a < ins or b > L - ins:                                   # 压条不越过板角的 ins 区
+                free[i] = 0
+                continue
+            for r in blockers:
+                if overlap2d(cell, r) > 0:
+                    free[i] = 0
+                    break
+        runs, s = [], None
+        for i, f in enumerate(free):
+            if f and s is None:
+                s = i
+            if (not f) and s is not None:
+                runs.append((s, i)); s = None
+        if s is not None:
+            runs.append((s, m))
+        cands = [(a, b) for a, b in runs if (b - a) * res - 2 * fit >= min_len]
+        diag[edge] = [{"from": round(a * res, 3), "to": round(b * res, 3), "len": round((b - a) * res, 3),
+                       "long_enough": (b - a) * res - 2 * fit >= min_len} for a, b in runs]
+        if not cands:
+            return None
+        a, b = max(cands, key=lambda t: t[1] - t[0])
+        a2, b2 = a * res, b * res
+        if a2 > ins + 1e-9:                               # 段两端不是板角 → 与最近障碍之间留 fit
+            a2 += fit
+        if b2 < L - ins - 1e-9:
+            b2 -= fit
+        if (b2 - a2) < min_len:
+            return None
+        rect = [band[0], a2, band[2], b2] if vert else [a2, band[1], b2, band[3]]
+        return [round(v, 3) for v in rect]
+
+    # 第一轮：每条边在「只有板上东西」的禁区下各算一次最长段；按长度降序放，放一条就把它的矩形（外扩 fit）
+    # 加进禁区重扫后面的边——角落归长压条，后面的边要么缩短要么放弃
+    diag, first = {}, {}
+    for edge in ("right", "front", "back", "left"):
+        first[edge] = best_run(edge, base_blockers)
+    order = sorted((e for e in first if first[e]), key=lambda e: -_len(first[e], e))
+    items, placed = [], []
+    for edge in order:
+        rect = best_run(edge, base_blockers + placed)
+        if rect is None:
+            continue
+        placed.append([rect[0] - fit, rect[1] - fit, rect[2] + fit, rect[3] + fit])
+        items.append({"edge": edge, "rect": rect,
+                      "rect_case": [round(v + d, 3) for v, d in zip(rect, (ox, oy, ox, oy))],
+                      "len": round(_len(rect, edge), 3), "width": w})
+    # 输出顺序固定 right → front → back → left（不随长度变），消费方好对照；没放进去的边 diag 保留第一轮结果
+    rank = {e: i for i, e in enumerate(("right", "front", "back", "left"))}
+    items.sort(key=lambda it: rank[it["edge"]])
+    return {"items": items, "n": len(items), "width": w, "edge_inset": ins, "min_len": min_len, "gap_to_board": gp,
+            "z": {"top_case": round(z_lid_bot, 3), "bottom_case": z_bot, "height": h, "seated_board_top_case": round(seated_top, 3),
+                  "pcb_thickness_used": round(pcb_t, 3), "seated_board_bottom_case": round(seated_top - pcb_t, 3)},
+            "bands": diag,
+            "coords": "rect = EDA 坐标（原点=板左下角）；rect_case = 外壳坐标；z = 外壳坐标"}
 
 
 def main(argv=None):
@@ -489,6 +800,8 @@ def main(argv=None):
     ap.add_argument("--place", help="pcb_layout.py 输出（取板框）")
     ap.add_argument("--comps", help="read_pcb.py 输出（取轴心/屏/USB 实际读数）")
     ap.add_argument("--out", help="输出 enclosure_plan.json")
+    ap.add_argument("--bodies", default=str(BODIES), help="data/footprint_bodies.json（器件本体，压条规划用）")
+    ap.add_argument("--route", default=None, help="pcb_route.py 输出（取过孔位置，压条避开；不给则不避）")
     ap.add_argument("--selftest", action="store_true")
     ns = ap.parse_args(argv)
     ms = load(DATA)
@@ -497,7 +810,12 @@ def main(argv=None):
     if not (ns.place and ns.comps and ns.out):
         ap.error("需要 --place --comps --out，或 --selftest")
     place, comps = load(ns.place), comps_index(load(ns.comps))
-    out, issues = plan(place, comps, ms, inputs={"place": ns.place, "comps": ns.comps})
+    bodies_doc = load(ns.bodies) if ns.bodies and Path(ns.bodies).exists() else {}
+    via_list = load(ns.route).get("vias", []) if ns.route else None
+    out, issues = plan(place, comps, ms, inputs={"place": ns.place, "comps": ns.comps, "route": ns.route},
+                       bodies_doc=bodies_doc, via_list=via_list)
+    out["inputs"]["bodies"] = ns.bodies
+    out["inputs"]["n_vias"] = len(via_list) if via_list is not None else None
     # 断言 W2：板框 = stackup.pcb.size_mm 登记的正式板框。【12-07 教训】误用中间版本 place（75.4）→ 外壳宽 0.2 全错
     reg = ms["pcb"].get("size_mm")
     if reg:
@@ -508,10 +826,10 @@ def main(argv=None):
     Path(ns.out).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     for i in issues:
         print("FAIL", i)
-    print("外壳规划：%d 键，外形 %.1f×%.1f，顶盖总厚 %.2f（台阶 %.1f + 让位 %.2f），issues=%d → %s" % (
+    print("外壳规划：%d 键，外形 %.1f×%.1f，顶盖总厚 %.2f（台阶 %.1f + 让位 %.2f），螺柱 %d，压条 %d，issues=%d → %s" % (
         out["n_keys"], out["outer"]["size"][0], out["outer"]["size"][1],
         out["z"]["top_cover_total"], out["plate"]["ledge"], out["z"]["top_cover_relief_depth"],
-        len(issues), ns.out))
+        len(out["mount"]["screws"]), out["clamps"]["n"], len(issues), ns.out))
     return 0 if not issues else 1
 
 
@@ -549,7 +867,11 @@ def selftest(ms):
     print("[正例] issues =", gi)
     res = {"B": False, "C": False, "H": False, "I": False, "K": False, "F": False, "J4": False, "G": False, "D": False,
            "C_b": False, "R": False, "U": False, "V": False, "V2": False, "Y": False, "X": False, "Z": False,
-           "Z2a": False, "Z2b": False, "Z2c": False, "W2": False}
+           "Z2a": False, "Z2b": False, "Z2c": False, "W2": False,
+           # 12-08 方案 A 新增（v1 缺陷：右 3 柱穿板 + 板只托不压）
+           "U4": False, "P1": False, "P2": False, "P1_pass": False, "V_right": False, "V3b": False,
+           "P3": False, "P3b": False, "P3c": False, "P3d": False, "P4": False, "P4b": False, "P4c": False,
+           "clamp_hit_component": False, "clamp_pass": False, "pad_poly": False}
 
     # 变异 B：挪歪一个轴心 1mm（破坏栅格）
     m = copy.deepcopy(comps); k = next(iter(k for k in m if k.startswith("SW")))
@@ -584,13 +906,100 @@ def selftest(ms):
     # 变异 R：ESP32 高度改成 4.8（需让位深 3.3 > 可用 1.8 → R）
     m10 = copy.deepcopy(ms); m10["esp32s3_wroom1"]["height_mm"] = 4.8
     i11 = plan(place, comps, m10)[1]; res["R"] = any(s.startswith("R ") for s in i11)
-    # 变异 U：螺柱数改成 40（自由区两两间距 ≥ 9.8，放不下那么多 → U）
-    # 注：曾用「键帽 60」做变异，不触发——右条 x[134,178] 仍放得下 3 个，变异错不是断言坏
-    m12 = copy.deepcopy(ms); m12["lid_mount"]["screw"]["n"] = 40
+    # 变异 U：【复现 v1 真实故障场景】右留边退回 0.2（柱没法贴右壁）→ 3 根要进板外环带贪心；环带只有前/后 0.2 宽、
+    # 左留边已被 2 柱占满，Ø9 凸台 + 两侧 0.8 放不下 → U。v1 在这个场景下把柱放进了板投影里（穿板）；
+    # 现在板是 forbid，贪心找不到就报 U 而不是穿板
+    m12 = copy.deepcopy(ms); m12["fdm"]["edge_margin_mm"]["right"] = 0.2
     i13 = plan(place, comps, m12)[1]; res["U"] = any(s.startswith("U ") for s in i13)
-    # 变异 V：左留边 3.0（< boss_od 5.2 + 2×0.8 − wall 2.0 = 4.8 → 放不下柱）
+    # 变异 U4：右留边 7.6 里要放 38 根（n=40）→ 间距 1.54 < boss_od+min_feature 6.0 → U4（柱粘成一坨）。
+    # 注：旧变异 n=40 曾归 U；现在留边固定柱走 U4，U 只管贪心环带
+    m12b = copy.deepcopy(ms); m12b["lid_mount"]["screw"]["n"] = 40
+    i13b = plan(place, comps, m12b)[1]; res["U4"] = any(s.startswith("U4") for s in i13b)
+    # 变异 P1/P2：【复现 v1 缺陷】直接把 v1 的 3 根右柱坐标（外壳系 128.5,25.0 / 178.5,65.0 / 158.0,7.5）喂给独立断言
+    # 板矩形（外壳系）= [9.6, 2.2, 183.6, 77.4]。外接方口径：R1 35.97→方 27.04 mm²、R3 轴心在板外但外接方入板 → 都要抓到
+    v1_screws = [{"x": 128.5, "y": 25.0}, {"x": 178.5, "y": 65.0}, {"x": 158.0, "y": 7.5},
+                 {"x": 4.6, "y": 11.214}, {"x": 4.6, "y": 68.365}]
+    iss_p = []; hits_p = check_boss_vs_pcb(v1_screws, [9.6, 2.2, 183.6, 77.4], 5.2, iss_p)
+    res["P1"] = any(s.startswith("P1 ") for s in iss_p) and {h["i"] for h in hits_p} == {0, 1, 2}
+    res["P2"] = any(s.startswith("P2 ") for s in iss_p)
+    # 正例对照：当前真实柱位喂进去必须 0 命中（否则断言恒真）
+    iss_ok = []; good_p, _ = plan(place, comps, ms)
+    hits_ok = check_boss_vs_pcb(good_p["mount"]["screws"], good_p["boss_vs_pcb"]["pcb_rect_case"],
+                                ms["lid_mount"]["screw"]["boss_od"], iss_ok)
+    res["P1_pass"] = (not hits_ok) and (not iss_ok)
+    # 变异 V（左留边 3.0 < boss_od 5.2 + min_feature 0.8 = 6.0 → 放不下柱）
     m13 = copy.deepcopy(ms); m13["fdm"]["edge_margin_mm"]["left"] = 3.0
     i14 = plan(place, comps, m13)[1]; res["V"] = any(s.startswith("V ") for s in i14)
+    # 变异 V_right：右留边退到 3.0 → V right（新；v1 是 0.2）
+    m13b = copy.deepcopy(ms); m13b["fdm"]["edge_margin_mm"]["right"] = 3.0
+    i14b = plan(place, comps, m13b)[1]; res["V_right"] = any(s.startswith("V right") for s in i14b)
+    # 变异 V3b：右留边 5.5（柱贴壁 2.0+5.2=7.2，柱到板缝 5.5−5.2=0.3 < min_feature 0.8）→ V3b（新）
+    m13c = copy.deepcopy(ms); m13c["fdm"]["edge_margin_mm"]["right"] = 5.5
+    i14c = plan(place, comps, m13c)[1]; res["V3b"] = any(s.startswith("V3b") for s in i14c)
+
+    # ================= 压条（板托托底 + 压条压顶）=================
+    def r0805(d, x, y, rot=0):
+        """合成 0805：本体 2.0×1.25（库 R0805 的 body 近似）+ 两个 1.15×1.45 焊盘，中心距 1.9。带 fp 才能吃 body。"""
+        return {"d": d, "x": round(x / MIL, 4), "y": round(y / MIL, 4), "rot": rot, "layer": 1, "fp": "R0805",
+                "pads": [{"n": "1", "x": round((x - 0.95) / MIL, 4), "y": round(y / MIL, 4), "pad": ["RECT", 45.3, 57.1, 0], "met": True},
+                         {"n": "2", "x": round((x + 0.95) / MIL, 4), "y": round(y / MIL, 4), "pad": ["RECT", 45.3, 57.1, 0], "met": True}]}
+
+    def fill(c, edge, xs):
+        """沿 edge 的带放一排 0805（前带 y=1.4、后带 y=73.8、右带 x=172.6 rot 90）。"""
+        for i, t in enumerate(xs):
+            if edge == "front":
+                c[f"RF{i}"] = r0805(f"RF{i}", t, 1.4)
+            elif edge == "back":
+                c[f"RB{i}"] = r0805(f"RB{i}", t, 73.8)
+            else:
+                c[f"RR{i}"] = r0805(f"RR{i}", 172.6, t, rot=90)
+
+    # 正例对照：合成板（四边全空）压条 ≥ 2 且 ≥ 95% 在板上；真实板的 3 条在 plan() 里已过 check_clamps
+    g_cl, g_is = plan(place, comps, ms)
+    res["clamp_pass"] = g_cl["clamps"]["n"] >= 2 and not any(s.startswith("P3") for s in g_is)
+    # 变异 clamp_hit_component：前带 y∈[0.4,2.4] 放一排 0805（中心 y=1.4）→ 前带被切短到 21.5（器件后那段），右/后不变。
+    # 断言口径：压条矩形与任何器件障碍 overlap2d 必须 = 0（规划器真避开了，不是只报个数）
+    mc = copy.deepcopy(comps); fill(mc, "front", [float(v) for v in range(114, 150, 4)])
+    pc, _ = plan(place, mc, ms)
+    hits_c = []
+    for it in pc["clamps"]["items"]:
+        for ob in pc["top_obstacles"]:
+            if ob["d"].startswith("RF") and overlap2d(it["rect"], ob["rect"]) > 0:
+                hits_c.append((it["edge"], ob["d"]))
+    res["clamp_hit_component"] = (not hits_c) and any(it["edge"] == "front" and it["len"] < 30 for it in pc["clamps"]["items"])
+    # （探针：前带放 9 颗 0805 后前带压条从 59.8 缩到 25.5，与任何 RF 障碍 overlap=0。首版条件写 < 22 没触发——变异错不是断言坏）
+    # 变异 P3：前带 + 右带全填满 → 只剩后带 1 条 → P3
+    mp = copy.deepcopy(comps); fill(mp, "front", [float(v) for v in range(0, 174, 4)]); fill(mp, "right", [float(v) for v in range(0, 76, 4)])
+    ip = plan(place, mp, ms)[1]; res["P3"] = any(s.startswith("P3 ") for s in ip)
+    # 变异 P3b：前带 + 右带 + 左带全填满 → 只剩后带；但左带本来就被键孔坑占着，所以 1 条 → P3 先触发。
+    #      P3b 真正要抓的是「2 条对边」（右 + 左，或前 + 后）——规划器一条边只放 1 条，对边场景只能直接喂：
+    iss_b = []; check_clamps([{"edge": "front", "rect": [20, 0.4, 80, 2.4]}, {"edge": "back", "rect": [20, 72.8, 80, 74.8]}],
+                             [0, 0, 174, 75.2], 2, iss_b)
+    res["P3b"] = any(s.startswith("P3b") for s in iss_b)
+    # 变异 P3c/P3d：直接喂 check_clamps——压条伸到板外（x 到 180 > 板宽 174 → 只有 70% 在板上）/ 两条压条在板角重叠
+    # （首版喂的 [160,20,173.6,40] 完全在板内 = 100%，断言正确地没报——变异错）
+    iss_cd = []
+    check_clamps([{"edge": "right", "rect": [160, 20, 180, 40]}, {"edge": "front", "rect": [100, 0.4, 120, 2.4]}],
+                 [0, 0, 174, 75.2], 2, iss_cd)
+    res["P3c"] = any(s.startswith("P3c") for s in iss_cd)
+    check_clamps([{"edge": "right", "rect": [171.6, 0.6, 173.6, 42.8]}, {"edge": "front", "rect": [151.8, 0.4, 173.3, 2.4]}],
+                 [0, 0, 174, 75.2], 2, iss_cd)
+    res["P3d"] = any(s.startswith("P3d") for s in iss_cd)
+    # 变异 P4/P4b/P4c：常数改坏（宽 1.0 < 1.6 / 离边 0.1 < fit 0.2 / 间隙 0.4 → 高 1.5 < 1.6）
+    for key, path, val in (("P4", ("width_mm",), 1.0), ("P4b", ("edge_inset_mm",), 0.1), ("P4c", ("gap_to_board_mm",), 0.4)):
+        mq = copy.deepcopy(ms); mq["lid_mount"]["pcb_clamp"][path[0]] = val
+        iq = plan(place, comps, mq)[1]; res[key] = any(s.startswith(key + " ") or s.startswith(key + "压条") for s in iq)
+    # 变异 pad_poly：【12-08 纠错】POLYGON 焊盘点列 [x0,y0,"L",x1,y1,...] 曾按 [2::2]/[3::2] 取 → x/y 对调。
+    #      正确解析的矩形必须包含焊盘中心；按旧写法得到的矩形不包含（它被翻到了板外）
+    #      正确解析的矩形必须包含多边形自己的顶点重心（J1 这个外壳焊盘的多边形不以 pad xy 为中心：pad x=6425.2 mil，
+    #      顶点 x 范围 6413.38–6425.19；拿 pad xy 当中心会差 1e-7 mm 判不进——探针确认是数据不对称，不是解析错）
+    poly = {"d": "T", "x": 0, "y": 0, "rot": 0, "pads": [{"n": "1", "x": round(163.2 / MIL, 4), "y": round(68.5 / MIL, 4),
+                                                              "pad": ["POLYGON", [6413.38, 2722.63, "L", 6425.19, 2722.63, "L", 6425.19, 2671.46, "L", 6413.38, 2671.46]], "met": True}]}
+    pr = pad_rects(poly)[0]
+    gx = (6413.38 + 6425.19) / 2 * MIL; gy = (2722.63 + 2671.46) / 2 * MIL
+    res["pad_poly"] = ((pr[0] <= gx <= pr[2]) and (pr[1] <= gy <= pr[3])          # 重心在矩形内
+                       and abs((pr[2] - pr[0]) - (6425.19 - 6413.38) * MIL) < 1e-6   # 宽 = 顶点 x 极差（没对调）
+                       and abs((pr[3] - pr[1]) - (2722.63 - 2671.46) * MIL) < 1e-6)
     # 变异 V2：柱外径改成 9.0（柱右缘 2.0+9.0 = 11.0 > 键帽左缘 9.61 → 越界）
     m14 = copy.deepcopy(ms); m14["lid_mount"]["screw"]["boss_od"] = 9.0
     i15 = plan(place, comps, m14)[1]; res["V2"] = any(s.startswith("V2") for s in i15)

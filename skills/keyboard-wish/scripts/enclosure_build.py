@@ -104,7 +104,7 @@ def _boss_ribs(x, y, p, cx0, cy0, cx1, cy1, sc, floor_t, rib_top):
 
 
 def build_base(p, lib):
-    """底壳：圆角外形 + 内腔 + PCB 四周卡槽 + 板托 + 4 个顶盖螺柱 + USB-C 开口。返回 (shape, meta)。"""
+    """底壳：圆角外形 + 内腔 + PCB 四周卡槽 + 板托 + 5 个顶盖螺柱（全在板外留边里）+ USB-C 开口。返回 (shape, meta)。"""
     L, W = p["outer"]["size"]
     Hb = p["z"]["base_height"]
     t = p["outer"]["wall"]
@@ -134,7 +134,7 @@ def build_base(p, lib):
     ledges = [_box(r[0] + ox, r[1] + oy, r[2] + ox, r[3] + oy, floor_t, zs) for r in p["supports"]["rects"]]
     base = base.fuse(lib["fuse_all"](ledges)).removeSplitter()
 
-    # 顶盖螺柱（M2 自攻）：位置取 plan.mount（左留边 2 + 右区 3）。柱顶 = 壁顶 Hb（= 顶盖让位坑底），
+    # 顶盖螺柱（M2 自攻）：位置取 plan.mount（左留边 2 + 右留边 3，全部在板外；【12-08】v1 右 3 柱在板上贯穿 PCB）。柱顶 = 壁顶 Hb（= 顶盖让位坑底），
     # 顶盖整块 3.3 厚坐在壁与柱上，螺丝从顶盖上表面锁进柱里。
     # 【教训】柱 + 桥 + 筋全部融合完之后「统一重钻底孔」：曾因桥盒止于柱心，把左 2 柱的底孔填死（S11 抓出）
     sc = p["mount"]["screw"]
@@ -219,13 +219,34 @@ def build_lid(p, lib, meta):
     pc = p["plug_channel"]
     cuts.append(_box(pc["x"][0] + ox, pc["y"][0] + oy, pc["x"][1] + ox, W + 1, z_bot - 1, z_cut_top))
 
-    # 沉头孔（M2）：5 个柱位，贯穿顶盖整个厚度（让位层在柱位处是实心的：左柱在留边里、右柱在无坑区）
+    # 沉头孔（M2）：5 个柱位，贯穿顶盖整个厚度（让位层在柱位处是实心的：5 柱全在左右留边里）
     for bx, by in meta["boss_pts"]:
         cuts.append(lib["counterbore_tool"](bx, by, z_bot, z_top - z_bot, thru_d=sc["thru_d"], cb_d=sc["cb_d"], cb_depth=sc["cb_depth"]))
 
     lid = lid.cut(lib["fuse_all"](cuts)).removeSplitter()
     lid = lid.cut(lib["fuse_all"](reliefs)).removeSplitter()
+
+    # 顶盖压条（板托托底 + 压条压顶 = 板被夹住；用户 2026-12-08 方案 A）。从顶盖背面向下伸到「坐实板顶 + gap」。
+    # 尺寸全从 plan.clamps 读（规划脚本按板上顶面器件 + 顶盖实心区选的），这里不另算
+    cl = p.get("clamps") or {}
+    if cl.get("items"):
+        cz0, cz1 = cl["z"]["bottom_case"], cl["z"]["top_case"]
+        bars = [_box(r_[0], r_[1], r_[2], r_[3], cz0, cz1) for r_ in (it["rect_case"] for it in cl["items"])]
+        lid = lid.fuse(lib["fuse_all"](bars)).removeSplitter()
     return lid
+
+
+def pcb_box_seated(p):
+    """坐实后的 PCB 板盒（外壳坐标）：板底 = 板托顶（= nominal 板底 − fit），板顶 = 板底 + **实测总厚**。
+    压条 / 螺柱干涉核对都对这个盒子做——板是坐在板托上的，不是 nominal 位置。
+    厚度优先取 plan.clamps.z.pcb_thickness_used（用户 STEP 实测 1.694，含阻焊），没有再退回 board.thickness。【12-08】"""
+    z0 = p["z"]["eda_to_case"]
+    fit = p["outer"]["pcb_fit"]
+    zb = z0 + p["z"]["pcb_bottom"] - fit
+    ox, oy = p["outer"]["pcb_origin"]
+    x0, y0, x1, y1 = p["pcb_rect"]
+    t = (p.get("clamps") or {}).get("z", {}).get("pcb_thickness_used") or p["board"]["thickness"]
+    return (x0 + ox, y0 + oy, x1 + ox, y1 + oy, zb, zb + t)
 
 
 def _selfcheck(p, lib, base, lid, meta):
@@ -246,8 +267,9 @@ def _selfcheck(p, lib, base, lid, meta):
     r["_S2"] = {"overlap_mm3": ov}
 
     bb = lid.BoundBox
-    r["S3"] = bool(abs(bb.ZMin - Hb) < 1e-3 and abs((bb.ZMax - Hb) - (relief_d + ledge_t)) < 1e-3)
-    r["_S3"] = {"lid_z": [round(bb.ZMin, 3), round(bb.ZMax, 3)], "expect": [Hb, round(Hb + relief_d + ledge_t, 3)]}
+    # （S3 顶盖 z 范围在 S12 之后算：v2 顶盖带压条，整体包围盒下沿 = 压条底 ≠ 壁顶，不能再量包围盒）
+    # S3（v2）：顶盖**板体** z 范围 = [壁顶, 壁顶 + 让位 + 台阶]。取前壁中段一根细柱（x=L/2±0.5、y∈[0.5,1.5]，远离圆角与压条）
+    #          common 后的包围盒 z 范围必须正好 = 板体厚；板体下方若有东西伸下来（压条/多余料）会把 ZMin 拉低
 
     # S4 让位坑 + 肋（探针法）。探针盒与零件 common() 体积：「应为空」处必须 = 0，「应有料」处必须 > 0。直接测实体
     def probe(shape, x0, y0, x1, y1, za, zb):
@@ -386,6 +408,52 @@ def _selfcheck(p, lib, base, lid, meta):
                  "screw_body_blocked_should_0[lid,base]": screw_blk, "pilot_too_small": small,
                  "n_bosses": len(p["mount"]["screws"])}
 
+    # S12 PCB 夹持端到端（用户 2026-12-08 方案 A；v1 缺陷：柱穿板 + 板只托不压）。全部对「坐实板盒」量
+    #   (a) **底壳整体** ∩ 坐实板盒 = 0 —— 不按柱位查。【12-08 教训】首版按 plan.mount.screws 逐柱查，变异直接往 base 里
+    #       塞一根板上的柱，S12 没报：探针位置来自 plan，而坏几何不在 plan 里。改成整体 common，任何底壳特征穿板都抓；
+    #       逐柱数字只留作诊断输出
+    #   (b) 顶盖整体 ∩ 坐实板盒 = 0（压条底在坐实板顶之上 gap）—— 压条不能压进板
+    #   (c) 压条底面探针（压条投影正下方、坐实板顶 + 0.02 → 压条底 − 0.02）在底壳里 = 0：压条与板之间真能放进板
+    #   (d) 每条压条在「坐实板顶 + gap/2」这一层有料（它真的伸下来了，不是画在 plan 里）
+    #   (e) 压条厚 ≥ 2×min_feature（薄片一压就断；plan P4c 守了，这里对实体再量一次）
+    bx0, by0, bx1, by1, bzb, bzt = pcb_box_seated(p)
+    board = _box(bx0, by0, bx1, by1, bzb, bzt)
+    sc = p["mount"]["screw"]
+    fl = p["z"]["case_floor_t"]
+    base_in_board = round(base.common(board).Volume, 4)
+    boss_in_board = {i: round(base.common(Part.makeCylinder(sc["boss_od"] / 2, Hb - fl, V(s["x"], s["y"], fl))).common(board).Volume, 4)
+                     for i, s in enumerate(p["mount"]["screws"])}
+    boss_in_board = {i: v for i, v in boss_in_board.items() if v > 1e-6}
+    lid_in_board = round(lid.common(board).Volume, 4)
+    cl = p.get("clamps") or {"items": []}
+    cz0, cz1 = cl["z"]["bottom_case"], cl["z"]["top_case"]
+    gap = cl.get("gap_to_board", 0.0)
+    minf = p["outer"]["min_feature"]
+    under_bar, has_bar, thin = [], [], []
+    for it in cl["items"]:
+        r_ = it["rect_case"]
+        ix0, iy0, ix1, iy1 = r_[0] + 0.3, r_[1] + 0.3, r_[2] - 0.3, r_[3] - 0.3
+        under_bar.append(probe(base, ix0, iy0, ix1, iy1, bzt + 0.02, cz0 - 0.02))
+        has_bar.append(probe(lid, ix0, iy0, ix1, iy1, cz0 + 0.02, cz0 + 0.02 + gap / 2))
+        if cz1 - cz0 < 2 * minf - 1e-6:
+            thin.append([it["edge"], round(cz1 - cz0, 3)])
+    r["S12"] = (base_in_board == 0) and (not boss_in_board) and lid_in_board == 0 and all(v == 0 for v in under_bar) \
+        and all(v > 0 for v in has_bar) and not thin and len(cl["items"]) >= 2
+    r["_S12"] = {"base_in_seated_board_mm3": base_in_board, "boss_in_seated_board_should_0(diag)": boss_in_board,
+                 "lid_in_seated_board_mm3": lid_in_board,
+                 "under_bar_in_base_should_0": under_bar, "bar_present_should_gt0": has_bar,
+                 "bar_too_thin": thin, "n_bars": len(cl["items"]), "seated_board_box": [round(v, 3) for v in pcb_box_seated(p)],
+                 "bar_z": [cz0, cz1]}
+
+    # S3（v2）：顶盖**板体** z 范围 = [壁顶, 壁顶 + 让位 + 台阶]。压条从背面伸下来，整体包围盒下沿 = 压条底，
+    # 所以 S3 不能再量包围盒——量「让位层顶面之上、压条投影之外」有没有料：取压条不在的左侧留边区一根细柱
+    bb = lid.BoundBox
+    body_col = lid.common(_box(L / 2 - 0.5, 0.5, L / 2 + 0.5, 1.5, Hb - 0.5, Hb + relief_d + ledge_t + 0.5))
+    zb0, zb1 = (round(body_col.BoundBox.ZMin, 3), round(body_col.BoundBox.ZMax, 3)) if body_col.Volume > 0 else (None, None)
+    r["S3"] = bool(zb0 is not None and abs(zb0 - Hb) < 1e-3 and abs(zb1 - (Hb + relief_d + ledge_t)) < 1e-3)
+    r["_S3"] = {"lid_body_z_at_corner_col": [zb0, zb1], "expect": [Hb, round(Hb + relief_d + ledge_t, 3)],
+                "lid_bbox_z": [round(bb.ZMin, 3), round(bb.ZMax, 3)], "bar_bottom_case": cz0}
+
     # S9：检查器自检 —— 顶盖下移 0.5 必然与底壳干涉（让位坑底压进壁顶 0.5），overlap 必须 > 0
     lid_moved = lid.copy(); lid_moved.translate(V(0, 0, -0.5))
     ov2 = lib["overlap"](base, lid_moved)
@@ -442,12 +510,15 @@ def build_all(plan_path, out_dir, doc_name="KWB_Enclosure", prefix="KWB"):
 
 
 def selfcheck_mutation(p, lib, base, lid, meta):
-    """建模自检的变异测试：故意破坏模型，确认 S4/S6/S8/S10 会被触发（证明检查器不恒真）。返回 (dict, ok)。"""
+    """建模自检的变异测试：故意破坏模型，确认 S4/S6/S8/S10/S11/S12 会被触发（证明检查器不恒真）。返回 (dict, ok)。"""
     ox, oy = p["outer"]["pcb_origin"]
     Hb = p["z"]["base_height"]
     rd = p["z"]["top_cover_relief_depth"]
     rs = p["plate"]["relief_size"]
     cx0, cy0, cx1, cy1 = p["outer"]["cavity"]
+    sc = p["mount"]["screw"]; fl = p["z"]["case_floor_t"]
+    bx0, by0, bx1, by1, bzb, bzt = pcb_box_seated(p)
+    cl = p["clamps"]; cz0, cz1 = cl["z"]["bottom_case"], cl["z"]["top_case"]; gap = cl.get("gap_to_board", 0.0)
     res = {}
     items = sorted(p["key_axes"].items())
 
@@ -489,6 +560,32 @@ def selfcheck_mutation(p, lib, base, lid, meta):
     base_g = base.fuse(Part.makeCylinder(sc["pilot_d"] / 2, Hb - fl, V(s0["x"], s0["y"], fl))).cut(
         Part.makeCylinder(0.5, Hb - fl + 2, V(s0["x"], s0["y"], fl - 1))).removeSplitter()
     r_, _ = _selfcheck(p, lib, base_g, lid, meta); res["M_S11d_pilot_too_small"] = (not r_["S11"])
+
+    # ---- S12 变异（用户 2026-12-08 方案 A；v1 真实缺陷复现）----
+    # M_S12a 【复现 v1】把一根右柱挪回板上（v1 柱位 128.5,25.0 在板投影里）：在底壳里加一根 Øboss_od 圆柱从地板顶到壁顶
+    #        → 柱 ∩ 坐实板盒 > 0 → S12(a) 必须触发。这是 v1「螺丝穿过电路板」的端到端复现
+    sx, sy = bx0 + (bx1 - bx0) * 0.65, by0 + (by1 - by0) * 0.3
+    base_h = base.fuse(Part.makeCylinder(sc["boss_od"] / 2, Hb - fl, V(sx, sy, fl))).removeSplitter()
+    r_, _ = _selfcheck(p, lib, base_h, lid, meta); res["M_S12a_boss_through_board"] = (not r_["S12"])
+    # M_S12b 压条压进板：顶盖整体下移 gap + 0.1（压条底低于坐实板顶）→ lid ∩ 坐实板盒 > 0 → S12(b) 必须触发
+    lid_h = lid.copy(); lid_h.translate(V(0, 0, -(gap + 0.1)))
+    r_, _ = _selfcheck(p, lib, base, lid_h, meta); res["M_S12b_bar_presses_board"] = (not r_["S12"])
+    # M_S12c 压条下面有东西（板放不进去）：在第一条压条正下方、坐实板顶到压条底之间塞一块 → S12(c) 必须触发
+    it0 = cl["items"][0]["rect_case"]
+    base_i = base.fuse(_box(it0[0] + 0.3, it0[1] + 0.3, it0[2] - 0.3, it0[3] - 0.3, bzt + 0.02, cz0 - 0.02)).removeSplitter()
+    r_, _ = _selfcheck(p, lib, base_i, lid, meta); res["M_S12c_junk_under_bar"] = (not r_["S12"])
+    # M_S12d 压条没建出来：把顶盖里压条那层切掉（压条底 → 压条顶，压条投影）→ S12(d) 必须触发
+    bars_cut = [_box(r_[0], r_[1], r_[2], r_[3], cz0 - 0.01, cz1 + 0.01) for r_ in (it["rect_case"] for it in cl["items"])]
+    lid_j = lid.cut(lib["fuse_all"](bars_cut)).removeSplitter()
+    r_, _ = _selfcheck(p, lib, base, lid_j, meta); res["M_S12d_bar_missing"] = (not r_["S12"])
+    # M_S12e 压条太薄：直接改 plan 把压条底抬到 cz1 − 0.5（高 0.5 < 2×min_feature 1.6）→ S12(e) 必须触发。
+    #        抬而不是压：抬之后 (d) 的探针层仍在真实压条实体内（不触发 (d)），隔离出 (e) 单独验证
+    import copy as _copy
+    p_t = _copy.deepcopy(p); p_t["clamps"]["z"]["bottom_case"] = round(cz1 - 0.5, 3)
+    r_, _ = _selfcheck(p_t, lib, base, lid, meta); res["M_S12e_bar_too_thin"] = (not r_["S12"]) and r_["_S12"]["bar_too_thin"]
+    # M_S12f 只剩 1 条压条（板只被点压一下）→ S12 必须触发
+    p_1 = _copy.deepcopy(p); p_1["clamps"]["items"] = p_1["clamps"]["items"][:1]
+    r_, _ = _selfcheck(p_1, lib, base, lid, meta); res["M_S12f_single_bar"] = (not r_["S12"])
 
     return res, all(res.values())
 

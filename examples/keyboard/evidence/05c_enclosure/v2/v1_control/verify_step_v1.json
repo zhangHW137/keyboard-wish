@@ -1,0 +1,99 @@
+{
+ "base_x_pcb_mm3": 75.9779,
+ "lid_x_pcb_mm3": 0.0,
+ "base_x_pcb_solids": 3,
+ "lid_x_pcb_solids": 0,
+ "boss_x_boardbox": [
+  [
+   0,
+   [
+    4.6,
+    11.214
+   ],
+   0.0
+  ],
+  [
+   1,
+   [
+    4.6,
+    68.365
+   ],
+   0.0
+  ],
+  [
+   2,
+   [
+    128.5,
+    25.0
+   ],
+   35.9691
+  ],
+  [
+   3,
+   [
+    178.5,
+    65.0
+   ],
+   35.9691
+  ],
+  [
+   4,
+   [
+    158.0,
+    7.5
+   ],
+   35.9691
+  ]
+ ],
+ "boss_hits": [
+  [
+   2,
+   [
+    128.5,
+    25.0
+   ],
+   35.9691
+  ],
+  [
+   3,
+   [
+    178.5,
+    65.0
+   ],
+   35.9691
+  ],
+  [
+   4,
+   [
+    158.0,
+    7.5
+   ],
+   35.9691
+  ]
+ ],
+ "bars": [],
+ "n_bars": 0,
+ "ok": false,
+ "pcb_step": "C:\\Users\\zhang\\Downloads\\3D_PCB1_2026-12-08.step",
+ "case_step": "Z:\\03.3D打印文件\\会计键盘外壳\\大赛v1\\KWB_Enclosure.step",
+ "plan": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard\\evidence\\05c_enclosure\\enclosure_plan_v1.json",
+ "lines": [
+  "PCB STEP solids=1  case STEP solids=2",
+  "PCB STEP bbox (raw): x[0.013, 173.988] y[0.013, 75.187] z[0.000, 1.694]",
+  "board body (largest solid): 173.975×75.175×1.694  vol=21151.9  bbox z[0.000, 1.694]",
+  "plan board: 174.000×75.200×1.600 (thickness_total)",
+  "V1 板框/板厚 STEP vs plan 一致：否 ←←← 查 plan 输入版本  (diff x -0.025 y -0.025 t 0.094)",
+  "PCB origin (board-body bbox min-xy, zmax) = (0.013, 0.013, 1.694)",
+  "seat translate = (9.587, 2.187, 5.600)   board bottom (seated) z=5.600  top z=7.294",
+  "case split: base solids=1 (z≤9.1)  lid solids=1 (zmin≥9.1)  other=0",
+  "底壳 ∩ PCB 裸板(STEP) = 75.9779 mm³ (3 solids)",
+  "顶盖 ∩ PCB 裸板(STEP) = 0.0000 mm³ (0 solids)",
+  "   base∩pcb piece vol=11.728  at x[155.50,160.50] y[8.20,10.10] z[5.60,7.29]",
+  "   base∩pcb piece vol=32.125  at x[125.90,131.10] y[22.40,27.60] z[5.60,7.29]",
+  "   base∩pcb piece vol=32.125  at x[175.90,181.10] y[62.40,67.60] z[5.60,7.29]",
+  "5 柱 Ø5.2 ∩ 板本体盒：['#0 0.000', '#1 0.000', '#2 35.969', '#3 35.969', '#4 35.969']",
+  "压条：0 条（plan 无 clamps —— v1 形态：板只被托住没被压住）",
+  "VERIFY FAIL",
+  "FAIL 原因：V1 板框/板厚；底壳∩板 75.978 mm³；柱穿板 [2, 3, 4]；压条 0 条 < 2"
+ ]
+}
