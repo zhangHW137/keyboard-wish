@@ -17,7 +17,9 @@
   "IO40": "LCD_SDA",
   "IO48": "LCD_CS",
   "IO47": "LCD_DC",
-  "IO45": "LCD_RST"
+  "IO45": "LCD_RST",
+  "IO16": "BL_EN",
+  "IO0": "BOOT"
  },
  "_scan": {
   "drive": "COL",
@@ -26,5 +28,20 @@
   "read_pull": "pull-up",
   "diode": "COL → SW → A → K → ROW（阴极在行线侧；库符号 pin1=K、封装 pad1=K，四端对齐已核 2026-12-08）",
   "note": "用户决定 2026-12-08 方案(a)：硬件不翻二极管，固件按本声明实现。固件：每次拉低一根 COLx（其余 COL 高阻/高），ROWn 上拉输入读低=按下。禁止写成 ROW 拉低扫描——那样 24 键全读不到（ECR-003 §1.2，check_matrix.py --scan）"
- }
+ },
+ "_changes": [
+  {
+   "date": "2026-12-09",
+   "ecr": "ECR-003 v1.3 §1.6",
+   "what": "IO16 → BL_EN（背光 N-MOSFET Q1 栅极，10kΩ 下拉）",
+   "why": "用户 2026-12-08 批准背光加 N-MOSFET 使能；2026-12-09 指定 IO16",
+   "io16_before": "未用（悬空豁免 U1 pin9）"
+  },
+  {
+   "date": "2026-12-09",
+   "ecr": "ECR-003 v1.3 §1.7",
+   "what": "IO0 → BOOT（测试焊盘 TP1）",
+   "why": "用户 2026-12-08 批准加 BOOT/RESET 测试焊盘；2026-12-09 选 (a) 只供裸板调试"
+  }
+ ]
 }
