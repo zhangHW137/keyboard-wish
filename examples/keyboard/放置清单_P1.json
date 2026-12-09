@@ -2,7 +2,7 @@
  "projectId": "71897cb2bc3cba783ef6c0b086e2d03abb4be470c4255b4c7fb2c72a66560454",
  "schematicName": "Schematic1",
  "pageName": "P1",
- "_note": "zone_layout.py 生成：按功能分区，坐标已过包围盒断言",
+ "_note": "zone_layout.py 生成：按功能分区，坐标已过包围盒断言 | 2026-12-09：name 逐字取自 lib_Device.getByLcscIds 返回的 Device 名（带不带 _C编号 后缀由库决定）；每颗带 lcsc；check_placement_names.py 核对通过 69/69（R2/R3 偏差见 放置偏差_P1.json）",
  "items": [
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -11,7 +11,8 @@
    "x": 90,
    "y": 705,
    "designator": "J1",
-   "zone": "usb"
+   "zone": "usb",
+   "lcsc": "C165948"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -20,7 +21,8 @@
    "x": 190,
    "y": 765,
    "designator": "R5",
-   "zone": "usb"
+   "zone": "usb",
+   "lcsc": "C27834"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -29,7 +31,8 @@
    "x": 190,
    "y": 745,
    "designator": "R6",
-   "zone": "usb"
+   "zone": "usb",
+   "lcsc": "C27834"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -38,7 +41,8 @@
    "x": 190,
    "y": 710,
    "designator": "R2",
-   "zone": "usb"
+   "zone": "usb",
+   "lcsc": "C17414"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -47,16 +51,18 @@
    "x": 190,
    "y": 690,
    "designator": "R3",
-   "zone": "usb"
+   "zone": "usb",
+   "lcsc": "C17414"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "AMS1117-3.3",
+   "name": "AMS1117-3.3_C6186",
    "symbolUuid": "06f50e10ab7d460599b3fe3ee8717a78",
    "x": 560,
    "y": 730,
    "designator": "U2",
-   "zone": "power"
+   "zone": "power",
+   "lcsc": "C6186"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -65,7 +71,8 @@
    "x": 470,
    "y": 700,
    "designator": "C1",
-   "zone": "power"
+   "zone": "power",
+   "lcsc": "C1711"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -74,16 +81,18 @@
    "x": 470,
    "y": 680,
    "designator": "C2",
-   "zone": "power"
+   "zone": "power",
+   "lcsc": "C1711"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "CL21A106KAYNNNE",
+   "name": "CL21A106KAYNNNE_C15850",
    "symbolUuid": "5f9529790e034d94aefbb6c46308260a",
    "x": 470,
    "y": 660,
    "designator": "C6",
-   "zone": "power"
+   "zone": "power",
+   "lcsc": "C15850"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -92,7 +101,8 @@
    "x": 650,
    "y": 700,
    "designator": "C3",
-   "zone": "power"
+   "zone": "power",
+   "lcsc": "C15850"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -101,7 +111,8 @@
    "x": 650,
    "y": 680,
    "designator": "C5",
-   "zone": "power"
+   "zone": "power",
+   "lcsc": "C1711"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -110,7 +121,8 @@
    "x": 700,
    "y": 660,
    "designator": "R1",
-   "zone": "power"
+   "zone": "power",
+   "lcsc": "C17414"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -119,7 +131,8 @@
    "x": 700,
    "y": 640,
    "designator": "C4",
-   "zone": "power"
+   "zone": "power",
+   "lcsc": "C15850"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -128,7 +141,8 @@
    "x": 220,
    "y": 440,
    "designator": "U1",
-   "zone": "mcu"
+   "zone": "mcu",
+   "lcsc": "C2913202"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -155,7 +169,8 @@
    "x": 600,
    "y": 490,
    "designator": "U3",
-   "zone": "backlight"
+   "zone": "backlight",
+   "lcsc": "C2678522"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -164,25 +179,28 @@
    "x": 700,
    "y": 520,
    "designator": "R4",
-   "zone": "backlight"
+   "zone": "backlight",
+   "lcsc": "C17507"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "AO3400A",
+   "name": "AO3400A_C20917",
    "symbolUuid": "797c499756fa423ab81653205133cd20",
    "x": 600,
    "y": 420,
    "designator": "Q1",
-   "zone": "backlight"
+   "zone": "backlight",
+   "lcsc": "C20917"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "0805W8F1002T5E",
+   "name": "0805W8F1002T5E_C17414",
    "symbolUuid": "77ef2a0f689c42309b6f2c668fcf3542",
    "x": 700,
    "y": 420,
    "designator": "R7",
-   "zone": "backlight"
+   "zone": "backlight",
+   "lcsc": "C17414"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -191,7 +209,8 @@
    "x": 110,
    "y": 160,
    "designator": "LCD1",
-   "zone": "lcd"
+   "zone": "lcd",
+   "lcsc": "C9900183751"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -200,7 +219,8 @@
    "x": 620,
    "y": 330,
    "designator": "SW00",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -209,7 +229,8 @@
    "x": 620,
    "y": 300,
    "designator": "D00",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -218,7 +239,8 @@
    "x": 690,
    "y": 330,
    "designator": "SW01",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -227,7 +249,8 @@
    "x": 690,
    "y": 300,
    "designator": "D01",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -236,7 +259,8 @@
    "x": 760,
    "y": 330,
    "designator": "SW02",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -245,7 +269,8 @@
    "x": 760,
    "y": 300,
    "designator": "D02",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -254,7 +279,8 @@
    "x": 830,
    "y": 330,
    "designator": "SW03",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -263,7 +289,8 @@
    "x": 830,
    "y": 300,
    "designator": "D03",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -272,7 +299,8 @@
    "x": 900,
    "y": 330,
    "designator": "SW04",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -281,7 +309,8 @@
    "x": 900,
    "y": 300,
    "designator": "D04",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -290,7 +319,8 @@
    "x": 970,
    "y": 330,
    "designator": "SW05",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -299,7 +329,8 @@
    "x": 970,
    "y": 300,
    "designator": "D05",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -308,7 +339,8 @@
    "x": 620,
    "y": 270,
    "designator": "SW10",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -317,7 +349,8 @@
    "x": 620,
    "y": 240,
    "designator": "D10",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -326,7 +359,8 @@
    "x": 690,
    "y": 270,
    "designator": "SW11",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -335,7 +369,8 @@
    "x": 690,
    "y": 240,
    "designator": "D11",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -344,7 +379,8 @@
    "x": 760,
    "y": 270,
    "designator": "SW12",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -353,7 +389,8 @@
    "x": 760,
    "y": 240,
    "designator": "D12",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -362,7 +399,8 @@
    "x": 830,
    "y": 270,
    "designator": "SW13",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -371,7 +409,8 @@
    "x": 830,
    "y": 240,
    "designator": "D13",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -380,7 +419,8 @@
    "x": 900,
    "y": 270,
    "designator": "SW14",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -389,7 +429,8 @@
    "x": 900,
    "y": 240,
    "designator": "D14",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -398,7 +439,8 @@
    "x": 970,
    "y": 270,
    "designator": "SW15",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -407,7 +449,8 @@
    "x": 970,
    "y": 240,
    "designator": "D15",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -416,7 +459,8 @@
    "x": 620,
    "y": 210,
    "designator": "SW20",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -425,7 +469,8 @@
    "x": 620,
    "y": 180,
    "designator": "D20",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -434,7 +479,8 @@
    "x": 690,
    "y": 210,
    "designator": "SW21",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -443,7 +489,8 @@
    "x": 690,
    "y": 180,
    "designator": "D21",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -452,7 +499,8 @@
    "x": 760,
    "y": 210,
    "designator": "SW22",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -461,7 +509,8 @@
    "x": 760,
    "y": 180,
    "designator": "D22",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -470,7 +519,8 @@
    "x": 830,
    "y": 210,
    "designator": "SW23",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -479,7 +529,8 @@
    "x": 830,
    "y": 180,
    "designator": "D23",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -488,7 +539,8 @@
    "x": 900,
    "y": 210,
    "designator": "SW24",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -497,7 +549,8 @@
    "x": 900,
    "y": 180,
    "designator": "D24",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -506,7 +559,8 @@
    "x": 970,
    "y": 210,
    "designator": "SW25",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -515,7 +569,8 @@
    "x": 970,
    "y": 180,
    "designator": "D25",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -524,7 +579,8 @@
    "x": 620,
    "y": 150,
    "designator": "SW30",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -533,7 +589,8 @@
    "x": 620,
    "y": 120,
    "designator": "D30",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -542,7 +599,8 @@
    "x": 690,
    "y": 150,
    "designator": "SW31",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -551,7 +609,8 @@
    "x": 690,
    "y": 120,
    "designator": "D31",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -560,7 +619,8 @@
    "x": 760,
    "y": 150,
    "designator": "SW32",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -569,7 +629,8 @@
    "x": 760,
    "y": 120,
    "designator": "D32",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -578,7 +639,8 @@
    "x": 830,
    "y": 150,
    "designator": "SW33",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -587,7 +649,8 @@
    "x": 830,
    "y": 120,
    "designator": "D33",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -596,7 +659,8 @@
    "x": 900,
    "y": 150,
    "designator": "SW34",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -605,7 +669,8 @@
    "x": 900,
    "y": 120,
    "designator": "D34",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -614,7 +679,8 @@
    "x": 970,
    "y": 150,
    "designator": "SW35",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C3316924"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -623,7 +689,8 @@
    "x": 970,
    "y": 120,
    "designator": "D35",
-   "zone": "matrix"
+   "zone": "matrix",
+   "lcsc": "C2892570"
   }
  ],
  "zones": {

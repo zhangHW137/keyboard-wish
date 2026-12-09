@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""读回原理图上【可见属性文字】（位号 / 值）的真实锚点偏移，供 zone_layout.py 的文字框断言使用。
+
+为什么需要它：
+  2026-12-09 渲染图上 R2/R3 的值与下一位号叠成一团（无源件纵向间距 20）。要断言「文字不叠」，
+  先得知道文字【真实】画在哪——不是「位号在锚点上方 +6…+17」这种经验框。
+  事实（EDA 读回，接口取自 `doc api --class-name ISCH_PrimitiveAttribute`）：
+    - 位号/值是 Attribute 图元，key = "Designator" / "Name"，锚点 = 左下角（align 3），
+      偏移是【每种符号的常量】：R (−10,+5)/(−10,−15)，C (−10,+10)/(−10,−20)，SW (+15,−5)/(+15,−15)…
+      同型号 24 颗读回完全一致（2026-12-09，69/69 颗读到）。
+    - 值文字是模板：Name = "={Value}" 或 "={Manufacturer Part}"，渲染时替换成实例属性。
+    - 网标不是独立图元，是 wire 端点的 NET 属性（align LEFT_BOTTOM，rotation 0/90/180/270）；
+      锚点 = 引线端点，由 wire_sch.build() 按同一引线规则推导（本脚本不管网标，不另写一套）。
+
+用法：
+  python attr_text_offsets.py --session <id> --comps comps.json --out attr_offsets.json        # 开会话读回
+  python attr_text_offsets.py --from-attr-json attr_positions.json --comps comps.json --out ... # 用已读回的原始 Attribute 列表
+  只读：不改画布、不保存。
+
+产出：{"items": {designator: {"Designator": [dx, dy], "Name": [dx, dy, 显示文字]}}}
+      dx/dy 相对器件锚点；布局平移时按「新锚点 + 偏移」跟随（同型号偏移不随位置变）。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from eda_cli import find_cli, invoke  # noqa: E402
+
+JS = r"""
+const ats = await eda.sch_PrimitiveAttribute.getAll() || [];
+const rows = [];
+for (const a of ats) {
+  const r = { pid: a.getState_PrimitiveId(), x: a.getState_X(), y: a.getState_Y(),
+              key: a.getState_Key(), val: a.getState_Value(),
+              vv: a.getState_ValueVisible(), kv: a.getState_KeyVisible(),
+              parent: a.getState_ParentPrimitiveId() };
+  rows.push(r);
+}
+return rows;
+"""
+
+
+def offsets_from_attrs(attrs: list, comps: dict) -> tuple[dict, list]:
+    """attrs = 全部 Attribute 图元（含库内隐藏属性）；comps = read_sch 输出（designator → primitiveId/x/y/properties）。
+    返回 (offsets, problems)。每颗器件要求恰有 1 个可见 Designator 与 ≤1 个可见 Name。"""
+    by_parent: dict = {}
+    for a in attrs:
+        by_parent.setdefault(a.get("parent"), []).append(a)
+    offsets: dict = {}
+    problems = []
+    for des, c in comps.items():
+        rows = by_parent.get(c.get("primitiveId")) or []
+        d_rows = [a for a in rows if a.get("key") == "Designator" and a.get("vv")]
+        n_rows = [a for a in rows if a.get("key") == "Name" and a.get("vv") and (a.get("val") or "")]
+        if len(d_rows) != 1:
+            problems.append(f"{des}：可见 Designator 属性 {len(d_rows)} 个（应为 1）"); continue
+        off = {"Designator": [d_rows[0]["x"] - c["x"], d_rows[0]["y"] - c["y"]]}
+        if len(n_rows) > 1:
+            problems.append(f"{des}：可见 Name 属性 {len(n_rows)} 个（应为 0 或 1）"); continue
+        if n_rows:
+            off["Name"] = [n_rows[0]["x"] - c["x"], n_rows[0]["y"] - c["y"],
+                           resolve_template(n_rows[0]["val"], c.get("properties") or {})]
+        offsets[des] = off
+    return offsets, problems
+
+
+def resolve_template(template: str | None, props: dict) -> str:
+    """Name 模板 "={Value}" / "={Manufacturer Part}" → 实例属性值；非模板原样返回。"""
+    if not template:
+        return ""
+    t = template.strip()
+    if t.startswith("={") and t.endswith("}"):
+        return str(props.get(t[2:-1], ""))
+    return t
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--session", help="lceda-pro 会话 id（开会话读回）")
+    g.add_argument("--from-attr-json", help="已读回的原始 Attribute 列表 JSON（离线；attr_positions.json 的 attrs 字段或其本体）")
+    ap.add_argument("--comps", required=True, help="read_sch.py 输出")
+    ap.add_argument("--out", required=True)
+    ns = ap.parse_args(argv)
+    comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
+    bad = [k for k, v in comps.items() if isinstance(v, dict) and "__err" in v]
+    if bad:
+        print("comps 里有读取失败的器件：", bad, file=sys.stderr); return 2
+
+    if ns.session:
+        res = invoke(find_cli(None), ns.session, JS, args={}, timeout_ms=90000)
+        rows = res if isinstance(res, list) else []
+    else:
+        loaded = json.loads(Path(ns.from_attr_json).read_text(encoding="utf-8"))
+        rows = loaded.get("attrs") if isinstance(loaded, dict) and "attrs" in loaded else loaded
+    if not isinstance(rows, list) or not rows:
+        print("没有读到 Attribute 图元", file=sys.stderr); return 1
+
+    offsets, problems = offsets_from_attrs(rows, comps)
+    Path(ns.out).write_text(json.dumps({"_note": "attr_text_offsets.py：位号/值属性相对器件锚点的偏移（EDA 读回）",
+                                        "n_attrs_read": len(rows), "items": offsets},
+                                       ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"Attribute {len(rows)} 条 → 文字锚点 {len(offsets)} 颗（Name 可见 {sum('Name' in o for o in offsets.values())} 颗）→ {ns.out}")
+    if problems:
+        print(f"{len(problems)} 个问题：", file=sys.stderr)
+        for p in problems: print("  -", p, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

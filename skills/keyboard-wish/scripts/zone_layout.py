@@ -24,9 +24,46 @@ from pathlib import Path
 
 SHEET_W, SHEET_H = 1170, 825
 TITLE_W, TITLE_H = 320, 90  # 右下角标题栏（保守取大）
-TITLE_BAND = 26             # 每个区块顶部留给标题+说明的高度（器件 fullBBox 顶不得进入）。实测 fontSize 11 的中文字形向上伸约 16，不是 11
+# 纵向堆叠的无源件间距 ≥ 36（2026-12-09）：位号在锚点上方 +6…+17、值在下方 −8…−17，下一颗的位号顶到上一颗的值底
+# 需 ≥ 34；间距 20 时 7 处叠字（R5/R6、R2/R3、C1/C2、C2/C6、C3/C5、R1/C4），渲染图上位号与值糊在一起。
+PASSIVE_STACK_GAP = 36
+# 由 check_text_overlaps 兜底（文字框两两不相交），不是只靠这个数字。
+LEAD, LABEL = 10, 12         # 引线长（wire_sch STUB_MAX）+ 网标文字高。器件真实占位顶 = 引脚顶 + LEAD + LABEL
+# 旧 TITLE_BAND = 26 只算了标题+说明的字高，没算引线与网标 → note 压在网标上而断言全绿（2026-12-09 渲染发现）。
+TITLE_FS, NOTE_FS, NOTE_LINE = 11, 9, 12   # 字号（10mil）；note 行距
+CJK_W, ASCII_W = 0.95, 0.55    # 字宽系数 ×fs。真实渲染标定全角中位 0.85，取 0.95 留余量（宁可误报不漏报）
+NOTE_BREAK = "；;，,、）)"      # 折行只在这些标点之后断，不在词中间断
 
 
+def est_width(text: str, fs: int) -> float:
+    """估算文字宽度（图纸单位）。全角按 CJK_W×fs、半角按 ASCII_W×fs。"""
+    import unicodedata
+    return sum(fs * (CJK_W if unicodedata.east_asian_width(c) in ("W", "F") else ASCII_W) for c in text)
+
+
+def wrap_note(text: str, avail: float) -> list:
+    """把 note 折成若干行，每行宽 ≤ avail。只在 NOTE_BREAK 标点后断；一个标点段仍超宽时原样保留（由断言报出）。"""
+    import unicodedata
+    lines, cur = [], ""
+    for ch in text:
+        cur += ch
+        if ch in NOTE_BREAK and est_width(cur, NOTE_FS) >= avail * 0.55:
+            lines.append(cur); cur = ""
+    if cur:
+        if lines and est_width(lines[-1] + cur, NOTE_FS) <= avail:
+            lines[-1] += cur
+        else:
+            lines.append(cur)
+    # 合并过短的尾行（避免最后一个标点后只剩一两个字单独成行）
+    if len(lines) >= 2 and est_width(lines[-1], NOTE_FS) < avail * 0.3 and est_width(lines[-2] + lines[-1], NOTE_FS) <= avail:
+        lines[-2:] = [lines[-2] + lines[-1]]
+    return lines
+
+
+# 说明文字（note）必须单行放下：区块宽度 − 9。2026-12-09 教训：note 里塞 ECR 上下文（「待 ECR-001」
+# 「ECR-002 方向 a」等）后长达 108–132 字，超出区块宽度 134–436，渲染时伸进邻区、压器件。
+# 图面只留【电气事实】；ECR 编号/批准日期/旧值去向等评审上下文放 reviews/ 与过程记录，不在图上。
+# 被删上下文的归宿：R2/R3 目标值依据 → ECR-001；REXT 旧 180Ω → ECR-003；扫描方向决议 → ECR-002；C6 手册页 → bom_v1.json basis。
 def zone_plan() -> dict:
     """区块定义与器件归属。坐标为区块左上角（Y 向上，因此 top 是区块最大 y）。"""
     items = []
@@ -36,15 +73,15 @@ def zone_plan() -> dict:
 
     # ① USB-C 接口（左上）。J1 符号高 130（引脚间距 10 × 16 脚）。y=705：顶 770，给标题带（26）让位；底 640 贴区块下沿
     put("J1", 90, 705, "usb")
-    put("R5", 190, 765, "usb"); put("R6", 190, 745, "usb")      # CC1/CC2 下拉
-    put("R2", 190, 710, "usb"); put("R3", 190, 690, "usb")      # D+/D- 串阻
+    put("R5", 230, 770, "usb"); put("R6", 230, 734, "usb")      # CC1/CC2 下拉
+    put("R2", 230, 698, "usb"); put("R3", 230, 662, "usb")      # D+/D- 串阻
 
     # ② 电源（右上）
     put("U2", 560, 730, "power")                                 # LDO AMS1117-3.3（ECR-003 换料；符号 70×40，1/2/3 脚在左、4=TAB 在右）
-    put("C1", 470, 700, "power"); put("C2", 470, 680, "power")  # VBUS 去耦 / 3V3 去耦
-    put("C6", 470, 660, "power")                                 # VBUS 10µF：AMS1117 输入电容（拓锋手册 p1 / AMS 原厂 p5；用户 2026-12-09 批准）
-    put("C3", 650, 700, "power"); put("C5", 650, 680, "power")  # LDO 输出 / 3V3 储能
-    put("R1", 700, 660, "power"); put("C4", 700, 640, "power")  # ESP32 EN 上拉 / EN RC（属主控，不是 LDO 的 EN）
+    put("C1", 470, 712, "power"); put("C2", 470, 676, "power")  # VBUS 去耦 / 3V3 去耦
+    put("C6", 470, 640, "power")                                 # VBUS 10µF：AMS1117 输入电容（拓锋手册 p1 / AMS 原厂 p5；用户 2026-12-09 批准）
+    put("C3", 650, 706, "power"); put("C5", 650, 670, "power")  # LDO 输出 / 3V3 储能
+    put("R1", 770, 666, "power"); put("C4", 770, 630, "power")  # ESP32 EN 上拉 / EN RC（属主控，不是 LDO 的 EN）
 
     # ③ 主控（左中）。U1 符号高 275、宽 170
     put("U1", 220, 440, "mcu")
@@ -54,9 +91,9 @@ def zone_plan() -> dict:
     # ④ 背光恒流（右中）
     # ECR-003：U3 换 BCR401UW6-7，符号变竖长（x −24.5..30.5，y −30.5..40；VS 顶、REXT 右、GND/OUT 底）
     put("U3", 600, 490, "backlight")
-    put("R4", 700, 520, "backlight")
-    put("Q1", 600, 420, "backlight")                             # AO3400A：D 顶、G 左、S 底；漏极接 U3 的 GND 脚（低边开关）
-    put("R7", 700, 420, "backlight")                             # Q1 栅极 10kΩ 下拉
+    put("R4", 760, 520, "backlight")
+    put("Q1", 640, 420, "backlight")                             # AO3400A：D 顶、G 左、S 底；漏极接 U3 的 GND 脚（低边开关）
+    put("R7", 760, 420, "backlight")                             # Q1 栅极 10kΩ 下拉
 
     # ⑤ 屏幕（左下）。LCD1 符号向右伸 135
     put("LCD1", 110, 160, "lcd")
@@ -71,24 +108,99 @@ def zone_plan() -> dict:
             put(f"SW{r}{c}", x, y, "matrix")
             put(f"D{r}{c}", x, y - 30, "matrix")
 
-    # bbox 上边沿 y2 要给标题带留 26：器件 fullBBox 顶 ≤ y2-26（check_overlap 断言 TITLE_BAND）。
+    # bbox 上边沿 y2 要给标题带留够：note 底 = y2-10-12×行数，器件真实占位顶（引脚顶+引线10+网标12）≤ note 底（check_overlap 断言）。
     # 下边沿 y1 = 最低器件底 − 5 左右；区块之间至少留 10 给两条边框（各外扩 5）。
     zones = {
         # 串阻：标题必须写「板上将装」的值，不能提前写 ECR 目标值。现状板上 R2/R3 = 10kΩ（C17414，12-07 读回），
         # 计划 1kΩ，ECR-001 v1.1 拟改 22Ω（乐鑫 ESP32-S3 硬件设计指南 §1.3.13）但待批准。
         # 曾在 6cbb599 把这里提前写成 22Ω —— 图上标 22Ω 而板上是 10kΩ，比标 1kΩ 更误导。ECR-001 批准实施后再改这里。
-        "usb":        {"title": "① USB-C 接口（16P 卧贴）", "note": "CC1/CC2 各 5.1kΩ 下拉（受电必需）；D+/D− 串阻 R2/R3 现装 10kΩ，目标 22Ω 待 ECR-001（乐鑫指南 §1.3.13）", "bbox": [40, 640, 420, 800]},
-        "power":      {"title": "② 电源：AMS1117-3.3 LDO（1A，SOT-223）", "note": "VBUS 5V → 3V3；输入/输出各 10µF（手册 p1）；EN 上拉 10kΩ + 10µF 延时属主控", "bbox": [440, 625, 820, 800]},
-        "mcu":        {"title": "③ 主控 ESP32-S3-WROOM-1 N16R8", "note": "USB：IO19/IO20；行 IO1/2/41/42；列 IO4/5/6/7/15/17；屏 SPI IO39/40/48/47/45；背光使能 IO16", "bbox": [40, 280, 420, 598]},
-        "backlight":  {"title": "④ 屏幕背光恒流 BCR401U（60mA）+ IO16 使能开关", "note": "VBUS → LEDA，LEDK → OUT；REXT 18Ω 设定 60mA（现装 180Ω，本 ECR 换 C17507）；U3 的 GND 脚经 Q1(AO3400A) 接地，栅极 IO16 + 10kΩ 下拉", "bbox": [540, 379, 820, 560]},
+        "usb":        {"title": "① USB-C 接口（16P 卧贴）", "note": "CC1/CC2 各 5.1kΩ 下拉；D+/D− 串阻 R2/R3：现装 10kΩ，目标 22Ω", "bbox": [40, 640, 420, 800]},
+        "power":      {"title": "② 电源：AMS1117-3.3 LDO（1A，SOT-223）", "note": "VBUS 5V → 3V3；输入/输出各 10µF；EN 上拉 10kΩ + 10µF 延时", "bbox": [440, 610, 820, 800]},
+        "mcu":        {"title": "③ 主控 ESP32-S3-WROOM-1 N16R8", "note": "USB IO19/20；行 IO1/2/41/42；列 IO4–7/15/17；屏 SPI 4 线 IO39–48；背光 IO16", "bbox": [40, 280, 420, 598]},
+        "backlight":  {"title": "④ 屏幕背光恒流 BCR401U（60mA）+ IO16 使能开关", "note": "LEDA←VBUS、LEDK→OUT；REXT 18Ω 定 60mA；Q1 栅极 IO16 + 10kΩ 下拉", "bbox": [540, 379, 820, 590]},
         "lcd":        {"title": "⑤ 屏幕 ZJY169T-IG01 1.69\" IPS 240×280 ST7789V2", "note": "SPI 四线 + RESET；FPC 12 针 0.7mm 直焊 PCB", "bbox": [40, 40, 420, 262]},
-        "matrix":     {"title": "⑥ 按键矩阵 4 行 × 6 列（24 键，每键串二极管防鬼键）", "note": "二极管导通方向 COL→ROW（D pin1=K 接 ROW、pin2=A 接 K 网），固件约定 COL0–5 逐列拉低扫描、ROW0–3 上拉回读（ECR-002 方向 a，用户 2026-12-08 定）；D00 = K00 的二极管，阳极接按键、阴极接行线", "bbox": [590, 100, 1030, 364]},
+        "matrix":     {"title": "⑥ 按键矩阵 4 行 × 6 列（24 键，每键串二极管防鬼键）", "note": "二极管 COL→ROW（pin1=K 接 ROW）；COL0–5 逐列拉低扫描、ROW0–3 上拉回读；Dxy=Kxy 的二极管", "bbox": [590, 100, 1030, 364]},
     }
     return {"items": items, "zones": zones}
 
 
-def check_overlap(items, geometry, zones) -> list[str]:
-    """器件 fullBBox 彼此不重叠；落在所属区块 bbox 内；不侵入标题带；区块边框互不相交。"""
+# 文字框模型（图纸单位）。锚点=【EDA 读回的真实位置】，不是经验框：
+#   位号/值：Attribute 图元（align 3 = 左下角），偏移是每种符号的常量，由 attr_text_offsets.py 读回；
+#   网标：wire 端点 NET 属性（LEFT_BOTTOM），锚点 = 引线端点，rotation 决定朝向；
+#   字号：渲染图量得字高 5–6.5，取 9 为保守上界（框偏大只会多报不会漏报）。
+#   2026-12-09 事故：R2/R3 纵向间距 20 → R2 值底 y=695 与 R3 位号底 y=695 同高，叠成一团，而旧断言全绿。
+TXT_H = 6            # 真实字高：渲染图隔离量得 5–5.5（R4 / 10kΩ / 3V3 / BL_EN 四条一致），取 6
+GLYPH_W = 6          # 真实字符宽：数字/小写 4.0、大写 6.5（3V3 宽 19.5/3），取 6；竖排字长 = 同字串横排宽
+
+
+def glyph_width(text: str) -> float:
+    """文字宽（图纸单位）：ASCII 6/字符、全角 12/字符。由 2026-12-09 渲染图标定，见 TXT_H/GLYPH_W。"""
+    import unicodedata
+    return sum(12 if unicodedata.east_asian_width(c) in ("W", "F") else GLYPH_W for c in text)
+
+
+def text_boxes(it, off, lead_labels):
+    """一颗器件的 位号/值 文字框 + 它引脚上的网标框：[(x0,y0,x1,y1,kind,text)]。
+    off = attr_text_offsets 输出里该器件的偏移（可 None）；lead_labels = [(net, x, y, rotation)] 已按新锚点平移。"""
+    boxes = []
+    x, y = it["x"], it["y"]
+    if off:
+        dx, dy = off["Designator"]
+        w = glyph_width(it["designator"])
+        boxes.append((x + dx, y + dy, x + dx + w, y + dy + TXT_H, "位号", it["designator"]))
+        if "Name" in off:
+            dx, dy, shown = off["Name"]
+            if shown:
+                w = glyph_width(shown)
+                boxes.append((x + dx, y + dy, x + dx + w, y + dy + TXT_H, "值", f"{it['designator']}={shown}"))
+    # 竖排网标的真实画法（2026-12-09 渲染 10× 放大核定，zoom_sw00_d00.png）：
+    #   rotation 90（引脚朝上）与 270（引脚朝下）的文字都【从端点向上伸】、贴在引线左侧，宽约 7；
+    #   270 不是「向下伸」——第一版按向下算，方向反了。结果：SW 朝下引脚的 COL/K 竖字伸进下方 30 处 D 的位号行。
+    for net, lx, ly, rot in lead_labels:
+        w = glyph_width(net)
+        r = int(rot) % 360
+        if r == 0:      bx = (lx, ly, lx + w, ly + TXT_H)             # 向右上伸
+        elif r == 180:  bx = (lx - w, ly, lx, ly + TXT_H)             # 整体在锚点左侧
+        else:           bx = (lx - TXT_H, ly, lx, ly + w)             # 90 / 270：竖排，向上伸，贴引线左侧
+        boxes.append((*bx, "网标", net))
+    return boxes
+
+
+def boxes_overlap(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def check_text_overlaps(items, geometry, comps, attr_offsets, labels_by_ref):
+    """全部器件的 位号/值/网标 文字框两两不相交。返回 [(a_kind, a_text, b_kind, b_text)]。
+    comps 可为 None（只查位号/值）；labels_by_ref = {"R2.1": (net,x,y,rot)}，由 wire_sch.build() 产出。"""
+    allb = []
+    for it in items:
+        off = (attr_offsets or {}).get(it["designator"])
+        c = (comps or {}).get(it["designator"])
+        if not off:
+            continue
+        lead = []
+        if c and labels_by_ref is not None:
+            dx, dy = it["x"] - c["x"], it["y"] - c["y"]
+            for p in c.get("pins", []):
+                lb = labels_by_ref.get(f"{it['designator']}.{p['pinNumber']}")
+                if lb:
+                    lead.append((lb[0], lb[1] + dx, lb[2] + dy, lb[3]))
+        allb += text_boxes(it, off, lead)
+    hits = []
+    for i in range(len(allb)):
+        for j in range(i + 1, len(allb)):
+            a, b = allb[i], allb[j]
+            if boxes_overlap(a, b):
+                hits.append((a[4], a[5], b[4], b[5]))
+    return hits
+
+def check_overlap(items, geometry, zones, pin_tops=None, note_lines=None) -> list[str]:
+    """器件 fullBBox 彼此不重叠；落在所属区块 bbox 内；不侵入标题带；区块边框互不相交。
+    pin_tops: {designator: 引脚最高 y（绝对）}，来自 read_sch.py；有则标题带按「引脚顶+引线+网标」算（真实占位）。
+    note_lines: {zone: note 折行数}；默认 1。标题带高 = 标题行 + note 行数×行距 + 引线 + 网标 + 余量。"""
+    pin_tops = pin_tops or {}
+    note_lines = note_lines or {}
     boxes = {}
     for it in items:
         g = geometry.get(it["designator"])
@@ -123,18 +235,103 @@ def check_overlap(items, geometry, zones) -> list[str]:
             yield f"{it['designator']} 越出图框：{[round(v) for v in a]}"
         if a[2] > SHEET_W - TITLE_W and a[1] < TITLE_H:
             yield f"{it['designator']} 压到标题栏：{[round(v) for v in a]}"
-        # 标题带：区块顶部 y2-20 … y2 留给标题/说明（标题 y2-6 向上伸 11、说明 y2-17 向上伸 9）
-        if it["zone"] in zones and a[3] > zones[it["zone"]]["bbox"][3] - TITLE_BAND:
-            yield (f"{it['designator']} 侵入区块 {it['zone']} 的标题带：器件顶 {round(a[3])} > "
-                   f"{zones[it['zone']]['bbox'][3] - TITLE_BAND}（标题占顶部 {TITLE_BAND}，请下移器件或上抬 bbox）")
+        # 标题带：note 最底行的字底 = y2-10-NOTE_LINE×行数，器件【真实占位顶】不得进入。
+        # 真实占位顶 = 引脚顶 + 引线 + 网标（没有引脚数据时退回 fullBBox 顶 + 引线 + 网标，偏乐观但不比旧断言差）。
+        if it["zone"] in zones:
+            y2 = zones[it["zone"]]["bbox"][3]
+            n = note_lines.get(it["zone"], 1)
+            note_bottom = y2 - 10 - NOTE_LINE * n
+            # 有 pin_tops 时它已是「真实占位顶 − LEAD − LABEL」的基准（符号本体顶 或 朝上引脚顶），这里统一加回；
+            # 没有 pin_tops 时退回 fullBBox 顶（a[3]）+ 引线 + 网标。
+            top_real = (pin_tops[it["designator"]] if it["designator"] in pin_tops else a[3]) + LEAD + LABEL
+            if top_real > note_bottom:
+                yield (f"{it['designator']} 侵入区块 {it['zone']} 的标题带：真实占位顶 {round(top_real)} > "
+                       f"note 底 {round(note_bottom)}（引脚顶+引线{LEAD}+网标{LABEL}；note {n} 行）→ 上抬 bbox 顶或下移器件")
 
+
+def _selftest() -> int:
+    """文字框断言的变异测试。夹具合成（与真实文件无关，Temp 清掉也能跑）。
+    每条变异对应 2026-12-09 渲染图上真实出现过的叠字类型；断言必须对坏布局报警、对好布局安静。"""
+    import copy
+    # 夹具：电阻 R（体 ±10×±4，脚 ±20，左右出），二极管 D（体 ±10.5×±7.5，脚 ±20），开关 SW（脚在 (−10,−20)/(10,−20) 朝下）
+    geo = {
+        "R": {"bodyBBox": {"minX": -10, "minY": -4, "maxX": 10, "maxY": 4}, "fullBBox": {"minX": -20, "minY": -4, "maxX": 20, "maxY": 4},
+              "pins": [{"pinNumber": "2", "x": 20, "y": 0, "side": "right"}, {"pinNumber": "1", "x": -20, "y": 0, "side": "left"}]},
+        "D": {"bodyBBox": {"minX": -10.5, "minY": -7.5, "maxX": 10.5, "maxY": 7.5}, "fullBBox": {"minX": -20, "minY": -7.5, "maxX": 20, "maxY": 7.5},
+              "pins": [{"pinNumber": "2", "x": 20, "y": 0, "side": "right"}, {"pinNumber": "1", "x": -20, "y": 0, "side": "left"}]},
+        "SW": {"bodyBBox": {"minX": -10, "minY": -10, "maxX": 10, "maxY": 10}, "fullBBox": {"minX": -10, "minY": -20, "maxX": 10, "maxY": 10},
+               "pins": [{"pinNumber": "1", "x": -10, "y": -20, "side": "bottom"}, {"pinNumber": "2", "x": 10, "y": -20, "side": "bottom"}]},
+    }
+    # 位号/值偏移 = EDA 读回的真实常量（attr_text_offsets.py 2026-12-09）
+    off = {"R": {"Designator": [-10, 5], "Name": [-10, -15, "10kΩ"]},
+           "D": {"Designator": [-10, 10], "Name": [-10, -20, "1N4148W"]},
+           "SW": {"Designator": [15, -5], "Name": [15, -15, "MX1A-11NW"]}}
+    def comps(x, y):
+        return {"x": x, "y": y, "pins": [{"pinNumber": "1", "x": x - 20, "y": y}, {"pinNumber": "2", "x": x + 20, "y": y}]}
+    def lead_right(x, y, net):   return (net, x + 30, y, 0)          # 右引脚端点 +10，网标向右伸
+    def lead_left(x, y, net):    return (net, x - 30, y, 180)        # 左引脚端点 −10，网标向左伸
+    def lead_down(x, y, net):    return (net, x, y - 10, 270)        # 朝下引脚端点 −10，竖字从端点向上伸、贴引线左侧
+    fails = []
+    def expect(cond, msg):
+        (print("  ✓", msg) if cond else (fails.append(msg), print("  ✗", msg)))
+    # T1 两颗电阻纵排：间距 20 → 上面的值 (y−15…−9) 与下面的位号 (y−20+5…+11) 同带 → 必报；间距 36 → 不报
+    r_top = {"designator": "R", "x": 100, "y": 120}; r_bot = {"designator": "R", "x": 100, "y": 100}
+    h20 = check_text_overlaps([r_top, r_bot], geo, {"R": comps(100, 120)}, off, {})
+    expect(len(h20) == 1 and h20[0][0] == "值" and h20[0][2] == "位号", "T1 电阻间距 20：值 × 下一位号 被报")
+    r36 = {"designator": "R", "x": 100, "y": 84}
+    h36 = check_text_overlaps([r_top, r36], geo, {"R": comps(100, 120)}, off, {})
+    expect(h36 == [], "T1 电阻间距 36：安静")
+    # T2 竖网标 × 下方器件位号（矩阵区 24×3 处的根因）：SW 在 (100,150)，引脚 (90,130)/(110,130) 朝下，端点 y=120，
+    #    竖字 K00 长 18 → y 120…138、x 84…90 / 104…110；D 在 (100,120)，位号 (90…108, 130…136) → 相交
+    sw = {"designator": "SW", "x": 100, "y": 150}; d = {"designator": "D00", "x": 100, "y": 120}
+    off["D00"] = off["D"]
+    geo["D00"] = geo["D"]
+    cs = {"SW": {"x": 100, "y": 150, "pins": [{"pinNumber": "1", "x": 90, "y": 130}, {"pinNumber": "2", "x": 110, "y": 130}]},
+          "D00": {"x": 100, "y": 120, "pins": [{"pinNumber": "1", "x": 80, "y": 120}, {"pinNumber": "2", "x": 120, "y": 120}]}}
+    lb = {"SW.1": ("COL0", 90, 120, 270), "SW.2": ("K00", 110, 120, 270), "D00.1": ("ROW0", 70, 120, 180), "D00.2": ("K00", 130, 120, 0)}
+    hm = check_text_overlaps([sw, d], geo, cs, off, lb)
+    # D00 位号 x 90…108（3 字符）、y 130…136；K00 竖字 x 104…110、y 120…138 → 相交
+    expect(any({a[1], a[3]} == {"K00", "D00"} and "网标" in (a[0], a[2]) for a in hm), "T2 竖网标 K00 × 下方 D00 位号 被报（矩阵区根因）")
+    # T3 两条不同网络的竖网标在同一根竖线上（LEDK/BL_SW 共线事故）：必须报。两条竖字同 x=100，
+    #    LEDK 从 130 向上 130…154、BL_SW 从 120 向上 120…155 → 相交
+    b3 = text_boxes({"designator": "X", "x": 0, "y": 0}, None, [("LEDK", 100, 130, 270), ("BL_SW", 100, 120, 90)])
+    expect(len(b3) == 2 and boxes_overlap(b3[0], b3[1]), "T3 同竖线两条异网竖标：判重叠")
+    # T4 竖排 270 的字【向上】伸（渲染核定）：端点 (100,120) 的 K00 框应是 y 120…138，而不是 102…120
+    b4 = text_boxes({"designator": "X", "x": 0, "y": 0}, None, [("K00", 100, 120, 270)])[0]
+    expect(b4[1] == 120 and b4[3] == 120 + glyph_width("K00"), "T4 rot270 竖标从端点向上伸（方向模型）")
+    # T5 相贴不算重叠、相交算
+    expect(not boxes_overlap((0, 0, 10, 10), (10, 0, 20, 10)) and not boxes_overlap((0, 0, 10, 10), (0, 10, 10, 20)) and boxes_overlap((0, 0, 10, 10), (9, 9, 20, 20)), "T5 boxes_overlap 边界")
+    # T6 字宽标定：ASCII 6/字符（渲染量得 4–6.5），全角 12
+    expect(glyph_width("COL0") == 24 and glyph_width("3V3") == 18 and glyph_width("中") == 12, "T6 glyph_width 标定值")
+    # T7 无偏移数据的器件被跳过而不是崩
+    expect(check_text_overlaps([{"designator": "ZZ", "x": 1, "y": 1}], geo, None, off, None) == [], "T7 缺偏移的器件跳过")
+    print(f"zone_layout selftest: {7 - len(fails)}/7" + (f"，失败：{fails}" if fails else ""))
+    return 1 if fails else 0
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
+    if argv is None:
+        argv = sys.argv[1:]
+    if "--selftest" in argv:
+        return _selftest()
+    if argv is None:
+        argv = sys.argv[1:]
+    if "--selftest" in argv:
+        return _selftest()
+    if argv is None:
+        argv = sys.argv[1:]
+    if "--selftest" in argv:
+        return _selftest()
     ap.add_argument("--geometry", required=True, help="symbol_geometry.py 的输出（复用 fullBBox 与器件元数据）")
     ap.add_argument("--placement-meta", required=True, help="旧放置清单（提供 libraryUuid/deviceName/symbolUuid）")
     ap.add_argument("--out", required=True)
     ap.add_argument("--titles-out", default=None, help="区块标题文字清单")
+    ap.add_argument("--lib-devices", default=None,
+                    help="lookup_devices.py 的输出（料号→库 Device 名）。给出则在产出前核对每个 name，不过不落盘")
+    ap.add_argument("--allow-deviation", default=None, help="已登记放置偏差 JSON（如 R2/R3 待 ECR-001）")
+    ap.add_argument("--comps", default=None, help="read_sch.py 的输出（引脚绝对坐标）。给出则标题带按真实引脚顶算；不给退回 fullBBox 并打 warn")
+    ap.add_argument("--attr-offsets", default=None, help="attr_text_offsets.py 的输出（位号/值真实锚点偏移）。给出则检查文字框不重叠")
+    ap.add_argument("--netlist", default=None, help="网表（网名）。与 --comps/--attr-offsets 一起给出时网标也纳入文字框检查")
     ns = ap.parse_args(argv)
 
     geo = json.loads(Path(ns.geometry).read_text(encoding="utf-8"))
@@ -150,7 +347,68 @@ def main(argv=None) -> int:
     if extra:
         print("分区方案漏了这些器件：", extra, file=sys.stderr); return 1
 
-    problems = list(check_overlap(plan["items"], geo, plan["zones"]))
+    pin_tops = {}
+    if ns.comps:
+        comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
+        # 只有【朝上】的引脚才在顶部拉引线+网标；朝下/朝左右的引脚不占顶部高度（它们占的是符号本体那一层）。
+        # 2026-12-09：第一版对全部引脚取 max(y)+22，把左右出脚的二极管 D00–D23 误报成侵入标题带（假阳性 24 条）。
+        n_top = 0
+        for it in plan["items"]:
+            c = comps.get(it["designator"])
+            g = geo.get(it["designator"])
+            if not (c and c.get("pins") and g): continue
+            dy = it["y"] - c["y"]            # 布局若改了锚点，引脚坐标按平移跟随
+            dx = it["x"] - c["x"]
+            sides = {str(p.get("pinNumber")): p.get("side") for p in g.get("pins", [])}
+            tops = [p["y"] + dy + LEAD + LABEL for p in c["pins"] if sides.get(str(p.get("pinNumber"))) == "top"]
+            body_top = it["y"] + g["fullBBox"]["maxY"]
+            pin_tops[it["designator"]] = max([body_top] + tops) - LEAD - LABEL   # check_overlap 里会再加回 LEAD+LABEL
+            if tops: n_top += 1
+        print(f"标题带按真实占位核：{len(pin_tops)} 颗（其中 {n_top} 颗有朝上引脚）")
+    else:
+        print("[warn] 未给 --comps，标题带按 fullBBox 顶估（不含引线/网标，偏乐观）", file=sys.stderr)
+    # note 折行（按区块宽度）
+    note_lines = {}
+    for key, z in plan["zones"].items():
+        avail = (z["bbox"][2] - z["bbox"][0]) - 5 - 4
+        ls = wrap_note(z["note"], avail)
+        over = [i for i, ln in enumerate(ls) if est_width(ln, NOTE_FS) > avail]
+        if over:
+            print(f"区块 {key} 的 note 第 {over} 行仍超宽（{round(est_width(ls[over[0]], NOTE_FS))} > {round(avail)}）：缩短文字或加宽区块", file=sys.stderr)
+            return 1
+        if est_width(z["title"], TITLE_FS) > avail:
+            print(f"区块 {key} 的标题超宽（{round(est_width(z['title'], TITLE_FS))} > {round(avail)}）", file=sys.stderr); return 1
+        note_lines[key] = len(ls)
+    problems = list(check_overlap(plan["items"], geo, plan["zones"], pin_tops, note_lines))
+    n_text_boxes = 0
+    if ns.attr_offsets:
+        attr_off = json.loads(Path(ns.attr_offsets).read_text(encoding="utf-8"))
+        attr_off = attr_off.get("items", attr_off)
+        miss = [it["designator"] for it in plan["items"] if it["designator"] not in attr_off]
+        if miss:
+            print(f"文字锚点缺 {len(miss)} 颗：{miss[:8]}（attr_text_offsets 读回不全）", file=sys.stderr)
+            return 2
+        comps_all = json.loads(Path(ns.comps).read_text(encoding="utf-8")) if ns.comps else None
+        labels_by_ref = None
+        if comps_all and ns.netlist:
+            from wire_sch import build as _build_wires
+            nl = json.loads(Path(ns.netlist).read_text(encoding="utf-8"))
+            _, labels, wprob = _build_wires(comps_all, geo, nl["nets"])
+            if wprob:
+                print(f"wire_sch.build 自检 {len(wprob)} 个问题（先修布线）：{wprob[:3]}", file=sys.stderr)
+                return 1
+            # 引线长度由 build() 决定；wires[i] 与 labels[i] 同一循环产出、一一对应，用 wires[i].ref 关联到引脚
+            wires, labels, _ = _build_wires(comps_all, geo, nl["nets"])
+            labels_by_ref = {}
+            for w_, l_ in zip(wires, labels):
+                labels_by_ref[w_["ref"]] = (l_["net"], l_["x"], l_["y"], l_["rotation"])
+        th = check_text_overlaps(plan["items"], geo, comps_all, attr_off, labels_by_ref)
+        for a, at, b, bt in th:
+            problems.append(f"文字重叠：{a}「{at}」 与 {b}「{bt}」（纵向堆叠的无源件间距需 ≥ 36，或拉开 x）")
+        scope = "位号/值/网标" if labels_by_ref is not None else "位号/值"
+        print(f"文字框检查（{scope}）：{len(th)} 处重叠")
+    else:
+        print("[warn] 未给 --attr-offsets，未检查文字框重叠（12-09：间距 20 叠字 7 处而旧断言全绿）", file=sys.stderr)
     if problems:
         print(f"分区检查发现 {len(problems)} 个问题：", file=sys.stderr)
         for p in problems: print("  -", p, file=sys.stderr)
@@ -160,9 +418,31 @@ def main(argv=None) -> int:
     items = []
     for it in plan["items"]:
         m = info[it["designator"]]
-        items.append({"libraryUuid": m["libraryUuid"], "name": m.get("name") or m.get("deviceName"),
-                      "symbolUuid": m["symbolUuid"], "x": it["x"], "y": it["y"],
-                      "designator": it["designator"], "zone": it["zone"]})
+        row = {"libraryUuid": m["libraryUuid"], "name": m.get("name") or m.get("deviceName"),
+               "symbolUuid": m["symbolUuid"], "x": it["x"], "y": it["y"],
+               "designator": it["designator"], "zone": it["zone"]}
+        if m.get("lcsc"):
+            row["lcsc"] = m["lcsc"]          # 透传：check_placement_names 靠它把 name 钉到库事实
+        items.append(row)
+    # name 核对（2026-12-09 事故：name 写成型号名 → U2 放成被否决的 C2891839、Q1→C700953、C6→C2980800、R7→C38522）。
+    # 没有 --lib-devices 时无法核对——打印警告，不静默。
+    if ns.lib_devices:
+        from check_placement_names import check as _chk, lib_name_map as _lmap
+        lib = json.loads(Path(ns.lib_devices).read_text(encoding="utf-8"))
+        lm, lerrs = _lmap(lib)
+        if lerrs:
+            print("库名单有歧义：", json.dumps(lerrs, ensure_ascii=False)[:300], file=sys.stderr); return 2
+        des_lcsc = {it["designator"]: it.get("lcsc") for it in items if it.get("lcsc")}
+        dev = {x["ref"]: x["lcsc"] for x in json.loads(Path(ns.allow_deviation).read_text(encoding="utf-8"))} if ns.allow_deviation else {}
+        rep = _chk(items, lm, des_lcsc, dev)
+        for mm in rep["mismatches"]:
+            print(f"  ✗ {mm['ref']:<5} 清单 name={mm['placement_name']!r} 库 Device 名={mm['lib_name']!r}", file=sys.stderr)
+        n_unknown = len(rep["no_lcsc"])
+        if rep["mismatches"]:
+            print("放置清单 name 与库不符，拒绝产出。先修 --placement-meta 里的 name（必须逐字等于库 Device 名）", file=sys.stderr); return 1
+        print(f"器件名核对：{rep['checked']} 颗与库 Device 名一致" + (f"（{n_unknown} 颗无 lcsc 未核：{rep['no_lcsc'][:6]}）" if n_unknown else ""))
+    else:
+        print("[warn] 未给 --lib-devices，放置清单 name 未与库核对（12-09 事故：型号名 ≠ 库 Device 名）", file=sys.stderr)
     # 区块边框矩形：bbox 外扩 5（仍在 5 栅格上），用边框+底色把功能区分开。
     # 必须在写盘之前算好——曾经放在 write_text 之后，导致输出文件里没有 rect 字段（KeyError）。
     for key, z in plan["zones"].items():
@@ -184,7 +464,10 @@ def main(argv=None) -> int:
         for key, z in plan["zones"].items():
             x1, y1, x2, y2 = z["bbox"]
             titles.append({"kind": "title", "text": z["title"], "x": x1 + 5, "y": y2 - 10})
-            titles.append({"kind": "note", "text": z["note"], "x": x1 + 5, "y": y2 - 22})
+            # note 折成多行：每行一个独立文字图元，逐行下移 NOTE_LINE。行数与 check_overlap 用的 note_lines 一致。
+            avail = (x2 - x1) - 5 - 4
+            for i, ln in enumerate(wrap_note(z["note"], avail)):
+                titles.append({"kind": "note", "text": ln, "x": x1 + 5, "y": y2 - 22 - NOTE_LINE * i, "line": i})
         Path(ns.titles_out).write_text(json.dumps(titles, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"区块标题 {len(titles)} 条 → {ns.titles_out}")
     print(f"放置清单 → {ns.out}")

@@ -1,18 +1,8 @@
 [
  {
-  "ref": "U2",
-  "pins": "4",
-  "why": "ME6211C33 NC 脚，规格书要求悬空"
- },
- {
   "ref": "J1",
   "pins": "B8,A8",
   "why": "USB-C SBU1/SBU2，受电设备不用"
- },
- {
-  "ref": "J1",
-  "pins": "1,2,3,4",
-  "why": "USB-C EH 固定脚，焊盘在 PCB 上接 GND（原理图以脚 1 接 GND 代表，其余悬空）"
  },
  {
   "ref": "U1",

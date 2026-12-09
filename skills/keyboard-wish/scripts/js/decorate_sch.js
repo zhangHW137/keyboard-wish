@@ -15,18 +15,37 @@ const out = {removedTitles:0, removedRects:0, titles:0, titleFailed:[], rects:0,
 const TITLE_RE = /^[①②③④⑤⑥⑦⑧⑨⑩]/;
 const COLOR = "#1E6FD9";
 
-// 清理：圆圈数字开头的标题 + 内容与本次待建清单相同的说明文字（note 不带圆圈数字，只能按内容识别）
+// 清理：本脚本建的标题 + 说明文字。判据三层取并集（2026-12-09 教训）：
+//  ① 颜色 == COLOR ——【主判据】创建时写入的样式，稳定且与文字内容无关
+//  ② 圆圈数字开头 —— 兼容早期版本
+//  ③ 内容等于本次待建清单 —— 兼容
+// 为什么不能只按内容清（事故）：note 改版后旧文字内容不在新清单里 → 永远清不掉。
+// 12-08 的 decorate 就这样漏了 5 条 12-05 旧 note：3 条与新 note 同坐标叠印、2 条成孤儿浮在框外，
+// 回读「标题 12/12」全绿，渲染图上却是重影 + 飘字。按颜色清才能一次清干净。
+// 图框自带文字不是独立 Text 图元，不会混进来（实测 17 条全是本脚本的 COLOR）。
 const wanted = new Set((a.titles||[]).map(t => String(t.text)));
-const isMine = (t) => TITLE_RE.test(String(t.content||"")) || wanted.has(String(t.content||""));
+const isMine = (t) => {
+  const c = String(t.getState_TextColor ? t.getState_TextColor() : (t.textColor || "")).toUpperCase();
+  return c === COLOR.toUpperCase() || TITLE_RE.test(String(t.content||"")) || wanted.has(String(t.content||""));
+};
+const allTextsBefore = await eda.sch_PrimitiveText.getAll() || [];
+const mine = allTextsBefore.filter(isMine);
+const foreign = allTextsBefore.filter(t => !isMine(t)).map(t => String(t.content||"").slice(0,30));
+out.textsBefore = allTextsBefore.length;
+out.foreignTextsKept = foreign;   // 不是我们建的文字：保留不动，但要报出来
 try {
-  const mine = (await eda.sch_PrimitiveText.getAll() || []).filter(isMine).map(t => t.primitiveId);
-  if (mine.length) { await eda.sch_PrimitiveText.delete(mine); out.removedTitles = mine.length; }
+  const ids = mine.map(t => t.primitiveId);
+  if (ids.length) { await eda.sch_PrimitiveText.delete(ids); out.removedTitles = ids.length; }
 } catch (e) { out.titleListErr = String(e && e.message || e).slice(0,120); }
 try {
   const rids = (await eda.sch_PrimitiveRectangle.getAll() || []).map(r => r.primitiveId);
   if (rids.length) { await eda.sch_PrimitiveRectangle.delete(rids); out.removedRects = rids.length; }
 } catch (e) { out.rectListErr = String(e && e.message || e).slice(0,120); }
-try { await eda.sch_Document.waitForAllDocsConsistent(); } catch (e) {}
+// 屏障结果要校验（原理图编辑器未激活时返回 ok:false+timeout:false = 接口不可用，不能当通过）
+try {
+  const b = await eda.sch_Document.waitForAllDocsConsistent();
+  if (!b || b.ok !== true) out.barrierAfterClean = b;
+} catch (e) { out.barrierAfterClean = String(e && e.message || e).slice(0,120); }
 
 // 边框。create(topLeftX, topLeftY, w, h, 圆角, 旋转, 边色, 填充, 线宽, 线型, 填充样式, 绑定页)
 // 实测：y 不翻转，传入值原样成为 topLeftY；lineType 1 = 虚线（有意，与符号实线边框区分）。
@@ -48,15 +67,40 @@ for (const t of (a.titles||[])) {
     out.titles++;
   } catch (e) { out.titleFailed.push({text:t.text, error:String(e && e.message || e).slice(0,150)}); }
 }
-try { await eda.sch_Document.waitForAllDocsConsistent(); } catch (e) {}
-// 落稳后回读，确认真的留在画布上。
-// 回读按「内容精确匹配」：说明文字（note）不以圆圈数字开头，用 TITLE_RE 数会漏掉它们
-//（第一版就因此把 12 条误报成 6 条）。
+try {
+  const b = await eda.sch_Document.waitForAllDocsConsistent();
+  if (!b || b.ok !== true) out.barrierAfterCreate = b;
+} catch (e) { out.barrierAfterCreate = String(e && e.message || e).slice(0,120); }
+// 落盘（2026-12-09 判别实验推翻了旧注释）：
+//  旧图元 API（sch_PrimitiveText/Rectangle.create/delete）的改动走编辑器脏状态，
+//  waitForPersistReady 返回 ok（pendingDocs 空）但【磁盘 md5 一字不变】，会话 --destroy 后改动丢失。
+//  实测：12 标题 + 6 边框 → 屏障全 ok → md5 不变。图元写入必须显式 sch_Document.save()。
+//  waitForPersistReady 只覆盖 Source 接口的写入（wire_sch 实测：187 导线 → md5 变化）。
+//  ⚠ 落盘判据由调用方（decorate_sch.py）用磁盘 md5 变化核验；这里的返回值不算证据。
+try {
+  out.saved = await eda.sch_Document.save();
+} catch (e) { out.saved = {ok:false, error:String(e && e.message || e).slice(0,120)}; }
+if (a.projectId) {
+  try {
+    const p = await eda.sch_SourceDocument.waitForPersistReady({projectId:a.projectId, timeoutMs:60000});
+    out.persist = p;   // 仅记录，不作判据
+  } catch (e) { out.persist = {ok:false, error:String(e && e.message || e).slice(0,120)}; }
+}
+// 落稳后回读，确认真的留在画布上，且【一条不多一条不少】。
+// 旧回读用 Set(content) 计数：重复文字只数 1 次 → 叠印的重影永远发现不了（恒真倾向）。
+// 现在：按内容逐条计数，每条计划文字必须恰好 1 次；本脚本颜色的文字总数必须 == 计划条数。
 const allTexts = await eda.sch_PrimitiveText.getAll() || [];
-const found = new Set(allTexts.map(t => String(t.content||"")).filter(c => wanted.has(c)));
+const mineAfter = allTexts.filter(isMine);
+const cnt = {};
+for (const t of mineAfter) { const c = String(t.getState_Content ? t.getState_Content() : (t.content||"")); cnt[c] = (cnt[c]||0) + 1; }
+const missing = [], dup = [];
+for (const w of wanted) { const n = cnt[w]||0; if (n === 0) missing.push(w); else if (n > 1) dup.push({text:w, n}); }
+const extra = mineAfter.map(t => String(t.getState_Content ? t.getState_Content() : (t.content||""))).filter(c => !wanted.has(c));
 out.verify = {
-  titles: found.size,
+  titles: wanted.size - missing.length,          // 命中的「不同」条数（兼容旧打印）
   titlesExpected: wanted.size,
+  mineTotal: mineAfter.length,                   // 本脚本颜色文字总数，必须 == titlesExpected
+  missing, dup, extra,                           // 任一非空 → 失败
   rects:  (await eda.sch_PrimitiveRectangle.getAll() || []).length,
   rectsExpected: (a.rects||[]).length,
 };

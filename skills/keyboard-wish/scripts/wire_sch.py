@@ -59,7 +59,13 @@ for (const l of a.labels) {
   if (!r || r.ok === false) out.errors.push({kind:'label', net:l.net, x:l.x, y:l.y, r});
   else out.labels.push(r);
 }
-return {wires: out.wires.length, labels: out.labels.length, errors: out.errors.slice(0,10), errorCount: out.errors.length};
+// 收尾屏障（2026-12-09 教训）：会话 --destroy 会丢弃未持久化的写入。
+// waitForAllDocsConsistent 只保证画布一致；磁盘最新须 waitForPersistReady。两者结果都上报，由 Python 侧判。
+try { out.barrier = await eda.sch_Document.waitForAllDocsConsistent(); } catch (e) { out.barrier = {ok:false, error:String(e && e.message || e).slice(0,120)}; }
+try { out.persist = await eda.sch_SourceDocument.waitForPersistReady({projectId:a.projectId, timeoutMs:60000}); }
+catch (e) { out.persist = {ok:false, error:String(e && e.message || e).slice(0,120)}; }
+return {wires: out.wires.length, labels: out.labels.length, errors: out.errors.slice(0,10), errorCount: out.errors.length,
+        barrier: out.barrier, persist: out.persist};
 """
 
 
@@ -164,7 +170,11 @@ def main(argv=None):
     args.update({"wires": [{k: w[k] for k in ("line", "net")} for w in wires], "labels": labels})
     res = invoke(find_cli(ns.cli), ns.session, JS, args=args, timeout_ms=240000)
     print(json.dumps(res, ensure_ascii=False))
-    return 0 if not res.get("errors") else 1
+    bar_ok = isinstance(res.get("barrier"), dict) and res["barrier"].get("ok") is True
+    pers = res.get("persist")
+    pers_ok = isinstance(pers, dict) and (pers.get("ok") is True or pers.get("notApplicable") is True)
+    print(f"屏障：画布 {'ok' if bar_ok else '✗'}  磁盘 {'ok' if pers_ok else '✗'}")
+    return 0 if (not res.get("errors") and res.get("wires") == len(wires) and bar_ok and pers_ok) else 1
 
 
 if __name__ == "__main__":

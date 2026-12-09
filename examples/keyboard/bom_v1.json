@@ -21,7 +21,10 @@
    "qty": 1,
    "source": "smt",
    "eda_symbol_uuid": "ab6d2b3511b74d39abd52c51ea67bd67",
-   "basis": "ESP32-S3-WROOM-1-N16R8：用户决定 2026-12-04（16MB Flash / 8MB PSRAM）；需求书 v0.5；ECR-003 §1.10 复核引脚未改"
+   "basis": "ESP32-S3-WROOM-1-N16R8：用户决定 2026-12-04（16MB Flash / 8MB PSRAM）；需求书 v0.5；ECR-003 §1.10 复核引脚未改",
+   "designators": [
+    "U1"
+   ]
   },
   {
    "id": 2,
@@ -47,7 +50,10 @@
     }
    ],
    "eda_symbol_uuid": "8de51be61d8845edaaae6c1109a76c83",
-   "basis": "TYPE-C-31-M-12 16P 卧贴：用户决定 2026-12-04「仅 USB-C」；需求书 v0.5；EDA 库 C165948（12-05 检索）"
+   "basis": "TYPE-C-31-M-12 16P 卧贴：用户决定 2026-12-04「仅 USB-C」；需求书 v0.5；EDA 库 C165948（12-05 检索）",
+   "designators": [
+    "J1"
+   ]
   },
   {
    "id": 3,
@@ -77,7 +83,10 @@
     "old_reason": "有货 4,638 但静态电流大、压降大；USB 供电 500mA 上限用不到 1A",
     "why_revoked": "ECR-003 v1.3 §1.4.1 第 5 条：热是硬约束（Tj 140℃），压降/静态电流在 USB 供电场景可接受；改选同型号的基础库热门料 C6186（非扩展库 C2891839）；用户 2026-12-09 裁决",
     "decided_by": "用户 2026-12-09"
-   }
+   },
+   "designators": [
+    "U2"
+   ]
   },
   {
    "id": 4,
@@ -110,9 +119,12 @@
      "reason": "降压型，最低输入 5.5–6V，USB 5V 不能用"
     }
    ],
-   "eda_symbol_uuid": "e5d0b38710a64792b6f635dde18d0399",
+   "eda_symbol_uuid": "ff9e7094e0e64e869bad991e380f5353",
    "smt_stock_note": "2026-12-09 未在 jlc-smt.com 复核库存（内置浏览器视口受限）；下单前须复核",
-   "basis": "Diodes BCR401UW6-7 手册 DS38542 Rev.3：V_DROP 0.91V / R_INT 91Ω / Iout 10–100mA / V_SMIN 1.4V，公式同 BCR401U；ECR-003 v1.3 §1.4.2（原 C152631 厂商料号停产）；用户 2026-12-09 确认"
+   "basis": "Diodes BCR401UW6-7 手册 DS38542 Rev.3：V_DROP 0.91V / R_INT 91Ω / Iout 10–100mA / V_SMIN 1.4V，公式同 BCR401U；ECR-003 v1.3 §1.4.2（原 C152631 厂商料号停产）；用户 2026-12-09 确认",
+   "designators": [
+    "U3"
+   ]
   },
   {
    "id": "4b",
@@ -133,14 +145,17 @@
     "footprint": "R0603",
     "reason": "用户要求阻容统一 0805（2026-12-05 16:42）"
    },
-   "eda_symbol_uuid": "3f7b116156f1468fb1bdca2f93d302e5",
+   "eda_symbol_uuid": "15b21a32f420486f8390ee8d79eeffc5",
    "smt_stock_note": "2026-12-09 未在 jlc-smt.com 复核库存；下单前须复核",
    "basis": "按公式：I_LED = V_DROP/(R_INT∥R_EXT) = 0.91/(91∥R_EXT) = 60mA → R_EXT = 18.2Ω → 取 18Ω（backlight_switch_check.py G2-11）；库属性「阻值:18Ω 精度±1% 功率 125mW」（EDA getByLcscIds C17507）；ECR-001 v1.1 / ECR-003 §1.1；用户 2026-12-09 确认",
    "rejected_wrong_part": {
     "lcsc": "C25270",
     "mpn": "0805W8F1800T5E",
     "reason": "ECR-003 I-007：四位码 1800 = 180Ω，实际是 180Ω 不是 18Ω；板上现装此料 → 待 ECR-003 实施更换"
-   }
+   },
+   "designators": [
+    "R4"
+   ]
   },
   {
    "id": "4c",
@@ -206,7 +221,33 @@
     }
    ],
    "eda_symbol_uuid": "f20802161cc84cf7afa0374729360c95",
-   "basis": "1N4148W SOD-123：矩阵防鬼键串二极管，需求书 v0.5「每键串二极管」；用户决定 2026-12-04；ECR-002 方向 (a)"
+   "basis": "1N4148W SOD-123：矩阵防鬼键串二极管，需求书 v0.5「每键串二极管」；用户决定 2026-12-04；ECR-002 方向 (a)",
+   "designators": [
+    "D00",
+    "D01",
+    "D02",
+    "D03",
+    "D04",
+    "D05",
+    "D10",
+    "D11",
+    "D12",
+    "D13",
+    "D14",
+    "D15",
+    "D20",
+    "D21",
+    "D22",
+    "D23",
+    "D24",
+    "D25",
+    "D30",
+    "D31",
+    "D32",
+    "D33",
+    "D34",
+    "D35"
+   ]
   },
   {
    "id": 6,
@@ -230,7 +271,12 @@
    },
    "eda_symbol_uuid": "c87b1e9db09f46928c872bf5f58a142d",
    "smt_stock": 1362871,
-   "basis": "电容 100nF 50V 0805：ESP32-S3 硬件设计指南 §1.3.1（电源脚去耦）；用户要求 2026-12-05 阻容统一 0805"
+   "basis": "电容 100nF 50V 0805：ESP32-S3 硬件设计指南 §1.3.1（电源脚去耦）；用户要求 2026-12-05 阻容统一 0805",
+   "designators": [
+    "C1",
+    "C2",
+    "C5"
+   ]
   },
   {
    "id": 7,
@@ -279,7 +325,10 @@
     "reason": "用户要求阻容统一 0805（2026-12-05 16:42）"
    },
    "eda_symbol_uuid": "77ef2a0f689c42309b6f2c668fcf3542",
-   "basis": "电阻 10kΩ EN 上拉 R1：ESP32-S3 硬件设计指南 §1.3.3 EN 引脚 RC（10kΩ 上拉 + 1µF）；用户确认 2026-12-05"
+   "basis": "电阻 10kΩ EN 上拉 R1：ESP32-S3 硬件设计指南 §1.3.3 EN 引脚 RC（10kΩ 上拉 + 1µF）；用户确认 2026-12-05",
+   "designators": [
+    "R1"
+   ]
   },
   {
    "id": 9,
@@ -301,7 +350,11 @@
     "reason": "用户要求阻容统一 0805（2026-12-05 16:42）"
    },
    "eda_symbol_uuid": "e53e6dc510d04c78ab30b973136c05f9",
-   "basis": "电阻 1kΩ USB D+/D- 串阻 R2/R3：乐鑫 ESP32-S3 硬件设计指南 §1.3.13 写明 22/33Ω —— 计划值 1kΩ 与指南不符，ECR-001 v1.1 待批改 22Ω C17557；现值源自 12-05 选型未对照指南（教训）"
+   "basis": "电阻 1kΩ USB D+/D- 串阻 R2/R3：乐鑫 ESP32-S3 硬件设计指南 §1.3.13 写明 22/33Ω —— 计划值 1kΩ 与指南不符，ECR-001 v1.1 待批改 22Ω C17557；现值源自 12-05 选型未对照指南（教训）",
+   "designators": [
+    "R2",
+    "R3"
+   ]
   },
   {
    "id": "9b",
@@ -319,7 +372,11 @@
    "source": "smt",
    "eda_symbol_uuid": "9aa085218aa34954ad0347060b0b5316",
    "added": "原理图阶段补入（2026-12-05）",
-   "basis": "电阻 5.1kΩ CC 下拉 R5/R6：USB Type-C 规范受电端（UFP）Ra = 5.0–10kΩ；原理图阶段补入 2026-12-05"
+   "basis": "电阻 5.1kΩ CC 下拉 R5/R6：USB Type-C 规范受电端（UFP）Ra = 5.0–10kΩ；原理图阶段补入 2026-12-05",
+   "designators": [
+    "R5",
+    "R6"
+   ]
   },
   {
    "id": 10,
@@ -336,7 +393,33 @@
    "note": "贴片库 MX2A 全系库存 0；淘宝自购；PCB 须补 3 个 NPTH",
    "eda_symbol_uuid": "c70a436819754091bd5f3355289ff76f",
    "eda_device_uuid": "2ef7b9bb72d74cad9da3bb7a8eca047d",
-   "basis": "CHERRY MX2A-71NB 静音红：用户决定 2026-12-04 自购；贴片库 MX2A 全系库存 0（12-05 检索）"
+   "basis": "CHERRY MX2A-71NB 静音红：用户决定 2026-12-04 自购；贴片库 MX2A 全系库存 0（12-05 检索）",
+   "designators": [
+    "SW00",
+    "SW01",
+    "SW02",
+    "SW03",
+    "SW04",
+    "SW05",
+    "SW10",
+    "SW11",
+    "SW12",
+    "SW13",
+    "SW14",
+    "SW15",
+    "SW20",
+    "SW21",
+    "SW22",
+    "SW23",
+    "SW24",
+    "SW25",
+    "SW30",
+    "SW31",
+    "SW32",
+    "SW33",
+    "SW34",
+    "SW35"
+   ]
   },
   {
    "id": 11,
@@ -352,7 +435,10 @@
    "source": "user_buy",
    "note": "贴片库搜索 q=C9900183751 暂无结果（对照 C165948 有结果）；淘宝自购",
    "eda_symbol_uuid": "e74e48c697d042ebabab94becbb436d7",
-   "basis": "ZJY169T-IG01 1.69寸：用户决定 2026-12-04；规格书 p7 背光 60mA / VDD 10mA；淘宝自购"
+   "basis": "ZJY169T-IG01 1.69寸：用户决定 2026-12-04；规格书 p7 背光 60mA / VDD 10mA；淘宝自购",
+   "designators": [
+    "LCD1"
+   ]
   }
  ],
  "summary": {
@@ -382,7 +468,9 @@
    "footprint_note": "系统库器件 Test-Point（device d45be48edf5f4f4eb9e20c75671b7f3b，fp e44e8913964d4a4db53eb387244727d6，sym 0ef2c756326f421eab3c316c79eda910）：单个圆形顶层焊盘 φ0.5mm，type=TEST，无孔，无实体。用户 2026-12-09 决定用库件 φ0.5（ECR-003 §1.7 提议的 φ1.5 不自建）",
    "eda_device_uuid": "d45be48edf5f4f4eb9e20c75671b7f3b",
    "eda_footprint_uuid": "e44e8913964d4a4db53eb387244727d6",
-   "eda_symbol_uuid": "0ef2c756326f421eab3c316c79eda910"
+   "eda_symbol_uuid": "0ef2c756326f421eab3c316c79eda910",
+   "lib_device_name": "Test-Point",
+   "lib_device_name_note": "系统库 Test-Point（无立创编号）；来源 sel/tp_device.json（getByLcscIds 外的库搜索留档）。放置清单 name 必须等于此值"
   }
  ],
  "_decisions_2026_12_09": [
@@ -392,5 +480,7 @@
   "VBUS 新增 C6 10µF（AMS1117 输入电容，手册推荐）",
   "测试盘用系统库 Test-Point φ0.5mm（不自建 φ1.5）",
   "AMS1117 最小负载 5–10mA 记入 ECR 风险项，不改硬件"
- ]
+ ],
+ "_designators_note": "designators = 该料在原理图上的位号（2026-12-09 补齐；归属为设计意图，qty 必须等于位号数）。用途：check_sch_identity / check_placement_names 把「图上放的是哪颗料」钉到计划",
+ "_symbol_uuid_fix_2026_12_09": "id 4 / 4b 的 eda_symbol_uuid 曾是旧料（BCR401UE6327 / C25270）的；改为 candidates_raw.json exact 块值（C2678522→ff9e7094…，C17507→15b21a32…）"
 }

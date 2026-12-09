@@ -48,11 +48,21 @@ def main(argv=None) -> int:
     r = invoke(find_cli(ns.cli), ns.session, JS, args=args, timeout_ms=300000)
     if ns.out:
         Path(ns.out).write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+    if r.get("abort"):
+        print("中止（未改动任何图元）：" + r["abort"], file=sys.stderr)
+        return 2
     print(f"清除导线 {r.get('removedWires')}，清除器件 {r.get('removedParts')}；放置 {r.get('placed')}/{len(items)}")
+    b = r.get("barriers") or {}
+    def _ok(x): return "ok" if isinstance(x, dict) and x.get("ok") is True else "✗"
+    p = b.get("persist")
+    pst = "ok" if isinstance(p, dict) and (p.get("ok") is True or p.get("notApplicable") is True) else "✗"
+    print(f"屏障：画布(清空后) {_ok(b.get('afterRemove'))}  画布(放置后) {_ok(b.get('afterAdd'))}  磁盘 {pst}")
     bad = r.get("failed") or []
-    for b in bad[:10]: print("  失败：", json.dumps(b, ensure_ascii=False), file=sys.stderr)
-    print("重建结果：", "成功 ✅" if not bad and r.get("placed") == len(items) else f"有 {len(bad)} 项失败或数量不符 ❌")
-    return 0 if not bad and r.get("placed") == len(items) else 1
+    for x in bad[:10]: print("  失败：", json.dumps(x, ensure_ascii=False), file=sys.stderr)
+    ok = (not bad and r.get("placed") == len(items)
+          and pst == "ok" and _ok(b.get("afterRemove")) == "ok" and _ok(b.get("afterAdd")) == "ok")
+    print("重建结果：", "成功 ✅（磁盘文件仍须用 md5 变化独立核验）" if ok else f"有 {len(bad)} 项失败或屏障未过 ❌")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
