@@ -234,7 +234,7 @@
   },
   {
    "id": 7,
-   "role": "电容 10uF 10V",
+   "role": "电容 10uF 10V 0805（LDO 输入 / 3V3 储能）",
    "lcsc": "C15850",
    "mpn": "CL21A106KAYNNNE",
    "eda_device_uuid": "8c1f4a9e9d204b148b36ce719c891bd1",
@@ -243,7 +243,7 @@
    "smt_class": "基础库",
    "smt_stock": 884139,
    "price": 0.135,
-   "qty": 2,
+   "qty": 3,
    "source": "smt",
    "rejected_0805_upgrade": {
     "lcsc": "C19702",
@@ -252,7 +252,12 @@
     "reason": "用户要求阻容统一 0805（2026-12-05 16:42）"
    },
    "eda_symbol_uuid": "5f9529790e034d94aefbb6c46308260a",
-   "basis": "电容 10uF 10V 0805：ESP32-S3 硬件设计指南 §1.3.1 电源去耦；用户要求 2026-12-05 阻容统一 0805"
+   "basis": "拓锋 AMS1117 手册 p1 典型应用电路：输入 C1 10µF、输出 C2 10µF；AMS 原厂手册 p5「A 10µF tantalum on the input is a suitable input bypassing」、p1「minimum of 10uF … at the output」；拓锋 p1 图上标 Note 1 但全文无正文（缺口已记）；用户 2026-12-09 批准 VBUS 新增 C6 10µF（换 AMS1117 的推荐工作条件）；阻容 0805 用户要求 2026-12-05",
+   "designators": [
+    "C3",
+    "C4",
+    "C6"
+   ]
   },
   {
    "id": 8,
@@ -357,7 +362,7 @@
   "non_bom_parts": 1,
   "smt_class_basic": 8,
   "smt_class_extended": 5,
-  "note": "ECR-003 实施后：LDO 换 AMS1117 C6186、背光 IC 换 C2678522、R4 换 C17507、新增 Q1 + R7；测试焊盘 2 个不进贴片 BOM；数量按原理图实际连接定稿"
+  "note": "ECR-003 实施后：LDO 换 AMS1117 C6186、背光 IC 换 C2678522、R4 换 C17507、新增 Q1 + R7 + C6；测试焊盘 2 个（库件 φ0.5，不进贴片 BOM）；数量按原理图实际连接定稿"
  },
  "non_bom": [
   {
@@ -368,16 +373,24 @@
    "footprint": "Test-Point-0.5mm",
    "qty": 2,
    "source": "none",
-   "basis": "乐鑫 ESP32-S3 硬件设计指南：固件重新配置 USB 引脚或禁用 USB-Serial-JTAG 后，需拉低 GPIO0 并复位才能恢复下载；ECR-003 v1.3 §1.7；用户 2026-12-08 批准加测试盘、2026-12-09 选 (a) 只供裸板调试（出问题拆壳）",
+   "basis": "乐鑫 ESP32-S3 硬件设计指南：固件重新配置 USB 引脚或禁用 USB-Serial-JTAG 后，需拉低 GPIO0 并复位才能恢复下载；ECR-003 v1.3 §1.7；用户 2026-12-08 批准加测试盘、2026-12-09 选 (a) 只供裸板调试 + 选库件 φ0.5mm",
    "designators": [
     "TP1",
     "TP2"
    ],
    "note": "不进贴片 BOM（库件 Add into BOM 默认 yes，实施时改 No）；板上落点属 PCB 实施阶段（IO0 可行但挤、EN 需挪线）",
-   "footprint_note": "系统库器件 Test-Point（device d45be48edf5f4f4eb9e20c75671b7f3b，fp e44e8913964d4a4db53eb387244727d6，sym 0ef2c756326f421eab3c316c79eda910）：单个圆形顶层焊盘 φ0.5mm，type=TEST，无孔，无实体。ECR-003 §1.7 提议的是 φ1.5mm（库里没有现成件）；用 φ0.5 库件还是自建 φ1.5 封装，待用户定（2026-12-09）",
+   "footprint_note": "系统库器件 Test-Point（device d45be48edf5f4f4eb9e20c75671b7f3b，fp e44e8913964d4a4db53eb387244727d6，sym 0ef2c756326f421eab3c316c79eda910）：单个圆形顶层焊盘 φ0.5mm，type=TEST，无孔，无实体。用户 2026-12-09 决定用库件 φ0.5（ECR-003 §1.7 提议的 φ1.5 不自建）",
    "eda_device_uuid": "d45be48edf5f4f4eb9e20c75671b7f3b",
    "eda_footprint_uuid": "e44e8913964d4a4db53eb387244727d6",
    "eda_symbol_uuid": "0ef2c756326f421eab3c316c79eda910"
   }
+ ],
+ "_decisions_2026_12_09": [
+  "四颗选料确认（含推翻 12-05 对 C2891839 的否决）",
+  "测试盘只供裸板调试，出问题拆壳 → 外壳 v4 不改",
+  "背光开关 GPIO = IO16",
+  "VBUS 新增 C6 10µF（AMS1117 输入电容，手册推荐）",
+  "测试盘用系统库 Test-Point φ0.5mm（不自建 φ1.5）",
+  "AMS1117 最小负载 5–10mA 记入 ECR 风险项，不改硬件"
  ]
 }

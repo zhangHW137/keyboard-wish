@@ -51,8 +51,8 @@
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "ME6211C33M5G-N",
-   "symbolUuid": "38bf8e5da42e471d898f49106cc1efc1",
+   "name": "AMS1117-3.3",
+   "symbolUuid": "06f50e10ab7d460599b3fe3ee8717a78",
    "x": 560,
    "y": 730,
    "designator": "U2",
@@ -78,6 +78,15 @@
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "name": "CL21A106KAYNNNE",
+   "symbolUuid": "5f9529790e034d94aefbb6c46308260a",
+   "x": 470,
+   "y": 660,
+   "designator": "C6",
+   "zone": "power"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
    "name": "CL21A106KAYNNNE_C15850",
    "symbolUuid": "5f9529790e034d94aefbb6c46308260a",
    "x": 650,
@@ -98,8 +107,8 @@
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
    "name": "0805W8F1002T5E_C17414",
    "symbolUuid": "77ef2a0f689c42309b6f2c668fcf3542",
-   "x": 470,
-   "y": 650,
+   "x": 700,
+   "y": 660,
    "designator": "R1",
    "zone": "power"
   },
@@ -107,8 +116,8 @@
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
    "name": "CL21A106KAYNNNE_C15850",
    "symbolUuid": "5f9529790e034d94aefbb6c46308260a",
-   "x": 650,
-   "y": 650,
+   "x": 700,
+   "y": 640,
    "designator": "C4",
    "zone": "power"
   },
@@ -123,20 +132,56 @@
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "BCR401UE6327",
-   "symbolUuid": "e5d0b38710a64792b6f635dde18d0399",
+   "name": "Test-Point",
+   "symbolUuid": "0ef2c756326f421eab3c316c79eda910",
+   "x": 70,
+   "y": 330,
+   "designator": "TP1",
+   "zone": "mcu"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "name": "Test-Point",
+   "symbolUuid": "0ef2c756326f421eab3c316c79eda910",
+   "x": 110,
+   "y": 330,
+   "designator": "TP2",
+   "zone": "mcu"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "name": "BCR401UW6-7",
+   "symbolUuid": "ff9e7094e0e64e869bad991e380f5353",
    "x": 600,
-   "y": 470,
+   "y": 490,
    "designator": "U3",
    "zone": "backlight"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "0805W8F1800T5E",
-   "symbolUuid": "3f7b116156f1468fb1bdca2f93d302e5",
-   "x": 720,
-   "y": 460,
+   "name": "0805W8F180JT5E",
+   "symbolUuid": "15b21a32f420486f8390ee8d79eeffc5",
+   "x": 700,
+   "y": 520,
    "designator": "R4",
+   "zone": "backlight"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "name": "AO3400A",
+   "symbolUuid": "797c499756fa423ab81653205133cd20",
+   "x": 600,
+   "y": 420,
+   "designator": "Q1",
+   "zone": "backlight"
+  },
+  {
+   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+   "name": "0805W8F1002T5E",
+   "symbolUuid": "77ef2a0f689c42309b6f2c668fcf3542",
+   "x": 700,
+   "y": 420,
+   "designator": "R7",
    "zone": "backlight"
   },
   {
@@ -584,7 +629,7 @@
  "zones": {
   "usb": {
    "title": "① USB-C 接口（16P 卧贴）",
-   "note": "CC1/CC2 各 5.1kΩ 下拉（受电必需）；D+/D− 经 1kΩ 到 IO20/IO19",
+   "note": "CC1/CC2 各 5.1kΩ 下拉（受电必需）；D+/D− 串阻 R2/R3 现装 10kΩ，目标 22Ω 待 ECR-001（乐鑫指南 §1.3.13）",
    "bbox": [
     40,
     640,
@@ -603,15 +648,15 @@
    "note": "VBUS 5V → 3V3；输入/输出各 10µF（手册 p1）；EN 上拉 10kΩ + 10µF 延时属主控",
    "bbox": [
     440,
-    630,
+    625,
     820,
     800
    ],
    "rect": {
     "x": 435,
-    "y": 625,
+    "y": 620,
     "width": 390,
-    "height": 180
+    "height": 185
    }
   },
   "mcu": {
@@ -632,7 +677,7 @@
   },
   "backlight": {
    "title": "④ 屏幕背光恒流 BCR401U（60mA）+ IO16 使能开关",
-   "note": "VBUS → LEDA，LEDK → OUT；REXT 18Ω 设定 60mA；U3 的 GND 脚经 Q1(AO3400A) 接地，栅极 IO16 + 10kΩ 下拉",
+   "note": "VBUS → LEDA，LEDK → OUT；REXT 18Ω 设定 60mA（现装 180Ω，本 ECR 换 C17507）；U3 的 GND 脚经 Q1(AO3400A) 接地，栅极 IO16 + 10kΩ 下拉",
    "bbox": [
     540,
     379,
@@ -664,7 +709,7 @@
   },
   "matrix": {
    "title": "⑥ 按键矩阵 4 行 × 6 列（24 键，每键串二极管防鬼键）",
-   "note": "COL0–5 扫描（逐列拉低），ROW0–3 回读（内部上拉）；D00 = K00 的二极管，阳极接按键、阴极接行线",
+   "note": "二极管导通方向 COL→ROW（D pin1=K 接 ROW、pin2=A 接 K 网），固件约定 COL0–5 逐列拉低扫描、ROW0–3 上拉回读（ECR-002 方向 a，用户 2026-12-08 定）；D00 = K00 的二极管，阳极接按键、阴极接行线",
    "bbox": [
     590,
     100,

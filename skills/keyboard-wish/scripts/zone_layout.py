@@ -40,17 +40,23 @@ def zone_plan() -> dict:
     put("R2", 190, 710, "usb"); put("R3", 190, 690, "usb")      # D+/D- 串阻
 
     # ② 电源（右上）
-    put("U2", 560, 730, "power")                                 # LDO ME6211C33
-    put("C1", 470, 700, "power"); put("C2", 470, 680, "power")  # VBUS 去耦 / LDO 输入
+    put("U2", 560, 730, "power")                                 # LDO AMS1117-3.3（ECR-003 换料；符号 70×40，1/2/3 脚在左、4=TAB 在右）
+    put("C1", 470, 700, "power"); put("C2", 470, 680, "power")  # VBUS 去耦 / 3V3 去耦
+    put("C6", 470, 660, "power")                                 # VBUS 10µF：AMS1117 输入电容（拓锋手册 p1 / AMS 原厂 p5；用户 2026-12-09 批准）
     put("C3", 650, 700, "power"); put("C5", 650, 680, "power")  # LDO 输出 / 3V3 储能
-    put("R1", 470, 650, "power"); put("C4", 650, 650, "power")  # EN 上拉 / EN RC
+    put("R1", 700, 660, "power"); put("C4", 700, 640, "power")  # ESP32 EN 上拉 / EN RC（属主控，不是 LDO 的 EN）
 
     # ③ 主控（左中）。U1 符号高 275、宽 170
     put("U1", 220, 440, "mcu")
+    # ECR-003 §1.7：BOOT(IO0)/RESET(EN) 测试焊盘，系统库 Test-Point（φ0.5 单圆盘）。引脚在放置点、本体向右上
+    put("TP1", 70, 330, "mcu"); put("TP2", 110, 330, "mcu")
 
     # ④ 背光恒流（右中）
-    put("U3", 600, 470, "backlight")
-    put("R4", 720, 460, "backlight")
+    # ECR-003：U3 换 BCR401UW6-7，符号变竖长（x −24.5..30.5，y −30.5..40；VS 顶、REXT 右、GND/OUT 底）
+    put("U3", 600, 490, "backlight")
+    put("R4", 700, 520, "backlight")
+    put("Q1", 600, 420, "backlight")                             # AO3400A：D 顶、G 左、S 底；漏极接 U3 的 GND 脚（低边开关）
+    put("R7", 700, 420, "backlight")                             # Q1 栅极 10kΩ 下拉
 
     # ⑤ 屏幕（左下）。LCD1 符号向右伸 135
     put("LCD1", 110, 160, "lcd")
@@ -68,13 +74,15 @@ def zone_plan() -> dict:
     # bbox 上边沿 y2 要给标题带留 26：器件 fullBBox 顶 ≤ y2-26（check_overlap 断言 TITLE_BAND）。
     # 下边沿 y1 = 最低器件底 − 5 左右；区块之间至少留 10 给两条边框（各外扩 5）。
     zones = {
-        # 串阻 22Ω：乐鑫 ESP32-S3 硬件设计指南 §1.3.13（初始值 22/33Ω）。曾误写 1kΩ，见 ECR-001
-        "usb":        {"title": "① USB-C 接口（16P 卧贴）", "note": "CC1/CC2 各 5.1kΩ 下拉（受电必需）；D+/D− 经 22Ω 到 IO20/IO19", "bbox": [40, 640, 420, 800]},
-        "power":      {"title": "② 电源：ME6211C33 LDO 3.3V", "note": "VBUS 5V → 3V3；EN 上拉 10kΩ + 10µF 延时", "bbox": [440, 630, 820, 800]},
-        "mcu":        {"title": "③ 主控 ESP32-S3-WROOM-1 N16R8", "note": "USB：IO19/IO20；行 IO1/2/41/42；列 IO4/5/6/7/15/17；屏 SPI IO39/40/48/47/45", "bbox": [40, 280, 420, 598]},
-        "backlight":  {"title": "④ 屏幕背光恒流 BCR401U（60mA）", "note": "VBUS → LEDA，LEDK → OUT；REXT 18Ω 设定 60mA；线性恒流，压差 2V 无需电感", "bbox": [540, 379, 820, 560]},
+        # 串阻：标题必须写「板上将装」的值，不能提前写 ECR 目标值。现状板上 R2/R3 = 10kΩ（C17414，12-07 读回），
+        # 计划 1kΩ，ECR-001 v1.1 拟改 22Ω（乐鑫 ESP32-S3 硬件设计指南 §1.3.13）但待批准。
+        # 曾在 6cbb599 把这里提前写成 22Ω —— 图上标 22Ω 而板上是 10kΩ，比标 1kΩ 更误导。ECR-001 批准实施后再改这里。
+        "usb":        {"title": "① USB-C 接口（16P 卧贴）", "note": "CC1/CC2 各 5.1kΩ 下拉（受电必需）；D+/D− 串阻 R2/R3 现装 10kΩ，目标 22Ω 待 ECR-001（乐鑫指南 §1.3.13）", "bbox": [40, 640, 420, 800]},
+        "power":      {"title": "② 电源：AMS1117-3.3 LDO（1A，SOT-223）", "note": "VBUS 5V → 3V3；输入/输出各 10µF（手册 p1）；EN 上拉 10kΩ + 10µF 延时属主控", "bbox": [440, 625, 820, 800]},
+        "mcu":        {"title": "③ 主控 ESP32-S3-WROOM-1 N16R8", "note": "USB：IO19/IO20；行 IO1/2/41/42；列 IO4/5/6/7/15/17；屏 SPI IO39/40/48/47/45；背光使能 IO16", "bbox": [40, 280, 420, 598]},
+        "backlight":  {"title": "④ 屏幕背光恒流 BCR401U（60mA）+ IO16 使能开关", "note": "VBUS → LEDA，LEDK → OUT；REXT 18Ω 设定 60mA（现装 180Ω，本 ECR 换 C17507）；U3 的 GND 脚经 Q1(AO3400A) 接地，栅极 IO16 + 10kΩ 下拉", "bbox": [540, 379, 820, 560]},
         "lcd":        {"title": "⑤ 屏幕 ZJY169T-IG01 1.69\" IPS 240×280 ST7789V2", "note": "SPI 四线 + RESET；FPC 12 针 0.7mm 直焊 PCB", "bbox": [40, 40, 420, 262]},
-        "matrix":     {"title": "⑥ 按键矩阵 4 行 × 6 列（24 键，每键串二极管防鬼键）", "note": "ROW0–3 扫描，COL0–5 回读；D00 = K00 的二极管，阳极接按键、阴极接行线", "bbox": [590, 100, 1030, 364]},
+        "matrix":     {"title": "⑥ 按键矩阵 4 行 × 6 列（24 键，每键串二极管防鬼键）", "note": "二极管导通方向 COL→ROW（D pin1=K 接 ROW、pin2=A 接 K 网），固件约定 COL0–5 逐列拉低扫描、ROW0–3 上拉回读（ECR-002 方向 a，用户 2026-12-08 定）；D00 = K00 的二极管，阳极接按键、阴极接行线", "bbox": [590, 100, 1030, 364]},
     }
     return {"items": items, "zones": zones}
 

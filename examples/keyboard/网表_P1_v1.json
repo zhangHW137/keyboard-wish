@@ -19,7 +19,7 @@
   "DC": "U1.24",
   "RST": "U1.26"
  },
- "_pin_plan_note": "U1 = ESP32-S3-WROOM-1，引脚号是模块物理脚序（1–41），不是 IO 序号。IO 名 ↔ 脚号：IO17=10、IO18=11、IO19=13、IO20=14、IO47=24、IO48=25。COL5 曾误写 U1.11（IO18），由 DRC CHECKFLOATPIN 抓出（IO17 悬空、IO18 不悬空）；用 check_netlist.py --io-map 以 IO 名校验。 | ECR-003 v1.3（2026-12-09）：U2 换 AMS1117（库符号 1=GND 2=VOUT 3=VIN 4=VOUT/TAB）；U3.1 改接 Q1 漏极（BL_SW）；新增 BL_EN(IO16=U1.9 + R7 下拉)、BOOT(U1.27+TP1)、EN+TP2。",
+ "_pin_plan_note": "U1 = ESP32-S3-WROOM-1，引脚号是模块物理脚序（1–41），不是 IO 序号。IO 名 ↔ 脚号：IO17=10、IO18=11、IO19=13、IO20=14、IO47=24、IO48=25。COL5 曾误写 U1.11（IO18），由 DRC CHECKFLOATPIN 抓出（IO17 悬空、IO18 不悬空）；用 check_netlist.py --io-map 以 IO 名校验。 | ECR-003 v1.3（2026-12-09）：U2 换 AMS1117（库符号 1=GND 2=VOUT 3=VIN 4=VOUT/TAB）；U3.1 改接 Q1 漏极（BL_SW）；新增 BL_EN(IO16=U1.9 + R7 下拉)、BOOT(U1.27+TP1)、EN+TP2。 C6 10µF = AMS1117 输入电容（VBUS/GND），用户 2026-12-09 批准。",
  "nets": [
   {
    "net": "GND",
@@ -47,7 +47,8 @@
     "C5.2",
     "U2.1",
     "Q1.2",
-    "R7.1"
+    "R7.1",
+    "C6.2"
    ]
   },
   {
@@ -58,7 +59,8 @@
     "C1.1",
     "LCD1.3",
     "U3.4",
-    "U2.3"
+    "U2.3",
+    "C6.1"
    ]
   },
   {
