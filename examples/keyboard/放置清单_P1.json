@@ -2,7 +2,7 @@
  "projectId": "71897cb2bc3cba783ef6c0b086e2d03abb4be470c4255b4c7fb2c72a66560454",
  "schematicName": "Schematic1",
  "pageName": "P1",
- "_note": "zone_layout.py 生成：按功能分区，坐标已过包围盒断言 | 2026-12-09：name 逐字取自 lib_Device.getByLcscIds 返回的 Device 名（带不带 _C编号 后缀由库决定）；每颗带 lcsc；check_placement_names.py 核对通过 69/69（R2/R3 偏差见 放置偏差_P1.json）",
+ "_note": "zone_layout.py 生成：按功能分区，坐标已过包围盒断言；按页拆分（2026-12-09 矩阵单独一页）｜注意（2026-12-09）：本清单由 zone_layout.py 按分页计划生成，坐标与 zone_plan() 逐颗一致；生成时文字框检查用的位号锚点为探针版（U3 Name 临时挪到不撞位置）→ 0 处。重放前的真实读回锚点下仍有 1 处「值 U3 × 网标 BL_SW」，属重放步的 U3 Name 上移动作，未消前 G3-12 如实不通过。",
  "items": [
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -12,46 +12,51 @@
    "y": 705,
    "designator": "J1",
    "zone": "usb",
+   "page": "P1",
    "lcsc": "C165948"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
    "name": "0805W8F5101T5E",
    "symbolUuid": "9aa085218aa34954ad0347060b0b5316",
-   "x": 190,
-   "y": 765,
+   "x": 230,
+   "y": 770,
    "designator": "R5",
    "zone": "usb",
+   "page": "P1",
    "lcsc": "C27834"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
    "name": "0805W8F5101T5E",
    "symbolUuid": "9aa085218aa34954ad0347060b0b5316",
-   "x": 190,
-   "y": 745,
+   "x": 230,
+   "y": 734,
    "designator": "R6",
    "zone": "usb",
+   "page": "P1",
    "lcsc": "C27834"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
    "name": "0805W8F1002T5E_C17414",
    "symbolUuid": "77ef2a0f689c42309b6f2c668fcf3542",
-   "x": 190,
-   "y": 710,
+   "x": 230,
+   "y": 698,
    "designator": "R2",
    "zone": "usb",
+   "page": "P1",
    "lcsc": "C17414"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
    "name": "0805W8F1002T5E_C17414",
    "symbolUuid": "77ef2a0f689c42309b6f2c668fcf3542",
-   "x": 190,
-   "y": 690,
+   "x": 230,
+   "y": 662,
    "designator": "R3",
    "zone": "usb",
+   "page": "P1",
    "lcsc": "C17414"
   },
   {
@@ -62,6 +67,7 @@
    "y": 730,
    "designator": "U2",
    "zone": "power",
+   "page": "P1",
    "lcsc": "C6186"
   },
   {
@@ -69,9 +75,10 @@
    "name": "CL21B104KBCNNNC",
    "symbolUuid": "c87b1e9db09f46928c872bf5f58a142d",
    "x": 470,
-   "y": 700,
+   "y": 712,
    "designator": "C1",
    "zone": "power",
+   "page": "P1",
    "lcsc": "C1711"
   },
   {
@@ -79,9 +86,10 @@
    "name": "CL21B104KBCNNNC",
    "symbolUuid": "c87b1e9db09f46928c872bf5f58a142d",
    "x": 470,
-   "y": 680,
+   "y": 676,
    "designator": "C2",
    "zone": "power",
+   "page": "P1",
    "lcsc": "C1711"
   },
   {
@@ -89,9 +97,10 @@
    "name": "CL21A106KAYNNNE_C15850",
    "symbolUuid": "5f9529790e034d94aefbb6c46308260a",
    "x": 470,
-   "y": 660,
+   "y": 640,
    "designator": "C6",
    "zone": "power",
+   "page": "P1",
    "lcsc": "C15850"
   },
   {
@@ -99,9 +108,10 @@
    "name": "CL21A106KAYNNNE_C15850",
    "symbolUuid": "5f9529790e034d94aefbb6c46308260a",
    "x": 650,
-   "y": 700,
+   "y": 706,
    "designator": "C3",
    "zone": "power",
+   "page": "P1",
    "lcsc": "C15850"
   },
   {
@@ -109,29 +119,32 @@
    "name": "CL21B104KBCNNNC",
    "symbolUuid": "c87b1e9db09f46928c872bf5f58a142d",
    "x": 650,
-   "y": 680,
+   "y": 670,
    "designator": "C5",
    "zone": "power",
+   "page": "P1",
    "lcsc": "C1711"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
    "name": "0805W8F1002T5E_C17414",
    "symbolUuid": "77ef2a0f689c42309b6f2c668fcf3542",
-   "x": 700,
-   "y": 660,
+   "x": 770,
+   "y": 666,
    "designator": "R1",
    "zone": "power",
+   "page": "P1",
    "lcsc": "C17414"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
    "name": "CL21A106KAYNNNE_C15850",
    "symbolUuid": "5f9529790e034d94aefbb6c46308260a",
-   "x": 700,
-   "y": 640,
+   "x": 770,
+   "y": 630,
    "designator": "C4",
    "zone": "power",
+   "page": "P1",
    "lcsc": "C15850"
   },
   {
@@ -142,6 +155,7 @@
    "y": 440,
    "designator": "U1",
    "zone": "mcu",
+   "page": "P1",
    "lcsc": "C2913202"
   },
   {
@@ -151,7 +165,8 @@
    "x": 70,
    "y": 330,
    "designator": "TP1",
-   "zone": "mcu"
+   "zone": "mcu",
+   "page": "P1"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -160,7 +175,8 @@
    "x": 110,
    "y": 330,
    "designator": "TP2",
-   "zone": "mcu"
+   "zone": "mcu",
+   "page": "P1"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -170,36 +186,40 @@
    "y": 490,
    "designator": "U3",
    "zone": "backlight",
+   "page": "P1",
    "lcsc": "C2678522"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
    "name": "0805W8F180JT5E",
    "symbolUuid": "15b21a32f420486f8390ee8d79eeffc5",
-   "x": 700,
+   "x": 760,
    "y": 520,
    "designator": "R4",
    "zone": "backlight",
+   "page": "P1",
    "lcsc": "C17507"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
    "name": "AO3400A_C20917",
    "symbolUuid": "797c499756fa423ab81653205133cd20",
-   "x": 600,
+   "x": 640,
    "y": 420,
    "designator": "Q1",
    "zone": "backlight",
+   "page": "P1",
    "lcsc": "C20917"
   },
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
    "name": "0805W8F1002T5E_C17414",
    "symbolUuid": "77ef2a0f689c42309b6f2c668fcf3542",
-   "x": 700,
+   "x": 760,
    "y": 420,
    "designator": "R7",
    "zone": "backlight",
+   "page": "P1",
    "lcsc": "C17414"
   },
   {
@@ -210,493 +230,15 @@
    "y": 160,
    "designator": "LCD1",
    "zone": "lcd",
+   "page": "P1",
    "lcsc": "C9900183751"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 620,
-   "y": 330,
-   "designator": "SW00",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 620,
-   "y": 300,
-   "designator": "D00",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 690,
-   "y": 330,
-   "designator": "SW01",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 690,
-   "y": 300,
-   "designator": "D01",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 760,
-   "y": 330,
-   "designator": "SW02",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 760,
-   "y": 300,
-   "designator": "D02",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 830,
-   "y": 330,
-   "designator": "SW03",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 830,
-   "y": 300,
-   "designator": "D03",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 900,
-   "y": 330,
-   "designator": "SW04",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 900,
-   "y": 300,
-   "designator": "D04",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 970,
-   "y": 330,
-   "designator": "SW05",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 970,
-   "y": 300,
-   "designator": "D05",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 620,
-   "y": 270,
-   "designator": "SW10",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 620,
-   "y": 240,
-   "designator": "D10",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 690,
-   "y": 270,
-   "designator": "SW11",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 690,
-   "y": 240,
-   "designator": "D11",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 760,
-   "y": 270,
-   "designator": "SW12",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 760,
-   "y": 240,
-   "designator": "D12",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 830,
-   "y": 270,
-   "designator": "SW13",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 830,
-   "y": 240,
-   "designator": "D13",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 900,
-   "y": 270,
-   "designator": "SW14",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 900,
-   "y": 240,
-   "designator": "D14",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 970,
-   "y": 270,
-   "designator": "SW15",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 970,
-   "y": 240,
-   "designator": "D15",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 620,
-   "y": 210,
-   "designator": "SW20",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 620,
-   "y": 180,
-   "designator": "D20",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 690,
-   "y": 210,
-   "designator": "SW21",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 690,
-   "y": 180,
-   "designator": "D21",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 760,
-   "y": 210,
-   "designator": "SW22",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 760,
-   "y": 180,
-   "designator": "D22",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 830,
-   "y": 210,
-   "designator": "SW23",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 830,
-   "y": 180,
-   "designator": "D23",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 900,
-   "y": 210,
-   "designator": "SW24",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 900,
-   "y": 180,
-   "designator": "D24",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 970,
-   "y": 210,
-   "designator": "SW25",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 970,
-   "y": 180,
-   "designator": "D25",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 620,
-   "y": 150,
-   "designator": "SW30",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 620,
-   "y": 120,
-   "designator": "D30",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 690,
-   "y": 150,
-   "designator": "SW31",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 690,
-   "y": 120,
-   "designator": "D31",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 760,
-   "y": 150,
-   "designator": "SW32",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 760,
-   "y": 120,
-   "designator": "D32",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 830,
-   "y": 150,
-   "designator": "SW33",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 830,
-   "y": 120,
-   "designator": "D33",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 900,
-   "y": 150,
-   "designator": "SW34",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 900,
-   "y": 120,
-   "designator": "D34",
-   "zone": "matrix",
-   "lcsc": "C2892570"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "MX1A-11NW",
-   "symbolUuid": "c70a436819754091bd5f3355289ff76f",
-   "x": 970,
-   "y": 150,
-   "designator": "SW35",
-   "zone": "matrix",
-   "lcsc": "C3316924"
-  },
-  {
-   "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-   "name": "1N4148W",
-   "symbolUuid": "f20802161cc84cf7afa0374729360c95",
-   "x": 970,
-   "y": 120,
-   "designator": "D35",
-   "zone": "matrix",
-   "lcsc": "C2892570"
   }
  ],
  "zones": {
   "usb": {
+   "page": "P1",
    "title": "① USB-C 接口（16P 卧贴）",
-   "note": "CC1/CC2 各 5.1kΩ 下拉（受电必需）；D+/D− 串阻 R2/R3 现装 10kΩ，目标 22Ω 待 ECR-001（乐鑫指南 §1.3.13）",
+   "note": "CC1/CC2 各 5.1kΩ 下拉；D+/D− 串阻 R2/R3：现装 10kΩ，目标 22Ω",
    "bbox": [
     40,
     640,
@@ -711,24 +253,26 @@
    }
   },
   "power": {
+   "page": "P1",
    "title": "② 电源：AMS1117-3.3 LDO（1A，SOT-223）",
-   "note": "VBUS 5V → 3V3；输入/输出各 10µF（手册 p1）；EN 上拉 10kΩ + 10µF 延时属主控",
+   "note": "VBUS 5V → 3V3；输入/输出各 10µF；EN 上拉 10kΩ + 10µF 延时",
    "bbox": [
     440,
-    625,
+    610,
     820,
     800
    ],
    "rect": {
     "x": 435,
-    "y": 620,
+    "y": 605,
     "width": 390,
-    "height": 185
+    "height": 200
    }
   },
   "mcu": {
+   "page": "P1",
    "title": "③ 主控 ESP32-S3-WROOM-1 N16R8",
-   "note": "USB：IO19/IO20；行 IO1/2/41/42；列 IO4/5/6/7/15/17；屏 SPI IO39/40/48/47/45；背光使能 IO16",
+   "note": "USB IO19/20；行 IO1/2/41/42；列 IO4–7/15/17；屏 SPI 4 线 IO39–48；背光 IO16",
    "bbox": [
     40,
     280,
@@ -743,22 +287,24 @@
    }
   },
   "backlight": {
+   "page": "P1",
    "title": "④ 屏幕背光恒流 BCR401U（60mA）+ IO16 使能开关",
-   "note": "VBUS → LEDA，LEDK → OUT；REXT 18Ω 设定 60mA（现装 180Ω，本 ECR 换 C17507）；U3 的 GND 脚经 Q1(AO3400A) 接地，栅极 IO16 + 10kΩ 下拉",
+   "note": "LEDA←VBUS、LEDK→OUT；REXT 18Ω 定 60mA；Q1 栅极 IO16 + 10kΩ 下拉",
    "bbox": [
     540,
     379,
     820,
-    560
+    590
    ],
    "rect": {
     "x": 535,
     "y": 374,
     "width": 290,
-    "height": 191
+    "height": 221
    }
   },
   "lcd": {
+   "page": "P1",
    "title": "⑤ 屏幕 ZJY169T-IG01 1.69\" IPS 240×280 ST7789V2",
    "note": "SPI 四线 + RESET；FPC 12 针 0.7mm 直焊 PCB",
    "bbox": [
@@ -772,22 +318,6 @@
     "y": 35,
     "width": 390,
     "height": 232
-   }
-  },
-  "matrix": {
-   "title": "⑥ 按键矩阵 4 行 × 6 列（24 键，每键串二极管防鬼键）",
-   "note": "二极管导通方向 COL→ROW（D pin1=K 接 ROW、pin2=A 接 K 网），固件约定 COL0–5 逐列拉低扫描、ROW0–3 上拉回读（ECR-002 方向 a，用户 2026-12-08 定）；D00 = K00 的二极管，阳极接按键、阴极接行线",
-   "bbox": [
-    590,
-    100,
-    1030,
-    364
-   ],
-   "rect": {
-    "x": 585,
-    "y": 95,
-    "width": 450,
-    "height": 274
    }
   }
  }

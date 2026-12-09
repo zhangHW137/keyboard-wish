@@ -207,18 +207,18 @@
     {
      "id": "G3-11",
      "type": "cmd",
-     "title": "图面文字框断言脚本自身变异测试通过（位号/值/网标两两不相交；竖标方向、可行窗口各一条）",
+     "title": "图面文字框断言脚本自身变异测试通过（位号/值/网标两两不相交；竖标方向、可行窗口、分页、多文件合并、输入结构校验）",
      "cmd": "python {skill}/scripts/zone_layout.py --selftest",
      "ecr": "ECR-003",
-     "note": "2026-12-09 新增。教训：缩略图看着干净、放大到单个键位每键 3–4 处叠字，而旧包围盒断言全绿——位号/值文字根本不在断言里。12 条用例各对应渲染图上真实出现过的叠字；8 个反向变异（竖标方向/D 位号偏移/SW 值位置/判重叠恒假/D 网标清空或横排/SW 网标清空/列距失效）全部触发。对应 schematic-rules §13"
+     "note": "2026-12-09 新增。教训：缩略图看着干净、放大到单个键位每键 3–4 处叠字，而旧包围盒断言全绿——位号/值文字根本不在断言里。25 条用例各对应渲染图上真实出现过的叠字或实测过的输入错误；14 个反向变异全部命中预期用例（清单见 schematic-rules §13.3）。M8（文字框同页判断）与 M14（多份清单合并）是加变异时抓到的真漏网，各补了 T14d / T16。探针的网标模型此前与 wire_sch 实际画法不同源（T10e 现钉同源）。对应 schematic-rules §13"
     },
     {
      "id": "G3-12",
      "type": "cmd",
-     "title": "图面文字框不重叠：位号/值/网标两两不相交（锚点 = EDA 读回，字宽 6/6 标定）",
-     "cmd": "python {skill}/scripts/zone_layout.py --geometry {project}/符号几何_P1.json --placement-meta {project}/放置清单_P1.json --out {project}/放置清单_P1.regen.json --titles-out {project}/区块标题_P1.regen.json --comps {project}/器件读回_P1.json --attr-offsets {project}/位号锚点_P1.json --netlist {project}/网表_P1_v1.json",
+     "title": "图面文字框不重叠：位号/值/网标两两不相交（锚点 = EDA 读回，字宽 6/6 标定；多页按页读回后合并）",
+     "cmd": "python {skill}/scripts/zone_layout.py --geometry {project}/符号几何_P1.json --placement-meta {project}/放置清单_P1.json {project}/放置清单_P2.json --out {project}/regen/放置清单_P1.regen.json --titles-out {project}/regen/区块标题_P1.regen.json --pages-out-dir {project}/regen/pages --comps {project}/器件读回_P1.json {project}/器件读回_P2.json --attr-offsets {project}/位号锚点_P1.json {project}/位号锚点_P2.json --netlist {project}/网表_P1_v1.json",
      "ecr": "ECR-003",
-     "note": "2026-12-09 新增，登记时【不通过】：矩阵区 84 处 + U3 值×BL_SW 1 处。位号锚点_P1.json 由 attr_text_offsets.py --session 读回产生（重放工作副本时落盘）；退出码 1=设计不通过、2=输入错误（library-rules §18）。矩阵区拓扑待用户裁决后转通过。对应 schematic-rules §13"
+     "note": "2026-12-09 新增，登记时【不通过】：矩阵区 84 处 + U3 值×BL_SW 1 处（单页布局）。同日用户决议矩阵单独一页（ECR-003 v1.4）：矩阵 48 颗迁 P2，列距 110 × 行高 80 × 偏移 50。位号锚点_P1/P2.json 由 attr_text_offsets.py --session 按页读回产生；器件读回_P1/P2.json 由 read_sch.py --page 产生（重放工作副本时落盘）；【缺口】--lib-devices（料号→库 Device 名核对）暂不接入：仓库里没有生成这份名单的脚本（帮助文本提到的 lookup_devices.py 不存在），现有名单是 12-09 临时探针产出、未入库。接入前须先补脚本并入 examples/keyboard/。--placement-meta / --comps / --attr-offsets 均接受多份，按位号合并，同位号内容冲突 → 退出码 2。退出码 1=设计不通过、2=输入错误（library-rules §18）。重放前 P2 的三个输入文件尚不存在 → 本项如实记「输入错误」。对应 schematic-rules §13"
     },
     {
      "id": "G3-13",

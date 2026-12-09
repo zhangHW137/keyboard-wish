@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -68,8 +69,8 @@ def zone_plan() -> dict:
     """区块定义与器件归属。坐标为区块左上角（Y 向上，因此 top 是区块最大 y）。"""
     items = []
 
-    def put(d, x, y, zone):
-        items.append({"designator": d, "x": x, "y": y, "zone": zone})
+    def put(d, x, y, zone, page="P1"):
+        items.append({"designator": d, "x": x, "y": y, "zone": zone, "page": page})
 
     # ① USB-C 接口（左上）。J1 符号高 130（引脚间距 10 × 16 脚）。y=705：顶 770，给标题带（26）让位；底 640 贴区块下沿
     put("J1", 90, 705, "usb")
@@ -98,15 +99,22 @@ def zone_plan() -> dict:
     # ⑤ 屏幕（左下）。LCD1 符号向右伸 135
     put("LCD1", 110, 160, "lcd")
 
-    # ⑥ 按键矩阵（右下，6 列 × 4 行）。所有锚点与引脚落在 10 栅格上（DRC 规则 NETOBJECTONGRID）：
-    #    列距 70、行高 60、二极管偏移 30（D 引脚 ±20、SW 引脚 ±10/−20，均为 10 的倍数）。
-    #    列距 70 的下限由布线决定：相邻二极管引脚相距 列距−40，两侧各拉 10 引线须不相接 → 列距 ≥ 60+；
-    #    实测列距 60 时 D00.2 与 D01.1 引线端点相接，wire_sch.py 自检拦截。
+    # ⑥ 按键矩阵（6 列 × 4 行）——【单独一页 P2】（用户 2026-12-09 决议：拓扑 (b)）。
+    #    所有锚点与引脚落在 10 栅格上（DRC 规则 NETOBJECTONGRID）：列距 110、行高 80、二极管偏移 50。
+    #    参数不是拍的：matrix_feasibility(110, 80, 50) 是真实画法下【最小】的 0 叠字解（占位 673×311）。
+    #    约束来源（网标取自 wire_sch.build，selftest T8–T10f 钉住）：
+    #      - 偏移 ≥ 50：30/40 时 SW 朝下引脚的 K 竖标必撞 D 位号，行高列距拉到多大都无解；
+    #      - 行高 ≥ 偏移+30：否则 D 值反撞上一行 SW 位号；
+    #      - 列距 ≥ 110：相邻列 D 的【横排】网标 ROW（左列、向右伸）与 K（右列、向左伸）在同一水平线上，
+    #        列距 90 时相交 20 处。2026-12-09 事故：旧探针把 D 网标建成竖排，给出「90×75×50 → 0 叠字」的错误标定。
+    #    为什么单独一页：单页 A4 右列已排满（power 190 + backlight 211 + matrix 264 + 间隙 35 = 700 / 825），
+    #    673×311 放不进原区块 440×264；且右下角标题栏（x>850, y<90）吃掉右列底部。
+    #    位号在工程内必须唯一：P1 上不再放 SW/D（迁页 = 先删后放，见 schematic-rules §13.6）。
     for r in range(4):
         for c in range(6):
-            x, y = 620 + c * 70, 330 - r * 60
-            put(f"SW{r}{c}", x, y, "matrix")
-            put(f"D{r}{c}", x, y - 30, "matrix")
+            x, y = 240 + c * 110, 660 - r * 80
+            put(f"SW{r}{c}", x, y, "matrix", "P2")
+            put(f"D{r}{c}", x, y - 50, "matrix", "P2")
 
     # bbox 上边沿 y2 要给标题带留够：note 底 = y2-10-12×行数，器件真实占位顶（引脚顶+引线10+网标12）≤ note 底（check_overlap 断言）。
     # 下边沿 y1 = 最低器件底 − 5 左右；区块之间至少留 10 给两条边框（各外扩 5）。
@@ -114,12 +122,12 @@ def zone_plan() -> dict:
         # 串阻：标题必须写「板上将装」的值，不能提前写 ECR 目标值。现状板上 R2/R3 = 10kΩ（C17414，12-07 读回），
         # 计划 1kΩ，ECR-001 v1.1 拟改 22Ω（乐鑫 ESP32-S3 硬件设计指南 §1.3.13）但待批准。
         # 曾在 6cbb599 把这里提前写成 22Ω —— 图上标 22Ω 而板上是 10kΩ，比标 1kΩ 更误导。ECR-001 批准实施后再改这里。
-        "usb":        {"title": "① USB-C 接口（16P 卧贴）", "note": "CC1/CC2 各 5.1kΩ 下拉；D+/D− 串阻 R2/R3：现装 10kΩ，目标 22Ω", "bbox": [40, 640, 420, 800]},
-        "power":      {"title": "② 电源：AMS1117-3.3 LDO（1A，SOT-223）", "note": "VBUS 5V → 3V3；输入/输出各 10µF；EN 上拉 10kΩ + 10µF 延时", "bbox": [440, 610, 820, 800]},
-        "mcu":        {"title": "③ 主控 ESP32-S3-WROOM-1 N16R8", "note": "USB IO19/20；行 IO1/2/41/42；列 IO4–7/15/17；屏 SPI 4 线 IO39–48；背光 IO16", "bbox": [40, 280, 420, 598]},
-        "backlight":  {"title": "④ 屏幕背光恒流 BCR401U（60mA）+ IO16 使能开关", "note": "LEDA←VBUS、LEDK→OUT；REXT 18Ω 定 60mA；Q1 栅极 IO16 + 10kΩ 下拉", "bbox": [540, 379, 820, 590]},
-        "lcd":        {"title": "⑤ 屏幕 ZJY169T-IG01 1.69\" IPS 240×280 ST7789V2", "note": "SPI 四线 + RESET；FPC 12 针 0.7mm 直焊 PCB", "bbox": [40, 40, 420, 262]},
-        "matrix":     {"title": "⑥ 按键矩阵 4 行 × 6 列（24 键，每键串二极管防鬼键）", "note": "二极管 COL→ROW（pin1=K 接 ROW）；COL0–5 逐列拉低扫描、ROW0–3 上拉回读；Dxy=Kxy 的二极管", "bbox": [590, 100, 1030, 364]},
+        "usb":        {"page": "P1", "title": "① USB-C 接口（16P 卧贴）", "note": "CC1/CC2 各 5.1kΩ 下拉；D+/D− 串阻 R2/R3：现装 10kΩ，目标 22Ω", "bbox": [40, 640, 420, 800]},
+        "power":      {"page": "P1", "title": "② 电源：AMS1117-3.3 LDO（1A，SOT-223）", "note": "VBUS 5V → 3V3；输入/输出各 10µF；EN 上拉 10kΩ + 10µF 延时", "bbox": [440, 610, 820, 800]},
+        "mcu":        {"page": "P1", "title": "③ 主控 ESP32-S3-WROOM-1 N16R8", "note": "USB IO19/20；行 IO1/2/41/42；列 IO4–7/15/17；屏 SPI 4 线 IO39–48；背光 IO16", "bbox": [40, 280, 420, 598]},
+        "backlight":  {"page": "P1", "title": "④ 屏幕背光恒流 BCR401U（60mA）+ IO16 使能开关", "note": "LEDA←VBUS、LEDK→OUT；REXT 18Ω 定 60mA；Q1 栅极 IO16 + 10kΩ 下拉", "bbox": [540, 379, 820, 590]},
+        "lcd":        {"page": "P1", "title": "⑤ 屏幕 ZJY169T-IG01 1.69\" IPS 240×280 ST7789V2", "note": "SPI 四线 + RESET；FPC 12 针 0.7mm 直焊 PCB", "bbox": [40, 40, 420, 262]},
+        "matrix":     {"page": "P2", "title": "⑥ 按键矩阵 4 行 × 6 列（24 键，每键串二极管防鬼键）", "note": "二极管 COL→ROW（pin1=K 接 ROW）；COL0–5 逐列拉低扫描、ROW0–3 上拉回读；Dxy=Kxy 的二极管", "bbox": [170, 300, 880, 740]},
     }
     return {"items": items, "zones": zones}
 
@@ -130,9 +138,11 @@ def zone_plan() -> dict:
 #   字号：不用经验值。首版「字高 9 / ASCII 0.55」虚胖约 1.5 倍，把 6 条好布局误报成叠字；标定值见 TXT_H / GLYPH_W。
 #   2026-12-09 事故：R2/R3 纵向间距 20 → R2 值底 y=695 与 R3 位号底 y=695 同高，叠成一团，而旧断言全绿。
 # 矩阵区（SW + 下方 30 处的 D）的第一硬约束是【SW–D 纵向偏移】，不是行高/列距（2026-12-09 可行性探针，Temp 留档）：
-#   偏移 30–45 时 SW 朝下引脚的 K 竖标必撞 D 位号（每键 1 处，行高列距拉到多大都在）；50–55 为 0 叠字；
-#   ≥ 60 则 D 值反撞上一行 SW 位号。可行窗口是区间，行高须与偏移联动（off 50 → 行高 ≥ 75）。
-#   单页 A4 右列（power 190 + backlight 211 + matrix 264 + 间隙 35 = 700，可用 825）已排满，矩阵 0 叠字最小占位 455×296 放不进 440×264。
+#   【2026-12-09 订正】下面三条首版标定值出自 matrix_feasibility 里一份手写的网标模型（把 D 的网标建成竖排），
+#   与 wire_sch 的真实画法不符，已被渲染图 + 真实模型重扫否定。真实画法（网标取自 wire_sch.build）：
+#   偏移 30、40 → 0 解；偏移 ≥ 50 且 列距 ≥ 110 且 行高 ≥ 偏移+30 → 0 叠字；最小可行解 110×80×50 → 673×311。
+#   列距下限 110 由「相邻列 D 的横排网标 ROW/K 在同一水平线相交」决定，与偏移、行高无关。
+#   单页 A4 右列（power 190 + backlight 211 + matrix 264 + 间隙 35 = 700，可用 825）已排满，673×311 放不进 440×264。
 TXT_H = 6            # 真实字高：渲染图隔离量得 5–5.5（R4 / 10kΩ / 3V3 / BL_EN 四条一致），取 6
 GLYPH_W = 6          # 真实字符宽：数字/小写 4.0、大写 6.5（3V3 宽 19.5/3），取 6；竖排字长 = 同字串横排宽
 
@@ -190,11 +200,14 @@ def check_text_overlaps(items, geometry, comps, attr_offsets, labels_by_ref):
                 lb = labels_by_ref.get(f"{it['designator']}.{p['pinNumber']}")
                 if lb:
                     lead.append((lb[0], lb[1] + dx, lb[2] + dy, lb[3]))
-        allb += text_boxes(it, off, lead)
+        pg = it.get("page", "P1")
+        allb += [bx + (pg,) for bx in text_boxes(it, off, lead)]
     hits = []
     for i in range(len(allb)):
         for j in range(i + 1, len(allb)):
             a, b = allb[i], allb[j]
+            if a[6] != b[6]:
+                continue                          # 不同页的文字框坐标互不相干
             if boxes_overlap(a, b):
                 hits.append((a[4], a[5], b[4], b[5]))
     return hits
@@ -204,44 +217,104 @@ def matrix_feasibility(col_pitch, row_pitch, sw_d_off, sw_value_shown=True, rows
     """矩阵区（rows×cols 键，每键 SW + 正下方 sw_d_off 处的 D）在文字框模型下的叠字数与占位。
 
     可行性探针：回答「这组 (列距, 行高, SW–D 偏移) 放下去叠不叠字、占多大」，用于方案提出前先算可行解个数
-    （0 解的方案不标推荐）。网标端点按 wire_sch 的画法重建（引线 10、竖排向上、贴引线左侧），
-    位号/值偏移用真实常量。只算矩阵区自身，不含区块标题/边框。
+    （0 解的方案不标推荐）。
 
-    返回 (n_overlaps, kinds, (w, h))。kinds = {"种类": 条数}，种类把行列号归一成 #（如 "位号:D#|网标:K#"）。
-    已知边界（2026-12-09 标定）：sw_d_off 30–45 → 每键 1 处「D 位号 × K 竖标」；50–55 → 0；≥ 60 → 「上一行 SW 位号 × D 值」。
-    行高须与偏移联动（off 50 → 行高 ≥ 75，off 60 → ≥ 85）。"""
+    ⚠ 网标端点【不在这里重建】，一律取自 wire_sch.build —— 它是实际往 EDA 里画线、放网标的唯一来源。
+    2026-12-09 事故：首版在这里手写了一份「D 的网标竖排 90」的模型，与 wire_sch 的真实画法（D 左右出脚 →
+    网标【横排】，ROW 在左向左伸、K 在右向右伸）方向、排法、左右三样全不符。结果：
+      - 旧布局 (70,60,30) 真实 84 处叠字（渲染图逐类核过），手写模型报 108 处且种类不同；
+      - 手写模型给出「列距 90 × 行高 75 × 偏移 50 → 0 叠字」，真实画法下是 20 处（相邻列 D 的横排网标
+        ROW0 与 K01 在同一条水平线上相交）。
+    教训：自检模型与实际画法不能是两份代码。可行性探针与 zone_layout.main() 的文字框检查必须共用 wire_sch.build。
+
+    真实画法下的可行窗口（2026-12-09 重扫 10 栅格全组合，Temp 留档 window_real.json）：
+      偏移 30、40 → 0 解；偏移 ≥ 50 且 列距 ≥ 110 且 行高 ≥ 偏移+30 → 0 叠字。
+      最小可行解：列距 110 × 行高 80 × 偏移 50 → 占位 673×311。
+      窗口形状：偏移决定「行高下限」，列距下限 110 由「相邻列 D 的横排网标」决定（与偏移、行高无关）。
+
+    返回 (n_overlaps, kinds, (w, h), n_wire_problems)。kinds = {"种类": 条数}，种类把行列号归一成 #。
+    占位 = 全部位号/值/网标文字框的包络（不含区块标题/边框）。"""
     import re
+    from wire_sch import build as _wire_build
+    geo_sw = {"pins": [{"pinNumber": "1", "x": -10, "y": -20, "side": "bottom"},
+                       {"pinNumber": "2", "x": 10, "y": -20, "side": "bottom"}]}
+    geo_d = {"pins": [{"pinNumber": "1", "x": -20, "y": 0, "side": "left"},
+                      {"pinNumber": "2", "x": 20, "y": 0, "side": "right"}]}
     off_sw = {"Designator": [15, -5], "Name": [15, -15, "MX1A-11NW"]}
     off_d = {"Designator": [-10, 10], "Name": [-10, -20, "1N4148W"]}
-    boxes, xs, ys = [], [], []
+    if not sw_value_shown:
+        off_sw = {"Designator": off_sw["Designator"]}
+    geo, comps, attr, items, nets = {}, {}, {}, [], []
+    for r in range(rows):
+        nets.append({"net": f"ROW{r}", "pins": [f"D{r}{c}.1" for c in range(cols)]})
+    for c in range(cols):
+        nets.append({"net": f"COL{c}", "pins": [f"SW{r}{c}.1" for r in range(rows)]})
     for r in range(rows):
         for c in range(cols):
             x, y = c * col_pitch, -r * row_pitch
-            if sw_value_shown:
-                sw_off = off_sw
-            else:
-                sw_off = {"Designator": off_sw["Designator"]}
-            # SW 两引脚 (x±10, y−20) 朝下 → 引线 10 → 竖标 270；网名 COL<c> / K<r><c>
-            sw_lead = [(f"COL{c}", x - 10, y - 30, 270), (f"K{r}{c}", x + 10, y - 30, 270)]
-            n0 = len(boxes)
-            boxes += text_boxes({"designator": f"SW{r}{c}", "x": x, "y": y}, sw_off, sw_lead)
-            # D 在 (x, y−off)，两引脚 (x±20) 水平 → 引线向外 10 → 竖标 90；K 在左、ROW 在右
-            dy = y - sw_d_off
-            d_lead = [(f"K{r}{c}", x - 30, dy, 90), (f"ROW{r}", x + 30, dy, 90)]
-            boxes += text_boxes({"designator": f"D{r}{c}", "x": x, "y": dy}, off_d, d_lead)
-            for b in boxes[n0:]:   # 只取本键新增的框（SW 2–3 个 + D 4 个）
-                xs += [b[0], b[2]]
-                ys += [b[1], b[3]]
+            d, dd = f"SW{r}{c}", f"D{r}{c}"
+            geo[d] = geo_sw; geo[dd] = geo_d
+            comps[d] = {"x": x, "y": y, "pins": [{"pinNumber": "1", "x": x - 10, "y": y - 20},
+                                                   {"pinNumber": "2", "x": x + 10, "y": y - 20}]}
+            comps[dd] = {"x": x, "y": y - sw_d_off, "pins": [{"pinNumber": "1", "x": x - 20, "y": y - sw_d_off},
+                                                             {"pinNumber": "2", "x": x + 20, "y": y - sw_d_off}]}
+            attr[d] = off_sw; attr[dd] = off_d
+            items.append({"designator": d, "x": x, "y": y})
+            items.append({"designator": dd, "x": x, "y": y - sw_d_off})
+            nets.append({"net": f"K{r}{c}", "pins": [f"{d}.2", f"{dd}.2"]})
+    wires, labels, wire_problems = _wire_build(comps, geo, nets)
+    labels_by_ref = {w["ref"]: (l["net"], l["x"], l["y"], l["rotation"]) for w, l in zip(wires, labels)}
+    hits = check_text_overlaps(items, geo, comps, attr, labels_by_ref)
     norm = lambda s: re.sub(r"\d+", "#", s)
-    hits, kinds = 0, {}
-    for i in range(len(boxes)):
-        for j in range(i + 1, len(boxes)):
-            if boxes_overlap(boxes[i], boxes[j]):
-                hits += 1
-                k = "|".join(sorted((f"{boxes[i][4]}:{norm(boxes[i][5])}", f"{boxes[j][4]}:{norm(boxes[j][5])}")))
-                kinds[k] = kinds.get(k, 0) + 1
-    return hits, kinds, (max(xs) - min(xs), max(ys) - min(ys))
+    kinds = {}
+    for a, at, b, bt in hits:
+        k = "|".join(sorted((f"{a}:{norm(at)}", f"{b}:{norm(bt)}")))
+        kinds[k] = kinds.get(k, 0) + 1
+    xs, ys = [], []
+    for it in items:
+        lead = [labels_by_ref[f"{it['designator']}.{pn}"] for pn in ("1", "2")]
+        for b in text_boxes(it, attr[it["designator"]], lead):
+            xs += [b[0], b[2]]
+            ys += [b[1], b[3]]
+    w, h = max(xs) - min(xs), max(ys) - min(ys)
+    assert w > 0 and h > 0, f"占位必须为正，得到 {w}×{h}（extent 解包或坐标算错的征兆）"
+    return len(hits), kinds, (w, h), len(wire_problems)
 # ---- END matrix_feasibility ----
+
+
+def build_titles(zones: dict, page: str) -> list:
+    """某一页的区块标题 + 说明文字清单（zone_layout --titles-out / --pages-out-dir 用）。
+    标题位置规则（边框 = bbox 外扩 5）：统一放边框【内侧顶部】标题 y2-10、说明 y2-22。
+    为什么不放外侧上方：区块上下两行排时，上一行区块的底边框就在下一行 bbox 上方 10–20 处，标题放外侧会压到它。
+    文字左下角对齐（alignMode 3），坐标即文字左下角。"""
+    titles = []
+    for key, z in zones.items():
+        if z.get("page", "P1") != page:
+            continue
+        x1, y1, x2, y2 = z["bbox"]
+        titles.append({"kind": "title", "text": z["title"], "x": x1 + 5, "y": y2 - 10})
+        avail = (x2 - x1) - 5 - 4
+        for i, ln in enumerate(wrap_note(z["note"], avail)):
+            titles.append({"kind": "note", "text": ln, "x": x1 + 5, "y": y2 - 22 - NOTE_LINE * i, "line": i})
+    return titles
+
+
+def check_pages(plan: dict) -> list:
+    """分页自检：位号全工程唯一；每颗器件恰属一页且 page 非空；器件所属区块与它在同一页。返回问题列表。"""
+    probs, seen = [], {}
+    for it in plan["items"]:
+        d = it["designator"]
+        if d in seen:
+            probs.append(f"位号重复 {d}（{seen[d]} 与 {it.get('page')}）")
+        seen[d] = it.get("page")
+        if not it.get("page"):
+            probs.append(f"{d} 没有页")
+        z = plan["zones"].get(it["zone"])
+        if z is None:
+            probs.append(f"{d} 的区块 {it['zone']} 未定义")
+        elif z.get("page", "P1") != it.get("page"):
+            probs.append(f"{d} 在页 {it.get('page')}，但区块 {it['zone']} 在页 {z.get('page', 'P1')}")
+    return probs
 
 
 def check_overlap(items, geometry, zones, pin_tops=None, note_lines=None) -> list[str]:
@@ -257,9 +330,12 @@ def check_overlap(items, geometry, zones, pin_tops=None, note_lines=None) -> lis
             yield f"{it['designator']}：符号几何缺失"; continue
         b = g["fullBBox"]
         boxes[it["designator"]] = (it["x"] + b["minX"], it["y"] + b["minY"], it["x"] + b["maxX"], it["y"] + b["maxY"])
+    page_of = {it["designator"]: it.get("page", "P1") for it in items}
     ds = list(boxes)
     for i in range(len(ds)):
         for j in range(i + 1, len(ds)):
+            if page_of[ds[i]] != page_of[ds[j]]:
+                continue                      # 不同页的器件坐标互不相干
             a, b = boxes[ds[i]], boxes[ds[j]]
             if a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]:
                 yield f"器件重叠 {ds[i]} 与 {ds[j]}"
@@ -267,6 +343,8 @@ def check_overlap(items, geometry, zones, pin_tops=None, note_lines=None) -> lis
     zk = list(zones)
     for i in range(len(zk)):
         for j in range(i + 1, len(zk)):
+            if zones[zk[i]].get("page", "P1") != zones[zk[j]].get("page", "P1"):
+                continue                      # 不同页的区块坐标互不相干，不比间隙
             a, b = zones[zk[i]]["bbox"], zones[zk[j]]["bbox"]
             gap_x = max(a[0] - b[2], b[0] - a[2])      # >0 表示水平方向分离，值即间隙
             gap_y = max(a[1] - b[3], b[1] - a[3])
@@ -299,7 +377,8 @@ def check_overlap(items, geometry, zones, pin_tops=None, note_lines=None) -> lis
 
 
 def _selftest() -> int:
-    """文字框断言的变异测试。夹具合成（与真实文件无关，Temp 清掉也能跑）。
+    """文字框断言 + 矩阵可行性探针的变异测试。夹具合成（与真实文件无关，Temp 清掉也能跑）。
+    登记式：case(名, fn) 逐条 try，汇总 {过}/{登记数}；分母不手抄，单条失败不中断，输出 [失败] 用例名。
     每条变异对应 2026-12-09 渲染图上真实出现过的叠字类型；断言必须对坏布局报警、对好布局安静。"""
     import copy
     # 夹具：电阻 R（体 ±10×±4，脚 ±20，左右出），二极管 D（体 ±10.5×±7.5，脚 ±20），开关 SW（脚在 (−10,−20)/(10,−20) 朝下）
@@ -317,19 +396,30 @@ def _selftest() -> int:
            "SW": {"Designator": [15, -5], "Name": [15, -15, "MX1A-11NW"]}}
     def comps(x, y):
         return {"x": x, "y": y, "pins": [{"pinNumber": "1", "x": x - 20, "y": y}, {"pinNumber": "2", "x": x + 20, "y": y}]}
-    def lead_right(x, y, net):   return (net, x + 30, y, 0)          # 右引脚端点 +10，网标向右伸
-    def lead_left(x, y, net):    return (net, x - 30, y, 180)        # 左引脚端点 −10，网标向左伸
-    def lead_down(x, y, net):    return (net, x, y - 10, 270)        # 朝下引脚端点 −10，竖字从端点向上伸、贴引线左侧
-    fails = []
+    cases, fails = [], []
+
+    def case(name, fn):
+        cases.append((name, fn))
+
+    def run(name, fn):
+        try:
+            ok, why = fn()
+            print(("  ✓ " if ok else "  ✗ ") + name + ("" if ok else f"  ← {why}"))
+            if not ok:
+                fails.append(name)
+        except Exception as e:   # noqa: BLE001 —— 单条异常记为失败，不中断其余用例
+            print(f"  ✗ {name}  ← 异常 {type(e).__name__}: {e}")
+            fails.append(name)
     def expect(cond, msg):
-        (print("  ✓", msg) if cond else (fails.append(msg), print("  ✗", msg)))
+        return (True, "") if cond else (False, msg or "条件为假")
     # T1 两颗电阻纵排：间距 20 → 上面的值 (y−15…−9) 与下面的位号 (y−20+5…+11) 同带 → 必报；间距 36 → 不报
     r_top = {"designator": "R", "x": 100, "y": 120}; r_bot = {"designator": "R", "x": 100, "y": 100}
     h20 = check_text_overlaps([r_top, r_bot], geo, {"R": comps(100, 120)}, off, {})
-    expect(len(h20) == 1 and h20[0][0] == "值" and h20[0][2] == "位号", "T1 电阻间距 20：值 × 下一位号 被报")
+    case("T1 电阻间距 20：值 × 下一位号 被报", lambda: expect(
+        len(h20) == 1 and h20[0][0] == "值" and h20[0][2] == "位号", "命中=%s" % (h20,)))
     r36 = {"designator": "R", "x": 100, "y": 84}
     h36 = check_text_overlaps([r_top, r36], geo, {"R": comps(100, 120)}, off, {})
-    expect(h36 == [], "T1 电阻间距 36：安静")
+    case("T1 电阻间距 36：安静", lambda: expect(h36 == [], "命中=%s" % (h36,)))
     # T2 竖网标 × 下方器件位号（矩阵区 24×3 处的根因）：SW 在 (100,150)，引脚 (90,130)/(110,130) 朝下，端点 y=120，
     #    竖字 K00 长 18 → y 120…138、x 84…90 / 104…110；D 在 (100,120)，位号 (90…108, 130…136) → 相交
     sw = {"designator": "SW", "x": 100, "y": 150}; d = {"designator": "D00", "x": 100, "y": 120}
@@ -340,47 +430,280 @@ def _selftest() -> int:
     lb = {"SW.1": ("COL0", 90, 120, 270), "SW.2": ("K00", 110, 120, 270), "D00.1": ("ROW0", 70, 120, 180), "D00.2": ("K00", 130, 120, 0)}
     hm = check_text_overlaps([sw, d], geo, cs, off, lb)
     # D00 位号 x 90…108（3 字符）、y 130…136；K00 竖字 x 104…110、y 120…138 → 相交
-    expect(any({a[1], a[3]} == {"K00", "D00"} and "网标" in (a[0], a[2]) for a in hm), "T2 竖网标 K00 × 下方 D00 位号 被报（矩阵区根因）")
+    case("T2 竖网标 K00 × 下方 D00 位号 被报（矩阵区根因）", lambda: expect(
+        any({a[1], a[3]} == {"K00", "D00"} and "网标" in (a[0], a[2]) for a in hm), "命中=%s" % (hm,)))
     # T3 两条不同网络的竖网标在同一根竖线上（LEDK/BL_SW 共线事故）：必须报。两条竖字同 x=100，
     #    LEDK 从 130 向上 130…154、BL_SW 从 120 向上 120…155 → 相交
-    b3 = text_boxes({"designator": "X", "x": 0, "y": 0}, None, [("LEDK", 100, 130, 270), ("BL_SW", 100, 120, 90)])
-    expect(len(b3) == 2 and boxes_overlap(b3[0], b3[1]), "T3 同竖线两条异网竖标：判重叠")
+    case("T3 同竖线两条异网竖标：判重叠", lambda: expect(len(
+        b3 := text_boxes({"designator": "X", "x": 0, "y": 0}, None, [("LEDK", 100, 130, 270), ("BL_SW", 100, 120, 90)])) == 2
+        and boxes_overlap(b3[0], b3[1]), "两框不相交"))
     # T4 竖排 270 的字【向上】伸（渲染核定）：端点 (100,120) 的 K00 框应是 y 120…138，而不是 102…120
-    b4 = text_boxes({"designator": "X", "x": 0, "y": 0}, None, [("K00", 100, 120, 270)])[0]
-    expect(b4[1] == 120 and b4[3] == 120 + glyph_width("K00"), "T4 rot270 竖标从端点向上伸（方向模型）")
+    case("T4 rot270 竖标从端点向上伸（方向模型）", lambda: expect(
+        (b4 := text_boxes({"designator": "X", "x": 0, "y": 0}, None, [("K00", 100, 120, 270)]))[0][1] == 120
+        and b4[0][3] == 120 + glyph_width("K00"), "框=%s" % (b4[0],)))
     # T5 相贴不算重叠、相交算
-    expect(not boxes_overlap((0, 0, 10, 10), (10, 0, 20, 10)) and not boxes_overlap((0, 0, 10, 10), (0, 10, 10, 20)) and boxes_overlap((0, 0, 10, 10), (9, 9, 20, 20)), "T5 boxes_overlap 边界")
+    case("T5 boxes_overlap 边界", lambda: expect(
+        not boxes_overlap((0, 0, 10, 10), (10, 0, 20, 10)) and not boxes_overlap((0, 0, 10, 10), (0, 10, 10, 20))
+        and boxes_overlap((0, 0, 10, 10), (9, 9, 20, 20)), ""))
     # T6 字宽标定：ASCII 6/字符（渲染量得 4–6.5），全角 12
-    expect(glyph_width("COL0") == 24 and glyph_width("3V3") == 18 and glyph_width("中") == 12, "T6 glyph_width 标定值")
+    case("T6 glyph_width 标定值", lambda: expect(
+        glyph_width("COL0") == 24 and glyph_width("3V3") == 18 and glyph_width("中") == 12, ""))
     # T7 无偏移数据的器件被跳过而不是崩
-    expect(check_text_overlaps([{"designator": "ZZ", "x": 1, "y": 1}], geo, None, off, None) == [], "T7 缺偏移的器件跳过")
-    # ---- BEGIN matrix selftest ----
-    # T8–T10 矩阵可行性探针的可行【窗口】（2026-12-09 标定：SW–D 偏移是第一硬约束，窗口是区间不是越大越好）
-    n30, k30, _ = matrix_feasibility(90, 80, 30)
-    # off 30 的三类撞字都要在场：D 位号 × (SW 的) K 竖标 / SW 值 × D 的 ROW 竖标 / SW 值 × K 竖标。
-    # 只钉第一类会让「把 D 网标清空」这个变异漏网（2026-12-09 反向变异 M-E' 实测）。
-    expect(n30 > 0 and all(any(a in k and b in k for k in k30) for a, b in (("位号:D#", "网标:K#"), ("值:SW#", "网标:ROW#"), ("值:SW#", "网标:K#"))),
-           "T8 SW–D 偏移 30：三类撞字都在场（D 位号×K 竖标 / SW 值×ROW 竖标 / SW 值×K 竖标）")
-    n50, k50, wh50 = matrix_feasibility(90, 75, 50)
-    expect(n50 == 0 and wh50[0] > 0 and wh50[1] > 0, "T9 SW–D 偏移 50 + 行高 75：0 叠字（可行窗口内）")
-    n60, k60, _ = matrix_feasibility(90, 80, 60)
-    expect(n60 > 0 and any("位号:SW#" in k and "值:D#" in k for k in k60), "T10 SW–D 偏移 60 + 行高 80：D 值反撞上一行 SW 位号（窗口有上界）")
-    n60b, _, _ = matrix_feasibility(90, 85, 60)
-    expect(n60b == 0, "T10b 偏移 60 配行高 85：0 叠字（行高与偏移联动）")
+    case("T7 缺偏移的器件跳过", lambda: expect(
+        check_text_overlaps([{"designator": "ZZ", "x": 1, "y": 1}], geo, None, off, None) == [], ""))
+    # ---- 矩阵可行性探针（网标取自 wire_sch.build 的真实画法；2026-12-09 订正后的窗口）----
+    # T8 偏移 30：旧布局 (70,60,30) 在真实画法下 84 处、四类都在场，且与渲染图逐类核过（过程记录 §三十）。
+    #    四类都要钉：只钉一类时，「把某一类网标清空」的变异会漏网。
+    def _t8():
+        n, k, _, w = matrix_feasibility(70, 60, 30)
+        want = (("位号:D#", "网标:K#"), ("值:SW#", "网标:COL#"), ("位号:D#", "值:SW#"), ("网标:K#", "网标:ROW#"))
+        missing = [p for p in want if not any(p[0] in kk and p[1] in kk for kk in k)]
+        return expect(n == 84 and not missing and w == 0, "n=%d w=%d 缺类=%s 种类=%s" % (n, w, missing, k))
+    case("T8 旧布局 (70,60,30)：真实画法 84 处叠字、四类根因都在场（与渲染图一致）", _t8)
+    # T9 最小可行解
+    def _t9():
+        n, k, wh, w = matrix_feasibility(110, 80, 50)
+        return expect(n == 0 and w == 0 and wh == (673, 311), "n=%d w=%d 占位=%s" % (n, w, wh))
+    case("T9 列距 110 × 行高 80 × 偏移 50：0 叠字，占位 673×311（最小可行解）", _t9)
+    # T10 行高不足（60+30=90 > 80）→ 上一行 SW 位号 × D 值（窗口下界随偏移联动）
+    def _t10():
+        n, k, _, w = matrix_feasibility(110, 80, 60)
+        return expect(n > 0 and any("位号:SW#" in kk and "值:D#" in kk for kk in k), "n=%d 种类=%s" % (n, k))
+    case("T10 偏移 60 配行高 80：D 值反撞上一行 SW 位号（行高 ≥ 偏移+30）", _t10)
+    case("T10b 偏移 60 配行高 90：0 叠字", lambda: expect(matrix_feasibility(110, 90, 60)[0] == 0, ""))
+    # T10c 偏移 30/40：行高列距拉到多大都 0 解（第一硬约束）
+    def _t10c():
+        bad = [(cp, rp) for cp in (110, 130, 150) for rp in (80, 100, 120) for o in (30, 40) if matrix_feasibility(cp, rp, o)[0] == 0]
+        return expect(not bad, "出现 0 叠字解=%s" % (bad,))
+    case("T10c 偏移 30/40：任意行高列距都无解", _t10c)
+    # T10d 列距 90 不够：相邻列 D 的横排网标 ROW(左列右伸) 与 K(右列左伸) 同一水平线相交。
+    #    这是 2026-12-09 事故的锚：旧手写模型给出的「90×75×50 → 0 叠字」在真实画法下是 20 处。把「列距 ≥ 110」钉死。
+    def _t10d():
+        n, k, _, w = matrix_feasibility(90, 80, 50)
+        return expect(n > 0 and any("网标:K#" in kk and "网标:ROW#" in kk for kk in k), "n=%d 种类=%s" % (n, k))
+    case("T10d 列距 90：相邻列 D 的横排网标 K×ROW 相交（列距 ≥ 110 的依据）", _t10d)
+    # T10e 模型 = 实际画法：D 的网标框必须与 wire_sch.build 逐框一致（ROW 在左横排、K 在右横排）。
+    #    事故根源是探针自建了一份网标模型；这条把「同源」变成断言。
+    def _t10e():
+        from wire_sch import build as _wb
+        g = {"SW00": geo["SW"], "D00": geo["D"]}
+        c = {"SW00": {"x": 0, "y": 0, "pins": [{"pinNumber": "1", "x": -10, "y": -20}, {"pinNumber": "2", "x": 10, "y": -20}]},
+             "D00": {"x": 0, "y": -50, "pins": [{"pinNumber": "1", "x": -20, "y": -50}, {"pinNumber": "2", "x": 20, "y": -50}]}}
+        nets = [{"net": "COL0", "pins": ["SW00.1"]}, {"net": "K00", "pins": ["SW00.2", "D00.2"]}, {"net": "ROW0", "pins": ["D00.1"]}]
+        wires, labels, pr = _wb(c, g, nets)
+        if pr:
+            return False, "wire_sch.build 自检问题 %s" % (pr,)
+        lab = {w_["ref"]: (l["net"], l["x"], l["y"], l["rotation"]) for w_, l in zip(wires, labels)}
+        d_boxes = text_boxes({"designator": "D00", "x": 0, "y": -50}, off["D"], [lab["D00.1"], lab["D00.2"]])
+        nets_only = [b for b in d_boxes if b[4] == "网标"]
+        row = next(b for b in nets_only if b[5] == "ROW0"); kk = next(b for b in nets_only if b[5] == "K00")
+        return expect(lab["D00.1"][3] == 180 and lab["D00.2"][3] == 0            # 横排
+                      and row[0] < -30 and row[2] == -30 and row[3] - row[1] == TXT_H   # ROW 在左、向左伸、字高=横排
+                      and kk[0] == 30 and kk[2] > 30 and kk[3] - kk[1] == TXT_H,        # K 在右、向右伸
+                      "ROW=%s K=%s rot=%s/%s" % (row, kk, lab["D00.1"][3], lab["D00.2"][3]))
+    case("T10e 探针网标模型与 wire_sch.build 同源（D：ROW 左横排 / K 右横排）", _t10e)
+    # T10f 第 4 个返回值（引线自检问题数）必须非平凡：列距 60 时相邻二极管引线端点相接（D00.2 右伸到 x+30，
+    #    D01.1 左伸到 x+60−30 = x+30），wire_sch.build 的共线断言必须拦下。没有这条，「问题数恒 0」的变异漏网
+    #    （2026-12-09 反向变异 M6 实测）。
+    def _t10f():
+        n, k, wh, w = matrix_feasibility(60, 80, 50)
+        return expect(w > 0, "引线问题数=%d（列距 60 本应被 wire_sch 自检拦截）" % (w,))
+    case("T10f 列距 60：wire_sch 引线自检问题数 > 0（第 4 返回值非恒 0）", _t10f)
+    # T13/T14 分页（2026-12-09 用户决议：矩阵单独一页）。夹具合成：给 zone_plan 的每个位号造几何、清单元数据与引脚读回，
+    #      不给 --attr-offsets（本组只验分页结构；文字框在同页/跨页的判定由 T2 与反向变异负责）。
+    #      必须带 --comps（与门禁用法一致）：不带时标题带退回「fullBBox 顶 + 引线 + 网标」，对左右出脚/朝下出脚的
+    #      无源件偏严（R5 真实坐标下也报）——这是既有的保守行为，不是分页的问题。
+    def _paged_fixture(td):
+        plan = zone_plan()
+        des = [it["designator"] for it in plan["items"]]
+        # 夹具几何按类取真实包围盒
+        def _bb(d):
+            if d.startswith("SW"):  return {"minX": -11.5, "minY": -20, "maxX": 11.5, "maxY": 6.5}
+            if d.startswith("D"):   return {"minX": -20, "minY": -7.5, "maxX": 20, "maxY": 7.5}
+            if d.startswith(("R", "C")): return {"minX": -20, "minY": -4, "maxX": 20, "maxY": 4}
+            return {"minX": -1, "minY": -1, "maxX": 1, "maxY": 1}
+        g = {d: {"bodyBBox": _bb(d), "fullBBox": _bb(d), "pins": []} for d in des}
+        meta = {"projectId": "x", "schematicName": "S", "pageName": "P1",
+                "items": [{"designator": d, "libraryUuid": "L", "name": "N", "symbolUuid": "U"} for d in des]}
+        # pins 必须非空：main() 只对「有引脚读回」的器件按真实占位算标题带，空 pins 会被跳过退回 fullBBox 模式（对 R5 偏严）
+        comps = {it["designator"]: {"x": it["x"], "y": it["y"],
+                                  "pins": [{"pinNumber": "1", "x": it["x"] - 20, "y": it["y"]}, {"pinNumber": "2", "x": it["x"] + 20, "y": it["y"]}]}
+                 for it in plan["items"]}
+        gp, mp, cp = os.path.join(td, "g.json"), os.path.join(td, "m.json"), os.path.join(td, "c.json")
+        open(gp, "w", encoding="utf-8").write(json.dumps(g)); open(mp, "w", encoding="utf-8").write(json.dumps(meta))
+        open(cp, "w", encoding="utf-8").write(json.dumps(comps))
+        return gp, mp, cp
+    def _t13():
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            gp, mp, cp = _paged_fixture(td)
+            od = os.path.join(td, "pages")
+            rc = main(["--geometry", gp, "--placement-meta", mp, "--out", os.path.join(td, "p1.json"), "--comps", cp,
+                       "--titles-out", os.path.join(td, "t1.json"), "--pages-out-dir", od])
+            if rc != 0:
+                return False, "main rc=%d" % rc
+            docs = {pg: json.load(open(os.path.join(od, "放置清单_%s.json" % pg), encoding="utf-8")) for pg in ("P1", "P2")}
+            tits = {pg: json.load(open(os.path.join(od, "区块标题_%s.json" % pg), encoding="utf-8")) for pg in ("P1", "P2")}
+            # --out/--titles-out 必须与 pages/ 下 P1 的那份逐字节一致（两处输出同源，不能一份新一份旧）
+            single = json.load(open(os.path.join(td, "p1.json"), encoding="utf-8"))
+            single_t = json.load(open(os.path.join(td, "t1.json"), encoding="utf-8"))
+        d1, d2 = docs["P1"], docs["P2"]
+        s1 = {i["designator"] for i in d1["items"]}; s2 = {i["designator"] for i in d2["items"]}
+        matrix = {f"SW{r}{c}" for r in range(4) for c in range(6)} | {f"D{r}{c}" for r in range(4) for c in range(6)}
+        why = []
+        if d1["pageName"] != "P1" or d2["pageName"] != "P2": why.append("pageName %s/%s" % (d1["pageName"], d2["pageName"]))
+        if s2 != matrix: why.append("P2 不是恰好矩阵 48 颗：%d" % len(s2))
+        if len(s1) != 21 or (s1 & matrix): why.append("P1 应为 21 颗且不含矩阵：%d" % len(s1))
+        if s1 & s2: why.append("跨页位号重复 %s" % sorted(s1 & s2))
+        if len(s1 | s2) != 69: why.append("并集 %d ≠ 69" % len(s1 | s2))
+        if set(d1["zones"]) != {"usb", "power", "mcu", "backlight", "lcd"} or set(d2["zones"]) != {"matrix"}: why.append("区块分页不对")
+        if any(i.get("page") != "P2" for i in d2["items"]) or any(i.get("page") != "P1" for i in d1["items"]): why.append("items.page 不对")
+        if {t["kind"] for t in tits["P2"]} != {"title", "note"} or not tits["P1"]: why.append("标题分页不对")
+        if single != d1: why.append("--out 与 pages/P1 放置清单不一致")
+        if single_t != tits["P1"]: why.append("--titles-out 与 pages/P1 标题不一致（%d vs %d 条）" % (len(single_t), len(tits["P1"])))
+        return (not why), "; ".join(why)
+    case("T13 按页输出：P1 21 颗不含矩阵 / P2 恰为矩阵 48 颗 / 位号无跨页重复 / 区块与标题随页", _t13)
+    def _t14():
+        plan = zone_plan()
+        if check_pages(plan):
+            return False, "正例不应报问题：%s" % check_pages(plan)
+        bad1 = copy.deepcopy(plan)
+        for it in bad1["items"]:
+            if it["designator"] == "SW00":
+                it["page"] = "P1"; it["zone"] = "mcu"          # 把一颗矩阵件塞回 P1 的 mcu 区块（页与区块一致，但位号不冲突）
+        first = next(i for i in bad1["items"] if i["designator"] == "D00")
+        dup = copy.deepcopy(first); dup["designator"] = "SW01"  # 制造位号重复：D00 的副本冒名 SW01
+        bad1["items"].append(dup)
+        bad2 = copy.deepcopy(plan)
+        next(i for i in bad2["items"] if i["designator"] == "R1")["page"] = "P2"   # 器件页 ≠ 所属区块页
+        bad3 = copy.deepcopy(plan)
+        del bad3["items"][0]["page"]                                                # 器件没有页
+        p1, p2, p3 = check_pages(bad1), check_pages(bad2), check_pages(bad3)
+        ok = any("位号重复" in x for x in p1) and any(x.startswith("R1 ") for x in p2) and any("没有页" in x for x in p3)
+        return ok, "p1=%s p2=%s p3=%s" % (p1, p2, p3)
+    case("T14 check_pages：位号重复 / 器件页≠区块页 / 无页 三类都报，正例安静", _t14)
+    def _t14b():
+        # 跨页不比重叠：P1 的 U1 与 P2 的 SW00 即使坐标相同也不报（分页首版漏了这层，37 处假重叠）
+        plan = zone_plan()
+        items = copy.deepcopy(plan["items"])
+        for it in items:
+            if it["designator"] == "SW00":
+                it["x"], it["y"] = next((i["x"], i["y"]) for i in items if i["designator"] == "U1")
+        g = {it["designator"]: {"fullBBox": {"minX": -5, "minY": -5, "maxX": 5, "maxY": 5}} for it in items}
+        probs = [p for p in check_overlap(items, g, plan["zones"]) if "器件重叠" in p]
+        return (not probs), "跨页被比出重叠：%s" % probs
+    case("T14b 跨页同坐标不报重叠（P1 的 U1 与 P2 的 SW00 重合）", _t14b)
+    def _t14c():
+        # 跨页的区块不比间隙：把 P2 的 matrix 区块挪到与 P1 的 mcu 区块同一位置（边框重叠），不应报「靠得太近」
+        plan = zone_plan()
+        zones = copy.deepcopy(plan["zones"])
+        zones["matrix"]["bbox"] = list(zones["mcu"]["bbox"])
+        items = [it for it in plan["items"] if it["designator"] not in ("SW00", "D00")]
+        g = {it["designator"]: {"fullBBox": {"minX": -1, "minY": -1, "maxX": 1, "maxY": 1}} for it in items}
+        probs = [p for p in check_overlap(items, g, zones) if "靠得太近" in p]
+        return (not probs), "跨页区块被比出间隙问题：%s" % probs
+    case("T14c 跨页区块同位置不比间隙（P2 的 matrix 与 P1 的 mcu 重合）", _t14c)
+    def _t14d():
+        # 文字框比较也只比同页：P1 的 R 与 P2 的 R 即使坐标相同（文字框完全重合），也不应报叠字。
+        # 2026-12-09 反向变异 M8 实测：去掉 check_text_overlaps 里的同页判断后 22 条全绿——这条断言此前无人把守。
+        r_p1 = {"designator": "R", "x": 100, "y": 120, "page": "P1"}
+        r_p2 = {"designator": "R", "x": 100, "y": 120, "page": "P2"}
+        hits = check_text_overlaps([r_p1, r_p2], geo, {"R": comps(100, 120)}, off, {})
+        same = check_text_overlaps([dict(r_p1, page="P2"), r_p2], geo, {"R": comps(100, 120)}, off, {})
+        return expect(hits == [] and len(same) == 2, "跨页命中=%s（应为 0）；同页自叠命中=%d（应 >0，证明夹具本身会撞）" % (hits, len(same)))
+    case("T14d 跨页同坐标的文字框不报叠字；同页同坐标必报", _t14d)
     # T11/T12 输入错误退出码 2 ≠ 设计不通过 1（2026-12-09：G3-12 缺 位号锚点 文件被门禁记成「设计失败」）
     import tempfile, os
     with tempfile.TemporaryDirectory() as td:
         bad = os.path.join(td, "bad.json"); open(bad, "w", encoding="utf-8").write("{not json")
-        expect(main(["--geometry", os.path.join(td, "nope.json"), "--placement-meta", bad, "--out", os.path.join(td, "o.json")]) == 2,
-               "T11 输入文件不存在 → 退出码 2（不是 1）")
-        try:   # 预检失效时会抛 JSONDecodeError；包一层让它体现为 ✗ 而不是整个 selftest 崩溃
-            rc12 = main(["--geometry", bad, "--placement-meta", bad, "--out", os.path.join(td, "o.json")])
-        except Exception as e:   # noqa: BLE001
-            rc12 = "EXC:" + type(e).__name__
-        expect(rc12 == 2, "T12 输入不是合法 JSON → 退出码 2（不是异常/1）")
-    # ---- END matrix selftest ----
-    print(f"zone_layout selftest: {14 - len(fails)}/14" + (f"，失败：{fails}" if fails else ""))
+        case("T11 输入文件不存在 → 退出码 2（不是 1）", lambda: expect(main(
+            ["--geometry", os.path.join(td, "nope.json"), "--placement-meta", bad, "--out", os.path.join(td, "o.json")]) == 2, ""))
+        def _t12():
+            try:   # 预检失效时会抛 JSONDecodeError；包一层让它体现为 ✗ 而不是整个 selftest 崩溃
+                rc12 = main(["--geometry", bad, "--placement-meta", bad, "--out", os.path.join(td, "o.json")])
+            except Exception as e:   # noqa: BLE001
+                rc12 = "EXC:" + type(e).__name__
+            return expect(rc12 == 2, "rc=%s" % (rc12,))
+        case("T12 输入不是合法 JSON → 退出码 2（不是异常/1）", _t12)
+    # T15 输入是合法 JSON、但不是该参数要的东西 → 退出码 2（2026-12-09：位号锚点误喂 --netlist，深处 KeyError 崩溃、退出码 1）
+    def _t15():
+        import tempfile as _tf
+        with _tf.TemporaryDirectory() as td:
+            ao = os.path.join(td, "ao.json")
+            json.dump({"_note": "x", "items": {"R1": {"Designator": [0, 0]}}}, open(ao, "w", encoding="utf-8"))
+            gp2, mp2 = os.path.join(td, "g.json"), os.path.join(td, "m.json")
+            json.dump({"R1": {"fullBBox": {"minX": -1, "minY": -1, "maxX": 1, "maxY": 1}}}, open(gp2, "w", encoding="utf-8"))
+            json.dump({"items": []}, open(mp2, "w", encoding="utf-8"))
+            rc15 = main(["--geometry", gp2, "--placement-meta", mp2, "--out", os.path.join(td, "o.json"), "--netlist", ao])
+            rc15b = main(["--geometry", ao, "--placement-meta", mp2, "--out", os.path.join(td, "o.json")])
+        return expect(rc15 == 2 and rc15b == 2, "喂错网表 rc=%s；喂错几何 rc=%s（都应 2）" % (rc15, rc15b))
+    case("T15 合法 JSON 但喂错参数（锚点当网表 / 锚点当几何）→ 退出码 2", _t15)
+    # T16 --placement-meta 多份清单（分页后 P1 + P2）：合并取全工程元数据；同位号元数据冲突 → rc 2
+    #    判别力：A、B 各含一半位号，只有「真的合并」才齐 → rc 0；只取第一份则缺料 rc 1。不这样设计的话
+    #    「不合并」与「合并」都报缺料，变异会漏网。
+    def _t16():
+        import tempfile as _tf
+        with _tf.TemporaryDirectory() as td:
+            plan16 = zone_plan()
+            des16 = [it["designator"] for it in plan16["items"]]
+            half = len(des16) // 2
+            geo16 = os.path.join(td, "geo16.json")
+            # 几何用 T13 夹具同款（按类取真实包围盒）——本条只验合并，不该被越界/重叠检查牵连
+            def _bb16(d):
+                if d.startswith("SW"):  return {"minX": -11.5, "minY": -20, "maxX": 11.5, "maxY": 6.5}
+                if d.startswith("D"):   return {"minX": -20, "minY": -7.5, "maxX": 20, "maxY": 7.5}
+                if d.startswith(("R", "C")): return {"minX": -20, "minY": -4, "maxX": 20, "maxY": 4}
+                return {"minX": -1, "minY": -1, "maxX": 1, "maxY": 1}
+            json.dump({d: {"fullBBox": _bb16(d), "pins": []} for d in des16}, open(geo16, "w", encoding="utf-8"))
+            # 必须带 --comps（与 T13、门禁用法一致）：不带时标题带退回 fullBBox 估法，R5 在真实坐标下必报
+            # 「侵入标题带 796 > 778」（既有的保守行为，schematic-rules §13.7 已登记）——那不是合并的问题
+            cp16 = os.path.join(td, "c16.json")
+            json.dump({it["designator"]: {"x": it["x"], "y": it["y"], "pins": [
+                {"pinNumber": "1", "x": it["x"] - 20, "y": it["y"]}, {"pinNumber": "2", "x": it["x"] + 20, "y": it["y"]}]}
+                for it in plan16["items"]}, open(cp16, "w", encoding="utf-8"))
+            def _doc(ds, name_of=lambda d: "N"):
+                return {"projectId": "p", "schematicName": "S", "items": [
+                    {"designator": d, "libraryUuid": "L", "name": name_of(d), "symbolUuid": "U"} for d in ds]}
+            A, B, C, D = (os.path.join(td, x) for x in ("A.json", "B.json", "C.json", "D.json"))
+            json.dump(_doc(des16[:half]), open(A, "w", encoding="utf-8"))
+            json.dump(_doc(des16[half:]), open(B, "w", encoding="utf-8"))
+            # C 与 A 在首位号上元数据不同（name 改了）
+            json.dump(_doc(des16[:half], name_of=lambda d: "OTHER" if d == des16[0] else "N"), open(C, "w", encoding="utf-8"))
+            # D 与 A 顶层 schematicName 不同
+            _d = _doc(des16[half:]); _d["schematicName"] = "OTHER"; json.dump(_d, open(D, "w", encoding="utf-8"))
+            o16 = os.path.join(td, "o.json")
+            rc_ab = main(["--geometry", geo16, "--placement-meta", A, B, "--comps", cp16, "--out", o16])        # 合并后齐 → 0
+            rc_a = main(["--geometry", geo16, "--placement-meta", A, "--comps", cp16, "--out", o16])            # 只有一半 → 1
+            rc_ac = main(["--geometry", geo16, "--placement-meta", A, C, "--comps", cp16, "--out", o16])        # 同位号元数据冲突 → 2
+            rc_ad = main(["--geometry", geo16, "--placement-meta", A, D, "--comps", cp16, "--out", o16])        # 顶层不一致 → 2
+        return expect(rc_ab == 0 and rc_a == 1 and rc_ac == 2 and rc_ad == 2,
+                      "A+B 应 0 得 %s；仅 A 应 1 得 %s；元数据冲突应 2 得 %s；顶层冲突应 2 得 %s" % (rc_ab, rc_a, rc_ac, rc_ad))
+    case("T16 --placement-meta 多份合并；同位号元数据冲突 / 顶层冲突 → 退出码 2", _t16)
+    for name, fn in cases:
+        run(name, fn)
+    print(f"zone_layout selftest: {len(cases) - len(fails)}/{len(cases)}" + (f"，失败：{fails}" if fails else ""))
     return 1 if fails else 0
+
+
+def _merge_by_designator(paths, opt_name):
+    """把多份「{位号: {...}}」字典按位号合并（read_sch.py / attr_text_offsets.py 的按页输出）。
+    attr_offsets 允许 {items: {...}} 包装。同一位号在多份里内容不同 → 打印输入错误并返回 None（调用方返回 2）。
+    """
+    merged, src = {}, {}
+    for p in paths:
+        d = json.loads(Path(p).read_text(encoding="utf-8"))
+        d = d.get("items", d) if isinstance(d, dict) and "items" in d and isinstance(d["items"], dict) and opt_name == "attr-offsets" else d
+        if not isinstance(d, dict):
+            print(f"输入错误：--{opt_name} 应是 {{位号: ...}} 对象：{p}", file=sys.stderr)
+            return None
+        for k, v in d.items():
+            if k in src and src[k] != v:
+                print(f"输入错误：--{opt_name} 多份文件里位号 {k} 的内容不一致（{src[k]} ≠ {v}）", file=sys.stderr)
+                return None
+            src[k] = v
+            merged[k] = v
+    return merged
+
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
@@ -388,31 +711,27 @@ def main(argv=None) -> int:
         argv = sys.argv[1:]
     if "--selftest" in argv:
         return _selftest()
-    if argv is None:
-        argv = sys.argv[1:]
-    if "--selftest" in argv:
-        return _selftest()
-    if argv is None:
-        argv = sys.argv[1:]
-    if "--selftest" in argv:
-        return _selftest()
     ap.add_argument("--geometry", required=True, help="symbol_geometry.py 的输出（复用 fullBBox 与器件元数据）")
-    ap.add_argument("--placement-meta", required=True, help="旧放置清单（提供 libraryUuid/deviceName/symbolUuid）")
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--titles-out", default=None, help="区块标题文字清单")
+    ap.add_argument("--placement-meta", required=True, nargs="+",
+                    help="放置清单（提供 libraryUuid/deviceName/symbolUuid/lcsc）。按页拆分后给多份（P1 P2 …），合并取全工程元数据")
+    ap.add_argument("--out", required=True, help="第 1 页（P1）的放置清单。多页计划下其余页写到 --pages-out-dir")
+    ap.add_argument("--titles-out", default=None, help="第 1 页（P1）的区块标题文字清单")
+    ap.add_argument("--pages-out-dir", default=None,
+                    help="按页各写一份：<dir>/放置清单_<页名>.json 与 区块标题_<页名>.json（P1 也写）。计划含多页而未给出时只写 P1 并打 warn")
     ap.add_argument("--lib-devices", default=None,
                     help="lookup_devices.py 的输出（料号→库 Device 名）。给出则在产出前核对每个 name，不过不落盘")
     ap.add_argument("--allow-deviation", default=None, help="已登记放置偏差 JSON（如 R2/R3 待 ECR-001）")
-    ap.add_argument("--comps", default=None, help="read_sch.py 的输出（引脚绝对坐标）。给出则标题带按真实引脚顶算；不给退回 fullBBox 并打 warn")
-    ap.add_argument("--attr-offsets", default=None, help="attr_text_offsets.py 的输出（位号/值真实锚点偏移）。给出则检查文字框不重叠")
+    ap.add_argument("--comps", default=None, nargs="+", help="read_sch.py 的输出（引脚绝对坐标）。按页读回后给多份。给出则标题带按真实引脚顶算；不给退回 fullBBox 并打 warn")
+    ap.add_argument("--attr-offsets", default=None, nargs="+", help="attr_text_offsets.py 的输出（位号/值真实锚点偏移）。按页读回后给多份。给出则检查文字框不重叠")
     ap.add_argument("--netlist", default=None, help="网表（网名）。与 --comps/--attr-offsets 一起给出时网标也纳入文字框检查")
     ns = ap.parse_args(argv)
 
     # 输入文件预检：缺文件 / 坏 JSON 是「输入错误」退出码 2，不是「设计不通过」1（library-rules §18）。
     # 2026-12-09 事故：G3-12 引用的 位号锚点_P1.json 尚未生成，FileNotFoundError → 退出码 1，
     # 门禁把它记成「设计失败」，与真的叠字混在一起。
-    _inputs = [("geometry", ns.geometry), ("placement-meta", ns.placement_meta)]
-    _inputs += [(k, getattr(ns, k)) for k in ("lib_devices", "allow_deviation", "comps", "attr_offsets", "netlist") if getattr(ns, k)]
+    _inputs = [("geometry", ns.geometry)] + [("placement-meta", _p) for _p in ns.placement_meta]
+    _inputs += [(k, _p) for k in ("comps", "attr_offsets") for _p in (getattr(ns, k) or [])]
+    _inputs += [(k, getattr(ns, k)) for k in ("lib_devices", "allow_deviation", "netlist") if getattr(ns, k)]
     for _name, _p in _inputs:
         if not Path(_p).is_file():
             print(f"输入错误：--{_name.replace('_', '-')} 指向的文件不存在：{_p}", file=sys.stderr)
@@ -423,12 +742,72 @@ def main(argv=None) -> int:
             print(f"输入错误：--{_name.replace('_', '-')} 不是合法 JSON（{type(e).__name__}）：{_p}", file=sys.stderr)
             return 2
 
+    # 结构校验：文件是合法 JSON 但不是「这个参数要的东西」同样是输入错误（退出码 2），不能等到深处 KeyError/TypeError 崩溃。
+    # 2026-12-09 实测：把位号锚点文件误喂给 --netlist，在 _build_wires 处 KeyError: 'nets' 崩溃、退出码 1——
+    # 门禁会把它记成「设计不通过」。喂错文件是输入错误，必须与叠字分开计。
+    def _need(cond, what):
+        if not cond:
+            print(f"输入错误：{what}", file=sys.stderr)
+            return False
+        return True
+    _struct_ok = True
+    if ns.netlist:
+        _nl_peek = json.loads(Path(ns.netlist).read_text(encoding="utf-8"))
+        _struct_ok &= _need(isinstance(_nl_peek, dict) and isinstance(_nl_peek.get("nets"), list)
+                            and all(isinstance(n, dict) and "net" in n and isinstance(n.get("pins"), list) for n in _nl_peek["nets"]),
+                            f"--netlist 应是含 nets[].net / nets[].pins 的对象（wire_sch 的输入）：{ns.netlist}；"
+                            f"实际顶层键 {list(_nl_peek)[:6] if isinstance(_nl_peek, dict) else type(_nl_peek).__name__}")
+    if _struct_ok:
+        _geo_peek = json.loads(Path(ns.geometry).read_text(encoding="utf-8"))
+        _struct_ok &= _need(isinstance(_geo_peek, dict) and bool(_geo_peek)
+                            and all(isinstance(v, dict) and "fullBBox" in v for v in _geo_peek.values()),
+                            f"--geometry 应是 {{位号: {{fullBBox, ...}}}}（symbol_geometry.py 的输出）：{ns.geometry}")
+    if _struct_ok and ns.attr_offsets:
+        for _aop in ns.attr_offsets:
+            _ao_peek = json.loads(Path(_aop).read_text(encoding="utf-8"))
+            _ao_peek = _ao_peek.get("items", _ao_peek) if isinstance(_ao_peek, dict) else _ao_peek
+            _struct_ok &= _need(isinstance(_ao_peek, dict), f"--attr-offsets 应是 {{位号: 偏移}} 或 {{items: {{...}}}}：{_aop}")
+            if not _struct_ok:
+                break
+    if not _struct_ok:
+        return 2
+
     geo = json.loads(Path(ns.geometry).read_text(encoding="utf-8"))
-    meta = json.loads(Path(ns.placement_meta).read_text(encoding="utf-8"))
-    meta_items = meta["items"] if isinstance(meta, dict) else meta
+    # --placement-meta 可给多份（按页拆分后的清单：P1 + P2）。它提供的是每颗器件的【库元数据】
+    # （libraryUuid / name / symbolUuid / lcsc），是全工程性质，与分页无关——2026-12-09 分页后单给 P1 清单
+    # 会报「旧清单里没有这些器件」（48 颗矩阵件在 P2 清单里）。单文件行为不变（向后兼容 G3-12 旧命令）。
+    # 同一位号出现在多份清单里且元数据不同 → 输入错误（rc 2），不静默取后者。
+    _metas = []
+    for _mp in ns.placement_meta:
+        _m = json.loads(Path(_mp).read_text(encoding="utf-8"))
+        _metas.append(_m["items"] if isinstance(_m, dict) else _m)
+    meta_items = []
+    _seen_src = {}
+    for _lst in _metas:
+        for _it in _lst:
+            _d = _it["designator"]
+            _prev = _seen_src.get(_d)
+            if _prev is not None and _prev != _it:
+                print(f"输入错误：--placement-meta 多份清单里 {_d} 的元数据不一致：{_prev} ≠ {_it}", file=sys.stderr)
+                return 2
+            if _prev is None:
+                _seen_src[_d] = _it
+                meta_items.append(_it)
+    # 顶层 projectId / schematicName 取第一份【字典形态】的清单；多份且不一致时同样拒绝
+    _tops = [_m for _m in (json.loads(Path(_mp).read_text(encoding="utf-8")) for _mp in ns.placement_meta) if isinstance(_m, dict)]
+    for _k in ("projectId", "schematicName"):
+        _vals = {_t[_k] for _t in _tops if _k in _t}
+        if len(_vals) > 1:
+            print(f"输入错误：--placement-meta 多份清单的顶层 {_k} 不一致：{sorted(_vals)}", file=sys.stderr)
+            return 2
+    meta = _tops[0] if _tops else {}
     info = {it["designator"]: it for it in meta_items}
 
     plan = zone_plan()
+    uniq = check_pages(plan)
+    if uniq:
+        print("分页自检：", uniq, file=sys.stderr); return 1
+    pages = sorted({it["page"] for it in plan["items"]} | {z.get("page", "P1") for z in plan["zones"].values()})
     missing = [it["designator"] for it in plan["items"] if it["designator"] not in info]
     if missing:
         print("旧清单里没有这些器件：", missing, file=sys.stderr); return 1
@@ -438,7 +817,9 @@ def main(argv=None) -> int:
 
     pin_tops = {}
     if ns.comps:
-        comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
+        comps = _merge_by_designator(ns.comps, "comps")
+        if comps is None:
+            return 2
         # 只有【朝上】的引脚才在顶部拉引线+网标；朝下/朝左右的引脚不占顶部高度（它们占的是符号本体那一层）。
         # 2026-12-09：第一版对全部引脚取 max(y)+22，把左右出脚的二极管 D00–D23 误报成侵入标题带（假阳性 24 条）。
         n_top = 0
@@ -471,13 +852,14 @@ def main(argv=None) -> int:
     problems = list(check_overlap(plan["items"], geo, plan["zones"], pin_tops, note_lines))
     n_text_boxes = 0
     if ns.attr_offsets:
-        attr_off = json.loads(Path(ns.attr_offsets).read_text(encoding="utf-8"))
-        attr_off = attr_off.get("items", attr_off)
+        attr_off = _merge_by_designator(ns.attr_offsets, "attr-offsets")
+        if attr_off is None:
+            return 2
         miss = [it["designator"] for it in plan["items"] if it["designator"] not in attr_off]
         if miss:
             print(f"文字锚点缺 {len(miss)} 颗：{miss[:8]}（attr_text_offsets 读回不全）", file=sys.stderr)
             return 2
-        comps_all = json.loads(Path(ns.comps).read_text(encoding="utf-8")) if ns.comps else None
+        comps_all = comps if ns.comps else None
         labels_by_ref = None
         if comps_all and ns.netlist:
             from wire_sch import build as _build_wires
@@ -502,14 +884,14 @@ def main(argv=None) -> int:
         print(f"分区检查发现 {len(problems)} 个问题：", file=sys.stderr)
         for p in problems: print("  -", p, file=sys.stderr)
         return 1
-    print(f"分区检查通过：{len(plan['items'])} 颗，{len(plan['zones'])} 个区块，无重叠、无越界")
+    print(f"分区检查通过：{len(plan['items'])} 颗，{len(plan['zones'])} 个区块，无重叠、无越界；图页 {pages}")
 
     items = []
     for it in plan["items"]:
         m = info[it["designator"]]
         row = {"libraryUuid": m["libraryUuid"], "name": m.get("name") or m.get("deviceName"),
                "symbolUuid": m["symbolUuid"], "x": it["x"], "y": it["y"],
-               "designator": it["designator"], "zone": it["zone"]}
+               "designator": it["designator"], "zone": it["zone"], "page": it["page"]}
         if m.get("lcsc"):
             row["lcsc"] = m["lcsc"]          # 透传：check_placement_names 靠它把 name 钉到库事实
         items.append(row)
@@ -537,9 +919,17 @@ def main(argv=None) -> int:
     for key, z in plan["zones"].items():
         x1, y1, x2, y2 = z["bbox"]
         z["rect"] = {"x": x1 - 5, "y": y1 - 5, "width": (x2 - x1) + 10, "height": (y2 - y1) + 10}
-    out = {k: meta[k] for k in ("projectId", "schematicName", "pageName") if k in meta}
-    out.update({"_note": "zone_layout.py 生成：按功能分区，坐标已过包围盒断言", "items": items, "zones": plan["zones"]})
-    Path(ns.out).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    def page_doc(pg):
+        """某一页的放置清单：顶层 pageName = 该页；items/zones 只含本页的。"""
+        doc = {k: meta[k] for k in ("projectId", "schematicName") if k in meta}
+        doc["pageName"] = pg
+        doc["_note"] = "zone_layout.py 生成：按功能分区，坐标已过包围盒断言；按页拆分（2026-12-09 矩阵单独一页）"
+        doc["items"] = [it for it in items if it["page"] == pg]
+        doc["zones"] = {k: z for k, z in plan["zones"].items() if z.get("page", "P1") == pg}
+        return doc
+    if len(pages) > 1 and not ns.pages_out_dir:
+        print(f"[warn] 计划含 {len(pages)} 页但未给 --pages-out-dir：只写了 P1，其余页 {pages[1:]} 未落盘", file=sys.stderr)
+    Path(ns.out).write_text(json.dumps(page_doc(pages[0]), ensure_ascii=False, indent=1), encoding="utf-8")
 
     if ns.titles_out:
         # 标题位置规则（边框 = bbox 外扩 5）：
@@ -549,16 +939,21 @@ def main(argv=None) -> int:
         #  为什么不是 y2-2：字高 11（左下对齐，向上伸 11），y2-2 时顶部到 y2+9，会越过边框线 y2+5 被虚线切过。
         #  器件顶必须 ≤ y2-20：标题占 y2-17 … y2+5 这一条。zone_plan 里最顶的器件 J1 顶 780 < 780 ✓。
         #  文字左下角对齐（alignMode 3），坐标即文字左下角。
-        titles = []
-        for key, z in plan["zones"].items():
-            x1, y1, x2, y2 = z["bbox"]
-            titles.append({"kind": "title", "text": z["title"], "x": x1 + 5, "y": y2 - 10})
-            # note 折成多行：每行一个独立文字图元，逐行下移 NOTE_LINE。行数与 check_overlap 用的 note_lines 一致。
-            avail = (x2 - x1) - 5 - 4
-            for i, ln in enumerate(wrap_note(z["note"], avail)):
-                titles.append({"kind": "note", "text": ln, "x": x1 + 5, "y": y2 - 22 - NOTE_LINE * i, "line": i})
+        titles = build_titles(plan["zones"], pages[0])
         Path(ns.titles_out).write_text(json.dumps(titles, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"区块标题 {len(titles)} 条 → {ns.titles_out}")
+    if ns.pages_out_dir:
+        # 按页各写一份。文件名由页名派生；页名只允许 [A-Za-z0-9_-]（防路径注入），否则拒写。
+        d = Path(ns.pages_out_dir)
+        for pg in pages:
+            if not re.fullmatch(r"[A-Za-z0-9_-]+", pg):
+                print(f"页名 {pg!r} 含非法字符，拒绝拼文件名", file=sys.stderr); return 2
+        d.mkdir(parents=True, exist_ok=True)
+        for pg in pages:
+            (d / f"放置清单_{pg}.json").write_text(json.dumps(page_doc(pg), ensure_ascii=False, indent=1), encoding="utf-8")
+            tl = build_titles(plan["zones"], pg)
+            (d / f"区块标题_{pg}.json").write_text(json.dumps(tl, ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f"[{pg}] 放置清单 {len(page_doc(pg)['items'])} 颗 / 区块 {len(page_doc(pg)['zones'])} 个 / 标题 {len(tl)} 条 → {d}")
     print(f"放置清单 → {ns.out}")
     return 0
 

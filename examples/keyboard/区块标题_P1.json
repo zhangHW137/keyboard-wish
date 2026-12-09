@@ -7,9 +7,10 @@
  },
  {
   "kind": "note",
-  "text": "CC1/CC2 各 5.1kΩ 下拉（受电必需）；D+/D− 串阻 R2/R3 现装 10kΩ，目标 22Ω 待 ECR-001（乐鑫指南 §1.3.13）",
+  "text": "CC1/CC2 各 5.1kΩ 下拉；D+/D− 串阻 R2/R3：现装 10kΩ，目标 22Ω",
   "x": 45,
-  "y": 778
+  "y": 778,
+  "line": 0
  },
  {
   "kind": "title",
@@ -19,9 +20,10 @@
  },
  {
   "kind": "note",
-  "text": "VBUS 5V → 3V3；输入/输出各 10µF（手册 p1）；EN 上拉 10kΩ + 10µF 延时属主控",
+  "text": "VBUS 5V → 3V3；输入/输出各 10µF；EN 上拉 10kΩ + 10µF 延时",
   "x": 445,
-  "y": 778
+  "y": 778,
+  "line": 0
  },
  {
   "kind": "title",
@@ -31,21 +33,30 @@
  },
  {
   "kind": "note",
-  "text": "USB：IO19/IO20；行 IO1/2/41/42；列 IO4/5/6/7/15/17；屏 SPI IO39/40/48/47/45；背光使能 IO16",
+  "text": "USB IO19/20；行 IO1/2/41/42；列 IO4–7/15/17；屏 SPI 4 线 IO39–48；背光 IO16",
   "x": 45,
-  "y": 576
+  "y": 576,
+  "line": 0
  },
  {
   "kind": "title",
   "text": "④ 屏幕背光恒流 BCR401U（60mA）+ IO16 使能开关",
   "x": 545,
-  "y": 550
+  "y": 580
  },
  {
   "kind": "note",
-  "text": "VBUS → LEDA，LEDK → OUT；REXT 18Ω 设定 60mA（现装 180Ω，本 ECR 换 C17507）；U3 的 GND 脚经 Q1(AO3400A) 接地，栅极 IO16 + 10kΩ 下拉",
+  "text": "LEDA←VBUS、LEDK→OUT；REXT 18Ω 定 60mA；",
   "x": 545,
-  "y": 538
+  "y": 568,
+  "line": 0
+ },
+ {
+  "kind": "note",
+  "text": "Q1 栅极 IO16 + 10kΩ 下拉",
+  "x": 545,
+  "y": 556,
+  "line": 1
  },
  {
   "kind": "title",
@@ -57,18 +68,7 @@
   "kind": "note",
   "text": "SPI 四线 + RESET；FPC 12 针 0.7mm 直焊 PCB",
   "x": 45,
-  "y": 240
- },
- {
-  "kind": "title",
-  "text": "⑥ 按键矩阵 4 行 × 6 列（24 键，每键串二极管防鬼键）",
-  "x": 595,
-  "y": 354
- },
- {
-  "kind": "note",
-  "text": "二极管导通方向 COL→ROW（D pin1=K 接 ROW、pin2=A 接 K 网），固件约定 COL0–5 逐列拉低扫描、ROW0–3 上拉回读（ECR-002 方向 a，用户 2026-12-08 定）；D00 = K00 的二极管，阳极接按键、阴极接行线",
-  "x": 595,
-  "y": 342
+  "y": 240,
+  "line": 0
  }
 ]
