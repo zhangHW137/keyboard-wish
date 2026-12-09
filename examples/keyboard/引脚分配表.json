@@ -1,5 +1,5 @@
 {
- "_note": "主控 GPIO 分配（IO 名 -> 网络）。check_netlist.py --io-map 用它核对网表引脚号；PCB 阶段引脚表（A10）从它出。来源：需求书 v0.6 §5、BOM 定案 d4ccefd。禁用 IO9–14/IO35–37（S3 禁用/保留脚）。",
+ "_note": "主控 GPIO 分配（IO 名 -> 网络）。check_netlist.py --io-map 用它核对网表引脚号；PCB 阶段引脚表（A10）从它出。来源：需求书 v0.6 §5、BOM 定案 d4ccefd。禁用 IO9–14/IO35–37（S3 禁用/保留脚）。 【2026-12-08 新增 _scan】扫描方向是硬件↔固件接口，必须显式声明并由 check_matrix.py --scan 核对（G3-09）。",
  "U1": {
   "IO1": "ROW0",
   "IO2": "ROW1",
@@ -18,5 +18,13 @@
   "IO48": "LCD_CS",
   "IO47": "LCD_DC",
   "IO45": "LCD_RST"
+ },
+ "_scan": {
+  "drive": "COL",
+  "read": "ROW",
+  "drive_level": "low-active",
+  "read_pull": "pull-up",
+  "diode": "COL → SW → A → K → ROW（阴极在行线侧；库符号 pin1=K、封装 pad1=K，四端对齐已核 2026-12-08）",
+  "note": "用户决定 2026-12-08 方案(a)：硬件不翻二极管，固件按本声明实现。固件：每次拉低一根 COLx（其余 COL 高阻/高），ROWn 上拉输入读低=按下。禁止写成 ROW 拉低扫描——那样 24 键全读不到（ECR-003 §1.2，check_matrix.py --scan）"
  }
 }
