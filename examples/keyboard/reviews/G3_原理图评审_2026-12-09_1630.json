@@ -1,0 +1,127 @@
+{
+ "gate": "G3",
+ "title": "原理图评审",
+ "stage": "S3",
+ "results": [
+  {
+   "id": "G3-01",
+   "title": "网表自检（唯一性/完备性/CC 下拉/IO 名核对）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "网络 54 个，引脚引用 187 个，允许悬空 19 个\n网表自检通过：无重复、无漏接、CC 下拉正确 ✅",
+   "exit": 0
+  },
+  {
+   "id": "G3-02",
+   "title": "原理图几何校验 0 差异",
+   "type": "assert",
+   "result": "pass",
+   "detail": "pass = True; refs_expected = 176; pin_net_mismatches = []; refs_without_pin = []; nets_missing_in_schematic = []",
+   "file": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard\\布线校验_P1.json"
+  },
+  {
+   "id": "G3-03",
+   "title": "原理图官方 DRC：error 0、未豁免 warn 0",
+   "type": "assert",
+   "result": "pass",
+   "detail": "pass = True; hard_errors = 0; unallowed_warnings = 0; partially_allowed = 0",
+   "file": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard\\evidence\\DRC_P1_边框后.json"
+  },
+  {
+   "id": "G3-04",
+   "title": "板上料号与 BOM 计划逐颗一致（R2/R3 教训）",
+   "type": "cmd",
+   "result": "fail",
+   "detail": "  ✗ missing - 计划要 1 颗，板上 0 颗\n  ✗ missing - 计划要 1 颗，板上 0 颗\n  ✗ missing - 计划要 1 颗，板上 0 颗\n  ✗ qty - 计划 2 颗，板上 3 颗: ['R1', 'R2', 'R3']\n  ✗ qty - 计划 3 颗，板上 2 颗: ['C3', 'C4']\n  ✗ missing - 计划要 2 颗，板上 0 颗",
+   "exit": 1
+  },
+  {
+   "id": "G3-05",
+   "title": "BOM 核对脚本自身变异测试通过",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "  ✓ 读回为空（恒真陷阱，应判不通过）: ok=False n_checked=0 hit=[]\n  ✓ 读回料号全对不上（恒真陷阱，应判不通过）: ok=False n_checked=0 hit=[]\n  ✓ role 写电阻、料号是电容（种类不同）: ok=False n_checked=3 hit=['C_OK18']\n  ✓ 10kΩ 料号被写成 1kΩ: ok=False n_checked=3 hit=['C17414']\n  ✓ 解析器 8 条（不误判 V/mA；Ω/kΩ/nF/uF 正确）\n7/7 通过",
+   "exit": 0
+  },
+  {
+   "id": "G3-06",
+   "title": "原理图渲染图已看（分区、标号可读、无遮挡）",
+   "type": "manual",
+   "result": "unverified",
+   "detail": "看 evidence/原理图_P1_分区边框.png"
+  },
+  {
+   "id": "G3-07",
+   "title": "原理图器件读回的标称值与计划 role 一致（R4 教训：料号对、数量对，但值差 10 倍）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "标称值对账：比对 5 对 ✅\n  （未解析出数值、未比对：C2913202, C165948, C2892570, C3316924, C9900183751）",
+   "exit": 0
+  },
+  {
+   "id": "G3-08",
+   "title": "悬空豁免表 ↔ 网表反查：写「悬空」的脚不得接信号网（ECR-003 S-09：J1 B7/B6 写悬空实际接 USB）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "[PASS] floating: 检查 19 项",
+   "exit": 0
+  },
+  {
+   "id": "G3-09",
+   "title": "二极管电流方向 ↔ 引脚分配表 _scan 声明相容（ECR-003 §1.2：区块标题写 ROW 扫描而阴极在行线侧 → 24 键失效）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "[PASS] scan: 检查 24 项",
+   "exit": 0
+  },
+  {
+   "id": "G3-10",
+   "title": "矩阵一致性检查脚本自身变异测试通过",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "  ✅ scan 缺声明判不通过\n  ✅ scan 无 Dxx 判不通过\n  ✅ scan 开关断链被抓\n  ✅ scan 24 键真实形态 + COL 驱动 放行\n  ✅ scan 24 键真实形态 + ROW 驱动 24 条全抓\nselftest 12/12",
+   "exit": 0
+  },
+  {
+   "id": "G3-11",
+   "title": "图面文字框断言脚本自身变异测试通过（位号/值/网标两两不相交；竖标方向、可行窗口各一条）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "  ✓ T10b 偏移 60 配行高 85：0 叠字（行高与偏移联动）\n  ✓ T11 输入文件不存在 → 退出码 2（不是 1）\n  ✓ T12 输入不是合法 JSON → 退出码 2（不是异常/1）\nzone_layout selftest: 14/14\n输入错误：--geometry 指向的文件不存在：C:\\Users\\zhang\\AppData\\Local\\Temp\\tmpzm42h3wx\\nope.json\n输入错误：--geometry 不是合法 JSON（JSONDecodeError）：C:\\Users\\zhang\\AppData\\Local\\Temp\\tmpzm42h3wx\\bad.json",
+   "exit": 0
+  },
+  {
+   "id": "G3-12",
+   "title": "图面文字框不重叠：位号/值/网标两两不相交（锚点 = EDA 读回，字宽 6/6 标定）",
+   "type": "cmd",
+   "result": "input_error",
+   "detail": "输入错误：--attr-offsets 指向的文件不存在：D:/dianzi/嘉立创大赛/examples/keyboard/位号锚点_P1.json",
+   "exit": 2
+  },
+  {
+   "id": "G3-13",
+   "title": "原理图器件身份核对脚本自身变异测试通过（放错料 / 静默改名 / 多放漏放 / BOM 标志）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "check_sch_identity selftest: 15/15",
+   "exit": 0
+  },
+  {
+   "id": "G3-14",
+   "title": "原理图上每颗器件的料号 ↔ BOM 计划逐颗一致；位号不多不少、未被静默改名（G3-04 核的是 PCB 侧，本项核原理图侧）",
+   "type": "cmd",
+   "result": "fail",
+   "detail": "✗ R4    Supplier Part=C25270  计划=C17507  (Manufacturer Part=0805W8F1800T5E)\n  ✗ U2    Supplier Part=C82942  计划=C6186  (Manufacturer Part=ME6211C33M5G-N)\n  ✗ U3    Supplier Part=C152631  计划=C2678522  (Manufacturer Part=BCR401UE6327)\n  ✗ 计划有而图上无： ['C6', 'Q1', 'R7', 'TP1', 'TP2']\n身份核对 40 颗（另 24 颗无料号仅核 BOM 标志）：料号不一致 3，BOM 标志问题 0，多 0，缺 5  FAIL",
+   "exit": 1
+  }
+ ],
+ "summary": {
+  "pass": 10,
+  "fail": 2,
+  "input_error": 1,
+  "unverified": 1,
+  "skipped": 0
+ },
+ "verdict": "不通过",
+ "project": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard"
+}

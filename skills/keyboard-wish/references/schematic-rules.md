@@ -223,7 +223,7 @@ const bytes = new Uint8Array(await f.arrayBuffer());           // File 不能过
 
 网标 = wire 端点的 `key:"NET"` 属性，锚点 = 引线端点，rotation 0/90/180/270。**竖排 rot 90 与 270 的字都从端点向上伸、贴引线左侧**（270 因避免倒置而翻转）——首版把 270 算成向下伸，方向反了。Source 层没有读网标的接口，读回靠 `wire_sch.build()` 的 `zip(wires, labels)`。
 
-### 13.3 断言与它的变异（`zone_layout.py --selftest`，12 条）
+### 13.3 断言与它的变异（`zone_layout.py --selftest`，14 条）
 
 `check_text_overlaps`：位号/值/网标文字框两两不相交（相贴不算）。每条 selftest 对应渲染图上真实出现过的叠字；8 个反向变异（竖标方向 / D 位号偏移 / SW 值位置 / 判重叠恒假 / D 网标清空或横排 / SW 网标清空 / 列距失效）全部触发。
 
@@ -255,3 +255,32 @@ const bytes = new Uint8Array(await f.arrayBuffer());           // File 不能过
 - 工程设置 `netLabelCrossPageConnection = True`：平级多页之间**网标直接连通**，不需要层次图页/端口。
 - `.esch2` 每行是 `头JSON||体JSON|`（**行尾多一个 `|`**），解析时 `split("||",1)` 后要去掉尾 `|`；按 `||` 拆完直接 `json.loads` 会整文件报 `Extra data`。
 - `lib_Symbol.search` 非空关键字当前版本抛错 → 空关键字列系统库再按 `name` 筛；`LIB_Symbol.get` 不返回画幅尺寸（只返回属性表），画幅大小**未核实**，A3 尺寸按 ISO 比例推断。
+
+### 13.6 多页方案实测（2026-12-09 探针工程，建议由「推断可行」变「实测可行」）
+
+在**探针副本**上跑通「建页 → 放件 → 落盘 → 销毁会话 → 重开仍在 → 跨页并网」，工作副本与正式工程未动（`P1.esch2 f36153bd` / `PCB1.epcb2 20d781e4` 前后一致）。证据 `Temp/jlc_contest/ecr003/probe_pages/out_p*.json`（不入库，结论进本节）。
+
+| 核验点 | 实测 |
+|---|---|
+| `createSchematicPage(schematicUuid)` | 返回图页 uuid；**空白页自动带工程默认图框**（A4 = 1170×825，单位 10 mil），不用手工放图框 |
+| 建第二页是否动第一页 | **不动**：建页 + 第二页放件后 `P1.esch2` md5 不变 → 多页方案下 P1 的 md5 仍是可用判据 |
+| 落盘 | 第二页是独立文件 `<页名>.esch2`；`.eprj3` 的 `profile.sheets` 自动登记（zIndex 递增）；`--destroy` 后重开仍在 |
+| 跨页网标连通（判别实验） | P2 挂 `COL0`（P1 已有 5 引脚）→ 6 引脚；挂全工程不存在的 `ZZ_PROBE_ONLY` → 独立 1 引脚网络；未触碰的 `COL1` 仍 5。**一正一反都成立，无过度合并** |
+
+**实施时必踩的三个坑（都是「返回成功 ≠ 真成功」）：**
+
+1. **位号冲突被静默改名。** 第二页放 `designator:"SW00"` 而 P1 上已有 `SW00` 时，`sch_SourcePrimitiveComponent.add` 返回 ok，器件被**悄悄改名成 `SW1`**，无任何报错。后果：按位号的网表/BOM/PCB 核对全部错位，而 `placed == n` 这个判据**抓不到**。→ 迁页顺序必须是「**先从源页删 → 屏障 → 再往目标页放**」；放完必须按期望位号逐个 `get` 读回，位号对不上即失败。
+2. **建页后立即改名返回 `false`，是真没生效。** `createSchematicPage` 后紧接 `modifySchematicPageName` → `false`，`waitForReady` 后回读仍是默认名 `P2`（不是异步假象）。重试一次 → `true` + 回读一致。→ 建页 → `dmt_Project.waitForReady()` → 改名 → `waitForReady()` → `getSchematicPageInfo` **回读核验**。官方示例也是「写 → 等就绪 → 回读」，并提示英文名可能被归一化（比较时不分大小写）。
+3. **「当前页」会漂移，`getAll()` 读的是当前激活页。** 建页/改名后焦点切走，此时 `sch_PrimitiveComponent.getAll()` 返回的是别的页（探针里读到 `parts:0` 并当成 P1 基线）。→ 每次读写前 `ensure_sch_active`/`openDocument` 明确激活目标页，并用返回的 `uuid`/`name` 核对，不信「上一步停在那一页」。
+
+**接口事实（`doc api --class-name DMT_Schematic --method-name <m>` 核过）：**
+
+- `modifySchematicPageName(schematicPageUuid, schematicPageName)` —— **uuid 在前**。首版探针写成 `(name, uuid)`，查文档后才改。
+- `copySchematicPage(schematicPageUuid, schematicUuid?)`、`deleteSchematicPage(schematicPageUuid)`、`reorderSchematicPages(schematicUuid, schematicPageItemsArray)`。
+- `dmt_Project.waitForReady(projectUuid?, timeoutMs?)` —— 建页/改名/删除后工程树异步刷新，读到旧值先等它。
+- `doc api --class-name X` 只列方法名和注释；**参数要看 `--method-name`**。`--name` 不是有效参数（会被当别的作用，返回的仍是类清单）。
+- `eda.sch_Netlist.getNetlist('Protel2')` 返回**按网络分组**的文本网表（编辑器内核算的，跨页连通的权威读数）；默认 `JLCEDA` 格式连接关系在 `components[].pins` 里、没有顶层 `nets`。枚举值传 `'JLCEDA'`，传成员名 `'JLCEDA_PRO'` 抛 `INVALID_PARAM`。
+
+**Protel2 网表格式（写错两次才对，解析器对未知形态必须抛错）：** 器件段与网段都用 `(`/`)` 逐段包裹，每段是 **`(` → 空行 → 名字 → 空行 → 内容行 → `)`**。器件段以 `DESIGNATOR` 键行开头、下一行是位号；网段首行（去空行后）是网名，其余每行首个 token 是 `位号-引脚`。①按想象的 `(NET(pins))` 写正则只解出 2 个网；②没去段内空行，网名读成 `''`。旁证：解析出 54 网 / 187 引脚，与 P1 的 187 根导线数吻合。
+
+**对脚本链的影响（选多页方案时要改的范围）：** `rebuild / wire / read_sch / verify / render / sch_drc` 全部按**单个** `pageName` 寻址，放置清单与网表顶层也只有一个 `pageName`。多页 = 放置清单与网表**按页拆分** + 各脚本**按页循环**；位号在工程内必须唯一。

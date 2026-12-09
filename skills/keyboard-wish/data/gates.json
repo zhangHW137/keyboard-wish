@@ -219,6 +219,22 @@
      "cmd": "python {skill}/scripts/zone_layout.py --geometry {project}/符号几何_P1.json --placement-meta {project}/放置清单_P1.json --out {project}/放置清单_P1.regen.json --titles-out {project}/区块标题_P1.regen.json --comps {project}/器件读回_P1.json --attr-offsets {project}/位号锚点_P1.json --netlist {project}/网表_P1_v1.json",
      "ecr": "ECR-003",
      "note": "2026-12-09 新增，登记时【不通过】：矩阵区 84 处 + U3 值×BL_SW 1 处。位号锚点_P1.json 由 attr_text_offsets.py --session 读回产生（重放工作副本时落盘）；退出码 1=设计不通过、2=输入错误（library-rules §18）。矩阵区拓扑待用户裁决后转通过。对应 schematic-rules §13"
+    },
+    {
+     "id": "G3-13",
+     "type": "cmd",
+     "title": "原理图器件身份核对脚本自身变异测试通过（放错料 / 静默改名 / 多放漏放 / BOM 标志）",
+     "cmd": "python {skill}/scripts/check_sch_identity.py --selftest",
+     "ecr": "ECR-003",
+     "note": "2026-12-09 新增。check_sch_identity 是 12-09 事故（U2 放成被否决的 C2891839）后写的，此前【没接进任何门禁】，G3 purpose 写着「料对」却没有原理图侧的料号项。15 条用例（登记式，分母不手抄）+ 6 个反向变异全触发。"
+    },
+    {
+     "id": "G3-14",
+     "type": "cmd",
+     "title": "原理图上每颗器件的料号 ↔ BOM 计划逐颗一致；位号不多不少、未被静默改名（G3-04 核的是 PCB 侧，本项核原理图侧）",
+     "cmd": "python {skill}/scripts/check_sch_identity.py --comps {project}/器件读回_P1.json --plan {project}/bom_v1.json --allow-deviation {project}/放置偏差_P1.json --out {project}/身份核对_P1.json",
+     "ecr": "ECR-003",
+     "note": "2026-12-09 新增，登记时【不通过】，且原因全在 ECR-003 范围内（计划已改、图未重放）：U2 图 C82942≠计划 C6186；U3 图 C152631≠计划 C2678522；R4 图 C25270≠计划 C17507；缺 C6/Q1/R7/TP1/TP2。R2/R3 走偏差豁免（不带豁免则多 2 处不一致，证明豁免起作用）。重放工作副本后复评。什么错误会让它失败：放错料（返回 ok 但料号不对）、位号冲突被编辑器静默改名（多一颗 + 少一颗，报「疑似改名」）、多放/漏放、测试盘 Add into BOM≠no。"
     }
    ]
   },

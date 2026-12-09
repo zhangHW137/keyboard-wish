@@ -55,6 +55,31 @@ def build_expect(plan: dict, deviation: dict | None = None) -> tuple[dict[str, s
     return expect, errs
 
 
+def detect_renames(comps: dict, expect: dict, extra: list, missing: list) -> list:
+    """把「计划有而图上无 X」+「图上有而计划无 Y」且 Y 的料号 == X 的计划料号，配成「疑似 X 被改名为 Y」。
+
+    为什么需要（2026-12-09 探针实测）：第二页放 designator="SW00" 而 P1 上已有 SW00 时，
+    sch_SourcePrimitiveComponent.add 返回 ok，器件被编辑器【静默改名成 SW1】，无任何报错；
+    placed == n 这个判据抓不到。check() 本来就判 FAIL（多一颗 + 少一颗），但报错只写「多/缺」，
+    看不出是同一颗料被改名——多页迁移时这是最常见的失败形态，报错应当直接点明。
+    只做提示，不改变 pass 判据。料号为 None（系统库件）的位号不参与配对（无依据）。"""
+    by_lcsc: dict[str, list] = {}
+    for x in missing:
+        want = expect.get(x)
+        if want is not None:
+            by_lcsc.setdefault(want, []).append(x)
+    used, out = set(), []
+    for y in extra:
+        c = comps.get(y) or {}
+        got = _sup(c)
+        cands = [x for x in by_lcsc.get(got, []) if x not in used] if got else []
+        # 候选不唯一（多颗同料号同时缺失，如 24 颗 SW 同料）时「谁改成谁」无依据，不猜
+        if len(cands) == 1:
+            used.add(cands[0])
+            out.append({"from": cands[0], "to": y, "lcsc": got})
+    return out
+
+
 def check(comps: dict, expect: dict, non_bom_refs: set | None = None) -> dict:
     non_bom_refs = non_bom_refs or set()
     checked, mism, extra, missing, weak, bom_flag = 0, [], [], [], 0, []
@@ -76,7 +101,9 @@ def check(comps: dict, expect: dict, non_bom_refs: set | None = None) -> dict:
         if got != want:
             mism.append({"ref": ref, "want": want, "got": got, "manufacturer_part": pr.get("Manufacturer Part")})
     extra = sorted(set(comps) - set(expect))
+    renamed = detect_renames(comps, expect, extra, missing)
     return {"checked": checked, "weak_no_lcsc": weak, "mismatches": mism, "refs_not_in_plan": extra,
+            "renamed": renamed,
             "plan_refs_not_on_sheet": missing, "bom_flag_issues": bom_flag,
             "pass": checked > 0 and not mism and not extra and not missing and not bom_flag}
 
@@ -116,6 +143,9 @@ def main(argv=None) -> int:
         print("  ✗ 图上有而计划无：", rep["refs_not_in_plan"])
     if rep["plan_refs_not_on_sheet"]:
         print("  ✗ 计划有而图上无：", rep["plan_refs_not_on_sheet"])
+    for x in rep.get("renamed", []):
+        print(f"  ✗ 疑似改名的位号：{x['from']} -> {x['to']}（料号 {x['lcsc']} 相同。"
+              f"编辑器在位号冲突时静默改名：放置返回 ok 但位号已不是你要的——先从源页删除再放，放后按位号读回")
     print(f"身份核对 {rep['checked']} 颗（另 {rep['weak_no_lcsc']} 颗无料号仅核 BOM 标志）：料号不一致 {len(rep['mismatches'])}，"
           f"BOM 标志问题 {len(rep['bom_flag_issues'])}，多 {len(rep['refs_not_in_plan'])}，缺 {len(rep['plan_refs_not_on_sheet'])}"
           + ("  PASS" if rep["pass"] else "  FAIL"))
@@ -125,30 +155,110 @@ def main(argv=None) -> int:
 
 
 def _selftest() -> int:
+    """用例登记 -> 逐条 try -> 汇总。分母 = 登记数（不手抄）；单条失败记进 fails、不中断。
+
+    2026-12-09 之前是 9 条裸 assert + 手写 "9/9"：一条崩后面全不跑，也数不出过了几条；
+    另一处（zone_layout）分母手抄、与调用数对不上过。这里改成结构上不可能对不齐。"""
     plan = {"parts": [{"id": "A", "lcsc": "C6186", "designators": ["U2"]},
                       {"id": "B", "lcsc": "C17414", "designators": ["R1", "R2"]}],
             "non_bom": [{"id": "TP", "lcsc": None, "designators": ["TP1"]}]}
     exp, errs = build_expect(plan)
-    assert not errs and exp == {"U2": "C6186", "R1": "C17414", "R2": "C17414", "TP1": None}
+    nb = {"TP1"}
+
     def C(sup, bom="yes"):
         return {"properties": {"Supplier Part": sup, "Add into BOM": bom}}
     good = {"U2": C("C6186"), "R1": C("C17414"), "R2": C("C17414"), "TP1": C(None, "no")}
-    nb = {"TP1"}
-    assert check(good, exp, nb)["pass"], "正例必须通过"
-    bad = dict(good, U2=C("C2891839"))
-    assert not check(bad, exp, nb)["pass"], "变异：U2 放成被否决的 C2891839 必须失败（12-09 真实事故）"
-    bad = dict(good, TP1=C(None, "yes"))
-    assert not check(bad, exp, nb)["pass"], "变异：测试盘 Add into BOM=yes 必须失败"
-    assert not check(dict(good, R9=C("C17414")), exp, nb)["pass"], "变异：多一颗必须失败"
-    assert not check({k: v for k, v in good.items() if k != "R2"}, exp, nb)["pass"], "变异：少一颗必须失败"
-    assert not check({}, exp, nb)["pass"], "变异：空图必须失败（防恒真）"
-    assert not check(dict(good, R2=C("C17513")), exp, nb)["pass"], "变异：料号错必须失败"
-    exp2, _ = build_expect(plan, {"R2": "C17513"})
-    assert exp2["R2"] == "C17513", "豁免应覆盖计划"
-    e3, err3 = build_expect(plan, {"ZZ": "C1"})
-    assert err3, "变异：豁免指向不存在的位号必须报错"
-    print("check_sch_identity selftest: 9/9")
-    return 0
+    exp_r, _ = build_expect({"parts": [{"id": "SW", "lcsc": "C3316924", "designators": ["SW00", "SW01"]}]})
+
+    def must(cond, msg):
+        if not cond:
+            raise AssertionError(msg)
+
+    def must_fail(rep, msg):
+        must(not rep["pass"], msg + "（却通过了）")
+
+    cases: list[tuple[str, object]] = []
+
+    def case(name, fn):
+        cases.append((name, fn))
+
+    # ---- 既有 9 条（语义不变）
+    case("计划展开",
+         lambda: must(not errs and exp == {"U2": "C6186", "R1": "C17414", "R2": "C17414", "TP1": None},
+                      "expect 键不符 %r / errs=%r" % (exp, errs)))
+    case("正例通过", lambda: must(check(good, exp, nb)["pass"], "正例必须通过"))
+    case("变异：U2 放成被否决的 C2891839（12-09 真实事故）",
+         lambda: must_fail(check(dict(good, U2=C("C2891839")), exp, nb), "必须失败"))
+    case("变异：测试盘 Add into BOM=yes",
+         lambda: must_fail(check(dict(good, TP1=C(None, "yes")), exp, nb), "必须失败"))
+    case("变异：多一颗", lambda: must_fail(check(dict(good, R9=C("C17414")), exp, nb), "必须失败"))
+    case("变异：少一颗",
+         lambda: must_fail(check({k: v for k, v in good.items() if k != "R2"}, exp, nb), "必须失败"))
+    case("变异：空图（防恒真）", lambda: must_fail(check({}, exp, nb), "必须失败"))
+    case("变异：料号错", lambda: must_fail(check(dict(good, R2=C("C17513")), exp, nb), "必须失败"))
+
+    def _dev():
+        exp2, _ = build_expect(plan, {"R2": "C17513"})
+        must(exp2["R2"] == "C17513", "豁免应覆盖计划")
+        e3, err3 = build_expect(plan, {"ZZ": "C1"})
+        must(bool(err3), "变异：豁免指向不存在的位号必须报错")
+    case("豁免覆盖 + 豁免指向不存在位号报错", _dev)
+
+    # ---- 新增：静默改名（2026-12-09 探针真实行为）
+    def _renamed():
+        # 第二页放置时位号冲突 → 编辑器静默把 SW00 改成 SW1。必须 FAIL，且要点名是改名。
+        renamed = {"SW1": C("C3316924"), "SW01": C("C3316924")}
+        rr = check(renamed, exp_r, set())
+        must_fail(rr, "变异：静默改名必须失败")
+        must(rr["renamed"] == [{"from": "SW00", "to": "SW1", "lcsc": "C3316924"}], "改名要被点名：%r" % rr["renamed"])
+    case("变异：静默改名 SW00->SW1 必须失败且点名", _renamed)
+
+    def _not_rename_lcsc():
+        # 多出的件料号与任何缺失位号都不同 → 不是改名，是单纯多放了一颗
+        r2 = check({"SW1": C("C9999999"), "SW01": C("C3316924")}, exp_r, set())
+        must_fail(r2, "多一颗必须失败")
+        must(r2["renamed"] == [], "料号不同不得误报改名：%r" % r2["renamed"])
+    case("反例：料号不同不误报改名", _not_rename_lcsc)
+
+    def _not_rename_nolcsc():
+        # 缺失位号在计划里没有料号（系统库件）→ 无依据配对
+        exp_w, _ = build_expect({"parts": [{"id": "TP", "lcsc": None, "designators": ["TP1", "TP2"]}]})
+        r3 = check({"TP9": C(None, "no"), "TP2": C(None, "no")}, exp_w, {"TP1", "TP2", "TP9"})
+        must_fail(r3, "TP1 缺失必须失败")
+        must(r3["renamed"] == [], "无料号不得配成改名：%r" % r3["renamed"])
+    case("反例：无料号不配成改名", _not_rename_nolcsc)
+
+    def _rename_good():
+        r4 = check(good, exp, nb)
+        must(r4["pass"] and r4["renamed"] == [], "正例不得有 renamed")
+    case("正例无 renamed", _rename_good)
+
+    def _rename_ambiguous():
+        # 两颗同料号同时缺失、又多出两颗同料号 → 「谁改成谁」无依据，不得给顺序依赖的猜测
+        r5 = check({"SW1": C("C3316924"), "SW2": C("C3316924")}, exp_r, set())
+        must_fail(r5, "两颗都缺必须失败")
+        must(r5["renamed"] == [], "多对多歧义不得报成确定的改名：%r" % r5["renamed"])
+    case("反例：多对多歧义不报成确定改名", _rename_ambiguous)
+
+    def _rename_no_reuse():
+        # 1 缺 2 多同料号：恰好 1 条改名（SW00->SW1）；缺失的那颗不得被第二条改名再共用一次
+        exp1, _ = build_expect({"parts": [{"id": "SW", "lcsc": "C3316924", "designators": ["SW00"]}]})
+        r7 = check({"SW1": C("C3316924"), "SW2": C("C3316924")}, exp1, set())
+        must_fail(r7, "SW2 是多放的必须失败")
+        must(r7["renamed"] == [{"from": "SW00", "to": "SW1", "lcsc": "C3316924"}],
+             "一缺失不被两条改名共用：%r" % r7["renamed"])
+    case("反例：一缺失不被两条改名共用", _rename_no_reuse)
+
+    fails = []
+    for name, fn in cases:
+        try:
+            fn()
+        except Exception as e:  # noqa: BLE001 —— 单条失败只记录，不中断
+            fails.append((name, "%s: %s" % (type(e).__name__, str(e)[:160])))
+    for name, msg in fails:
+        print("  [失败] %s —— %s" % (name, msg), file=sys.stderr)
+    print(f"check_sch_identity selftest: {len(cases) - len(fails)}/{len(cases)}")
+    return 0 if not fails else 1
 
 
 if __name__ == "__main__":

@@ -1,0 +1,35 @@
+{
+ "checked": 40,
+ "weak_no_lcsc": 24,
+ "mismatches": [
+  {
+   "ref": "R4",
+   "want": "C17507",
+   "got": "C25270",
+   "manufacturer_part": "0805W8F1800T5E"
+  },
+  {
+   "ref": "U2",
+   "want": "C6186",
+   "got": "C82942",
+   "manufacturer_part": "ME6211C33M5G-N"
+  },
+  {
+   "ref": "U3",
+   "want": "C2678522",
+   "got": "C152631",
+   "manufacturer_part": "BCR401UE6327"
+  }
+ ],
+ "refs_not_in_plan": [],
+ "renamed": [],
+ "plan_refs_not_on_sheet": [
+  "C6",
+  "Q1",
+  "R7",
+  "TP1",
+  "TP2"
+ ],
+ "bom_flag_issues": [],
+ "pass": false
+}
