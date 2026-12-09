@@ -86,7 +86,10 @@ def run_cmd(spec: dict, project: Path, skill: Path, cwd: Path) -> dict:
         return {"result": "fail", "detail": f"超时 {spec.get('timeout', 900)}s"}
     tail = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-6:]
     ok = (r.returncode == 0)
-    return {"result": "pass" if ok else "fail", "exit": r.returncode,
+    # 退出码 2 = 脚本自己声明「输入错误」（文件没生成/坏 JSON），与「设计不通过」1 分开记（library-rules §18）。
+    # 门禁结论一样是不通过——不能因为读回文件没生成就放行——但评审记录里要能分清是哪类问题。
+    result = "pass" if ok else ("input_error" if r.returncode == 2 else "fail")
+    return {"result": result, "exit": r.returncode,
             "detail": "\n".join(l for l in tail if l.strip())}
 
 
@@ -175,10 +178,10 @@ def check_gate(gate: dict, project: Path, skill: Path, accept_unverified: str | 
                     "result": "fail", "detail": "这道门没有任何检查项，不能判通过"}]
         return {"gate": gate["gate"], "title": gate.get("title", ""), "stage": gate.get("stage", ""),
                 "results": results, "verdict": "不通过",
-                "summary": {"pass": 0, "fail": 1, "unverified": 0, "skipped": 0}}
+                "summary": {"pass": 0, "fail": 1, "input_error": 0, "unverified": 0, "skipped": 0}}
 
-    n = {k: sum(1 for r in results if r["result"] == k) for k in ("pass", "fail", "unverified", "skipped")}
-    if n["fail"]:
+    n = {k: sum(1 for r in results if r["result"] == k) for k in ("pass", "fail", "input_error", "unverified", "skipped")}
+    if n["fail"] or n["input_error"]:
         verdict = "不通过"
     elif n["unverified"]:
         verdict = "待人工确认"
@@ -193,7 +196,7 @@ def check_gate(gate: dict, project: Path, skill: Path, accept_unverified: str | 
 
 def exit_code(report: dict) -> int:
     s = report["summary"]
-    if s["fail"]:
+    if s["fail"] or s.get("input_error", 0):
         return 1
     if s["unverified"]:
         return 2
@@ -202,7 +205,7 @@ def exit_code(report: dict) -> int:
     return 0
 
 
-MARK = {"pass": "通过", "fail": "失败", "unverified": "未验证", "skipped": "跳过"}
+MARK = {"pass": "通过", "fail": "失败", "input_error": "输入错误", "unverified": "未验证", "skipped": "跳过"}
 
 
 def render_markdown(report: dict, project: Path, doc_no: str) -> str:
@@ -216,7 +219,8 @@ def render_markdown(report: dict, project: Path, doc_no: str) -> str:
     L.append(f"| {doc_no} | v1 | {today} | {'评审中' if report['verdict'] != '通过' else '待批准'} | "
              f"Agent（gate_check.py） | 待用户确认 |")
     L.append("")
-    L.append(f"**结论：{report['verdict']}**　通过 {s['pass']} / 失败 {s['fail']} / 未验证 {s['unverified']} / 跳过 {s['skipped']}")
+    L.append(f"**结论：{report['verdict']}**　通过 {s['pass']} / 失败 {s['fail']} / 输入错误 {s.get('input_error', 0)} / "
+             f"未验证 {s['unverified']} / 跳过 {s['skipped']}")
     L.append("")
     L.append("| 检查项 | 内容 | 类型 | 结果 | 依据 |")
     L.append("|---|---|---|---|---|")
@@ -281,6 +285,19 @@ def selftest() -> int:
         # 命令失败
         r = check_gate(g([{"id": "a", "type": "cmd", "title": "必败命令", "cmd": "python -c \"import sys; sys.exit(1)\""}]), proj, skill)
         case("命令退出码 1 → 失败，退出码 1", r["verdict"] == "不通过" and exit_code(r) == 1)
+        # 命令退出码 2 = 脚本声明输入错误：与「设计失败」分开计数，但门同样不通过（2026-12-09 G3-12 事故）
+        r = check_gate(g([{"id": "a", "type": "cmd", "title": "输入错误命令", "cmd": "python -c \"import sys; sys.exit(2)\""},
+                          {"id": "b", "type": "cmd", "title": "必败命令", "cmd": "python -c \"import sys; sys.exit(1)\""}]), proj, skill)
+        case("命令退出码 2 → 记「输入错误」且与「失败」分开计数；门仍不通过、退出码 1",
+             r["results"][0]["result"] == "input_error" and r["results"][1]["result"] == "fail"
+             and r["summary"]["input_error"] == 1 and r["summary"]["fail"] == 1
+             and r["verdict"] == "不通过" and exit_code(r) == 1
+             and MARK["input_error"] == "输入错误")
+        # 只有输入错误、没有失败项：也不能放行（不能因为读回文件没生成就判门通过）
+        r = check_gate(g([{"id": "a", "type": "cmd", "title": "输入错误命令", "cmd": "python -c \"import sys; sys.exit(2)\""}]), proj, skill)
+        case("只有输入错误 → 门不通过，退出码 1", r["verdict"] == "不通过" and exit_code(r) == 1 and r["summary"]["fail"] == 0)
+        # 旧评审记录（summary 无 input_error 键）仍能算退出码
+        case("旧记录无 input_error 键 → exit_code 不崩", exit_code({"summary": {"pass": 1, "fail": 0, "unverified": 0, "skipped": 0}}) == 0)
         # 证据不符
         r = check_gate(g([{"id": "b", "type": "assert", "title": "证据不符", "file": "ev/bad.json",
                            "equals": {"real_violations": 0}, "empty_list": ["bad"]}]), proj, skill)

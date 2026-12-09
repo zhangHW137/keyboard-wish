@@ -127,8 +127,12 @@ def zone_plan() -> dict:
 # 文字框模型（图纸单位）。锚点=【EDA 读回的真实位置】，不是经验框：
 #   位号/值：Attribute 图元（align 3 = 左下角），偏移是每种符号的常量，由 attr_text_offsets.py 读回；
 #   网标：wire 端点 NET 属性（LEFT_BOTTOM），锚点 = 引线端点，rotation 决定朝向；
-#   字号：渲染图量得字高 5–6.5，取 9 为保守上界（框偏大只会多报不会漏报）。
+#   字号：不用经验值。首版「字高 9 / ASCII 0.55」虚胖约 1.5 倍，把 6 条好布局误报成叠字；标定值见 TXT_H / GLYPH_W。
 #   2026-12-09 事故：R2/R3 纵向间距 20 → R2 值底 y=695 与 R3 位号底 y=695 同高，叠成一团，而旧断言全绿。
+# 矩阵区（SW + 下方 30 处的 D）的第一硬约束是【SW–D 纵向偏移】，不是行高/列距（2026-12-09 可行性探针，Temp 留档）：
+#   偏移 30–45 时 SW 朝下引脚的 K 竖标必撞 D 位号（每键 1 处，行高列距拉到多大都在）；50–55 为 0 叠字；
+#   ≥ 60 则 D 值反撞上一行 SW 位号。可行窗口是区间，行高须与偏移联动（off 50 → 行高 ≥ 75）。
+#   单页 A4 右列（power 190 + backlight 211 + matrix 264 + 间隙 35 = 700，可用 825）已排满，矩阵 0 叠字最小占位 455×296 放不进 440×264。
 TXT_H = 6            # 真实字高：渲染图隔离量得 5–5.5（R4 / 10kΩ / 3V3 / BL_EN 四条一致），取 6
 GLYPH_W = 6          # 真实字符宽：数字/小写 4.0、大写 6.5（3V3 宽 19.5/3），取 6；竖排字长 = 同字串横排宽
 
@@ -194,6 +198,51 @@ def check_text_overlaps(items, geometry, comps, attr_offsets, labels_by_ref):
             if boxes_overlap(a, b):
                 hits.append((a[4], a[5], b[4], b[5]))
     return hits
+
+# ---- BEGIN matrix_feasibility ----
+def matrix_feasibility(col_pitch, row_pitch, sw_d_off, sw_value_shown=True, rows=4, cols=6):
+    """矩阵区（rows×cols 键，每键 SW + 正下方 sw_d_off 处的 D）在文字框模型下的叠字数与占位。
+
+    可行性探针：回答「这组 (列距, 行高, SW–D 偏移) 放下去叠不叠字、占多大」，用于方案提出前先算可行解个数
+    （0 解的方案不标推荐）。网标端点按 wire_sch 的画法重建（引线 10、竖排向上、贴引线左侧），
+    位号/值偏移用真实常量。只算矩阵区自身，不含区块标题/边框。
+
+    返回 (n_overlaps, kinds, (w, h))。kinds = {"种类": 条数}，种类把行列号归一成 #（如 "位号:D#|网标:K#"）。
+    已知边界（2026-12-09 标定）：sw_d_off 30–45 → 每键 1 处「D 位号 × K 竖标」；50–55 → 0；≥ 60 → 「上一行 SW 位号 × D 值」。
+    行高须与偏移联动（off 50 → 行高 ≥ 75，off 60 → ≥ 85）。"""
+    import re
+    off_sw = {"Designator": [15, -5], "Name": [15, -15, "MX1A-11NW"]}
+    off_d = {"Designator": [-10, 10], "Name": [-10, -20, "1N4148W"]}
+    boxes, xs, ys = [], [], []
+    for r in range(rows):
+        for c in range(cols):
+            x, y = c * col_pitch, -r * row_pitch
+            if sw_value_shown:
+                sw_off = off_sw
+            else:
+                sw_off = {"Designator": off_sw["Designator"]}
+            # SW 两引脚 (x±10, y−20) 朝下 → 引线 10 → 竖标 270；网名 COL<c> / K<r><c>
+            sw_lead = [(f"COL{c}", x - 10, y - 30, 270), (f"K{r}{c}", x + 10, y - 30, 270)]
+            n0 = len(boxes)
+            boxes += text_boxes({"designator": f"SW{r}{c}", "x": x, "y": y}, sw_off, sw_lead)
+            # D 在 (x, y−off)，两引脚 (x±20) 水平 → 引线向外 10 → 竖标 90；K 在左、ROW 在右
+            dy = y - sw_d_off
+            d_lead = [(f"K{r}{c}", x - 30, dy, 90), (f"ROW{r}", x + 30, dy, 90)]
+            boxes += text_boxes({"designator": f"D{r}{c}", "x": x, "y": dy}, off_d, d_lead)
+            for b in boxes[n0:]:   # 只取本键新增的框（SW 2–3 个 + D 4 个）
+                xs += [b[0], b[2]]
+                ys += [b[1], b[3]]
+    norm = lambda s: re.sub(r"\d+", "#", s)
+    hits, kinds = 0, {}
+    for i in range(len(boxes)):
+        for j in range(i + 1, len(boxes)):
+            if boxes_overlap(boxes[i], boxes[j]):
+                hits += 1
+                k = "|".join(sorted((f"{boxes[i][4]}:{norm(boxes[i][5])}", f"{boxes[j][4]}:{norm(boxes[j][5])}")))
+                kinds[k] = kinds.get(k, 0) + 1
+    return hits, kinds, (max(xs) - min(xs), max(ys) - min(ys))
+# ---- END matrix_feasibility ----
+
 
 def check_overlap(items, geometry, zones, pin_tops=None, note_lines=None) -> list[str]:
     """器件 fullBBox 彼此不重叠；落在所属区块 bbox 内；不侵入标题带；区块边框互不相交。
@@ -305,7 +354,32 @@ def _selftest() -> int:
     expect(glyph_width("COL0") == 24 and glyph_width("3V3") == 18 and glyph_width("中") == 12, "T6 glyph_width 标定值")
     # T7 无偏移数据的器件被跳过而不是崩
     expect(check_text_overlaps([{"designator": "ZZ", "x": 1, "y": 1}], geo, None, off, None) == [], "T7 缺偏移的器件跳过")
-    print(f"zone_layout selftest: {7 - len(fails)}/7" + (f"，失败：{fails}" if fails else ""))
+    # ---- BEGIN matrix selftest ----
+    # T8–T10 矩阵可行性探针的可行【窗口】（2026-12-09 标定：SW–D 偏移是第一硬约束，窗口是区间不是越大越好）
+    n30, k30, _ = matrix_feasibility(90, 80, 30)
+    # off 30 的三类撞字都要在场：D 位号 × (SW 的) K 竖标 / SW 值 × D 的 ROW 竖标 / SW 值 × K 竖标。
+    # 只钉第一类会让「把 D 网标清空」这个变异漏网（2026-12-09 反向变异 M-E' 实测）。
+    expect(n30 > 0 and all(any(a in k and b in k for k in k30) for a, b in (("位号:D#", "网标:K#"), ("值:SW#", "网标:ROW#"), ("值:SW#", "网标:K#"))),
+           "T8 SW–D 偏移 30：三类撞字都在场（D 位号×K 竖标 / SW 值×ROW 竖标 / SW 值×K 竖标）")
+    n50, k50, wh50 = matrix_feasibility(90, 75, 50)
+    expect(n50 == 0 and wh50[0] > 0 and wh50[1] > 0, "T9 SW–D 偏移 50 + 行高 75：0 叠字（可行窗口内）")
+    n60, k60, _ = matrix_feasibility(90, 80, 60)
+    expect(n60 > 0 and any("位号:SW#" in k and "值:D#" in k for k in k60), "T10 SW–D 偏移 60 + 行高 80：D 值反撞上一行 SW 位号（窗口有上界）")
+    n60b, _, _ = matrix_feasibility(90, 85, 60)
+    expect(n60b == 0, "T10b 偏移 60 配行高 85：0 叠字（行高与偏移联动）")
+    # T11/T12 输入错误退出码 2 ≠ 设计不通过 1（2026-12-09：G3-12 缺 位号锚点 文件被门禁记成「设计失败」）
+    import tempfile, os
+    with tempfile.TemporaryDirectory() as td:
+        bad = os.path.join(td, "bad.json"); open(bad, "w", encoding="utf-8").write("{not json")
+        expect(main(["--geometry", os.path.join(td, "nope.json"), "--placement-meta", bad, "--out", os.path.join(td, "o.json")]) == 2,
+               "T11 输入文件不存在 → 退出码 2（不是 1）")
+        try:   # 预检失效时会抛 JSONDecodeError；包一层让它体现为 ✗ 而不是整个 selftest 崩溃
+            rc12 = main(["--geometry", bad, "--placement-meta", bad, "--out", os.path.join(td, "o.json")])
+        except Exception as e:   # noqa: BLE001
+            rc12 = "EXC:" + type(e).__name__
+        expect(rc12 == 2, "T12 输入不是合法 JSON → 退出码 2（不是异常/1）")
+    # ---- END matrix selftest ----
+    print(f"zone_layout selftest: {14 - len(fails)}/14" + (f"，失败：{fails}" if fails else ""))
     return 1 if fails else 0
 
 def main(argv=None) -> int:
@@ -333,6 +407,21 @@ def main(argv=None) -> int:
     ap.add_argument("--attr-offsets", default=None, help="attr_text_offsets.py 的输出（位号/值真实锚点偏移）。给出则检查文字框不重叠")
     ap.add_argument("--netlist", default=None, help="网表（网名）。与 --comps/--attr-offsets 一起给出时网标也纳入文字框检查")
     ns = ap.parse_args(argv)
+
+    # 输入文件预检：缺文件 / 坏 JSON 是「输入错误」退出码 2，不是「设计不通过」1（library-rules §18）。
+    # 2026-12-09 事故：G3-12 引用的 位号锚点_P1.json 尚未生成，FileNotFoundError → 退出码 1，
+    # 门禁把它记成「设计失败」，与真的叠字混在一起。
+    _inputs = [("geometry", ns.geometry), ("placement-meta", ns.placement_meta)]
+    _inputs += [(k, getattr(ns, k)) for k in ("lib_devices", "allow_deviation", "comps", "attr_offsets", "netlist") if getattr(ns, k)]
+    for _name, _p in _inputs:
+        if not Path(_p).is_file():
+            print(f"输入错误：--{_name.replace('_', '-')} 指向的文件不存在：{_p}", file=sys.stderr)
+            return 2
+        try:
+            json.loads(Path(_p).read_text(encoding="utf-8"))
+        except (ValueError, OSError) as e:
+            print(f"输入错误：--{_name.replace('_', '-')} 不是合法 JSON（{type(e).__name__}）：{_p}", file=sys.stderr)
+            return 2
 
     geo = json.loads(Path(ns.geometry).read_text(encoding="utf-8"))
     meta = json.loads(Path(ns.placement_meta).read_text(encoding="utf-8"))

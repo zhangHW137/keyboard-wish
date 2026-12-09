@@ -104,9 +104,12 @@ def pick_from_plan(plan_doc: dict, registry: dict) -> tuple[str, str]:
     by_lcsc = {str(v.get("lcsc")): k for k, v in registry.items() if not k.startswith("_")}
     hits = []
     for p in parts:
-        role = str(p.get("role", ""))
-        if not ("LDO" in role.upper() or "稳压" in role):
-            continue                                   # 只按 role 判定是不是 LDO；料号只用来回登记表查
+        role = str(p.get("role", "")).strip()
+        # 只认 role 的【类别词】：以 LDO / 稳压 开头。括号里的用途说明不算——
+        # 2026-12-09 事故：电容 role「电容 10uF 10V 0805（LDO 输入 / 3V3 储能）」被子串匹配当成 LDO，
+        # 门禁 G2-09 报「LDO 料号 C15850 不在登记表」，真 LDO（AMS1117 C6186）根本没被核到。
+        if not (role.upper().startswith("LDO") or role.startswith("稳压")):
+            continue                                   # 料号只用来回登记表查，不参与「是不是 LDO」
         lcsc = str(p.get("lcsc"))
         if lcsc not in by_lcsc:
             raise ValueError(f"BOM 计划里 LDO 料号 {lcsc}（{role}）不在 ldo_candidates.json 登记表——换料后必须先登记手册值")
@@ -250,6 +253,13 @@ def selftest() -> int:
         t(label, raised, True)
     # 反向变异：一颗非 LDO 的料，料号恰好在登记表里也不得被当成 LDO
     t("料号在登记表但 role 不是 LDO → 不被选中", pick_from_plan(plan({"role": "电阻 10kΩ", "lcsc": "C6186"}, R3), REG)[1], "C82942")
+    # 真实 BOM 形态：电容 role 的括号说明里含「LDO」——不得被当成 LDO 候选（2026-12-09 G2-09 事故）
+    try:   # 判定退回子串匹配时会抛 ValueError（把电容当 LDO → 料号未登记）；包一层让它体现为一条失败而不是整个 selftest 崩
+        got_cap = pick_from_plan(plan({"role": "电容 10uF 10V 0805（LDO 输入 / 3V3 储能）", "lcsc": "C15850"},
+                                      {"role": "LDO 3.3V 1A SOT-223", "lcsc": "C6186"}), REG)
+    except ValueError as e:
+        got_cap = "EXC:" + str(e)[:80]
+    t("电容 role 括号里含 LDO（真实 BOM 写法）→ 不被当成 LDO", got_cap, ("AMS1117-3.3", "C6186"))
     bad = [x for x in rows if not x[1]]
     for n, okk, got in rows:
         print(f"[{'通过' if okk else '失败'}] {n}: {got}")

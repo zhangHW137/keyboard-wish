@@ -197,3 +197,61 @@ const bytes = new Uint8Array(await f.arrayBuffer());           // File 不能过
 ```
 
 后台 CLI 会话 `getCurrentRenderedAreaImage()` 返回 `{}`，**截图留档用 `renderRegion`**，不依赖屏幕。
+
+
+## 13. 图面文字不叠字：真实锚点 + 可行性探针（2026-12-09 补）
+
+**事故**：原理图全图缩略看着干净，放大到单个键位后每键 3–4 处叠字（矩阵区 83 处），而旧的包围盒断言全绿——因为位号/值文字根本不在断言里。
+
+### 13.1 位号/值的锚点是读回来的，不是经验框
+
+位号/值是 `ISCH_PrimitiveAttribute` 图元（`key="Designator"` / `"Name"`），锚点 = 左下角（align 3），**偏移是每种符号的常量**（同型号 24 颗完全一致）。用 `attr_text_offsets.py --session` 读回，不手填：
+
+| 符号 | 位号偏移 | 值偏移 | 备注 |
+|---|---|---|---|
+| R | (−10, +5) | (−10, −15) | |
+| C / D | (−10, +10) | (−10, −20) | |
+| SW | (+15, −5) | (+15, −15) | 值是模板 `={Manufacturer Part}` → 显示 `MX1A-11NW` |
+| J1 / LCD1 | (−25, +65) | (−25, −75) | |
+| U1 | (−75, +130) | (−75, −155) | 值显示 `2.4GHz` |
+| U3 | (−25, +40) | (−25, −40) | 值落在引线端点高度 → 要单独挪 |
+| Q1 | (+30, 0) | (+30, −10) | |
+
+首版经验框（字高 9、ASCII 0.55）**虚胖 1.5 倍，把 6 条好布局误报成叠字**。字宽标定值（渲染图隔离量 4 条一致）：字高 **6**、ASCII 字符 **6**/全角 **12**（数字/小写实际 4.0、大写 6.5）。
+
+### 13.2 网标不是独立图元
+
+网标 = wire 端点的 `key:"NET"` 属性，锚点 = 引线端点，rotation 0/90/180/270。**竖排 rot 90 与 270 的字都从端点向上伸、贴引线左侧**（270 因避免倒置而翻转）——首版把 270 算成向下伸，方向反了。Source 层没有读网标的接口，读回靠 `wire_sch.build()` 的 `zip(wires, labels)`。
+
+### 13.3 断言与它的变异（`zone_layout.py --selftest`，12 条）
+
+`check_text_overlaps`：位号/值/网标文字框两两不相交（相贴不算）。每条 selftest 对应渲染图上真实出现过的叠字；8 个反向变异（竖标方向 / D 位号偏移 / SW 值位置 / 判重叠恒假 / D 网标清空或横排 / SW 网标清空 / 列距失效）全部触发。
+
+- **T8 曾写得偏窄**：只钉「D 位号 × K 竖标」一类，把 D 网标清空的变异全绿漏网。加严为三类都在场（D 位号×K 竖标 / SW 值×ROW 竖标 / SW 值×K 竖标）后才触发。
+- **变异锚点要逐字符核**：锚点少一个 `}` 时 `count==0`，脚本若不 assert 就等于没变异却报「全绿」。变异脚本必须 `try/finally` 还原 + 断言锚点命中恰为 1 + 还原后核验。
+- selftest 的分母从 `expect(` 调用数算，不手抄（原文写 7/7，实际 8 次调用）。
+
+### 13.4 可行性探针：`matrix_feasibility(列距, 行高, SW–D 偏移, 值是否显示)`
+
+**方案提出前先算可行解个数，0 解不标推荐。** 矩阵区的结论（断言同一模型）：
+
+| SW–D 纵向偏移 | 结果 | 最小 0 叠字行高 |
+|---|---|---|
+| 30–45（现布局 30） | 每键必撞：SW 朝下引脚的 K 竖标向上伸 18，扫过 D 位号行 | 无解 |
+| **50–55** | **0 叠字** | 75 |
+| ≥ 60 | D 值反撞上一行 SW 位号 | 85 |
+
+- **第一硬约束是 SW–D 偏移，不是行高/列距**；可行窗口是**区间**（有上界），行高必须与偏移联动。
+- 0 叠字最小占位 **455×296**（列距 70 是布线下限：60 时相邻二极管引线端点相接）。原区块 440×264 **放不下**（宽差 15、高差 32）。
+- **单页 A4 无解是硬约束**：右列 power 190 + backlight 211 + matrix 264 + 间隙 35 = 700，可用 825，顶上只剩 25；backlight/power 已压到 0 叠字，挤不出 35。
+- 冲突全在 **SW 一侧**（朝下引脚 + 竖排网标向上伸）；D 自己的网标竖排/横排不改变撞字数。要缩网标字号只需处理 SW 的 48 条，不是全部 187 条。
+- 探针自身的坑：`extent()` 返回 `(minx,miny,maxx,maxy)`，解包成 `x0,y0,x1,y1` 后高度算成负数、A4 判据恒真——占位必须 `assert > 0`。
+
+### 13.5 图页与图框（多页方案的接口事实）
+
+- 建页：`eda.dmt_Schematic.createSchematicPage(schematicUuid)` → 图页 UUID（beta，async）；复制页：`copySchematicPage(schematicPageUuid, schematicUuid?)`；改名：`modifySchematicPageName`；标题栏：`modifySchematicPageTitleBlock(showTitleBlock?, titleBlockData?)`（需先 `openDocument` 让焦点落到目标页）。**都不能选图框。** 2026-12-09 事故：先凭 `IDMT_SourceSchematicAddPageOptions` 的类型名猜成 `dmt_SourceProject.addSchematicPage`，该类不存在——离线格式的 `*Options` 类型名 ≠ 运行时 API，方法名必须 `doc api --class-name <类> ` 查。
+- 图框是**器件**（`componentType:"sheet"`，`DeviceName` = `{"name":"Drawing-Symbol_A4","uuid":...}`），不是页面属性；工程 `default_sheet` 指向它。换 A3 = 换图框器件。
+- 系统库图框符号（`lib_Symbol.search('', undefined, [], ELIB_SymbolType.DRAWING, 50, 1)`，共 25 个）：默认族 `Drawing-Symbol_A0…A5`（分类「特殊器件」）；另有 `Sheet-Symbol_*`、`Drawing_A4/A5`、`Drawing-Symbol-Sim_A4`。`Drawing-Symbol_A3` uuid `b3ee1e6e9a054ea393eb4634fec943c6`（**符号** uuid；工程里登记的是**器件** uuid，两者命名空间不同，不能直接替换）。
+- 工程设置 `netLabelCrossPageConnection = True`：平级多页之间**网标直接连通**，不需要层次图页/端口。
+- `.esch2` 每行是 `头JSON||体JSON|`（**行尾多一个 `|`**），解析时 `split("||",1)` 后要去掉尾 `|`；按 `||` 拆完直接 `json.loads` 会整文件报 `Extra data`。
+- `lib_Symbol.search` 非空关键字当前版本抛错 → 空关键字列系统库再按 `name` 筛；`LIB_Symbol.get` 不返回画幅尺寸（只返回属性表），画幅大小**未核实**，A3 尺寸按 ISO 比例推断。

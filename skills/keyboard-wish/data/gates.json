@@ -203,6 +203,22 @@
      "title": "矩阵一致性检查脚本自身变异测试通过",
      "cmd": "python {skill}/scripts/check_matrix.py --selftest",
      "ecr": "ECR-003"
+    },
+    {
+     "id": "G3-11",
+     "type": "cmd",
+     "title": "图面文字框断言脚本自身变异测试通过（位号/值/网标两两不相交；竖标方向、可行窗口各一条）",
+     "cmd": "python {skill}/scripts/zone_layout.py --selftest",
+     "ecr": "ECR-003",
+     "note": "2026-12-09 新增。教训：缩略图看着干净、放大到单个键位每键 3–4 处叠字，而旧包围盒断言全绿——位号/值文字根本不在断言里。12 条用例各对应渲染图上真实出现过的叠字；8 个反向变异（竖标方向/D 位号偏移/SW 值位置/判重叠恒假/D 网标清空或横排/SW 网标清空/列距失效）全部触发。对应 schematic-rules §13"
+    },
+    {
+     "id": "G3-12",
+     "type": "cmd",
+     "title": "图面文字框不重叠：位号/值/网标两两不相交（锚点 = EDA 读回，字宽 6/6 标定）",
+     "cmd": "python {skill}/scripts/zone_layout.py --geometry {project}/符号几何_P1.json --placement-meta {project}/放置清单_P1.json --out {project}/放置清单_P1.regen.json --titles-out {project}/区块标题_P1.regen.json --comps {project}/器件读回_P1.json --attr-offsets {project}/位号锚点_P1.json --netlist {project}/网表_P1_v1.json",
+     "ecr": "ECR-003",
+     "note": "2026-12-09 新增，登记时【不通过】：矩阵区 84 处 + U3 值×BL_SW 1 处。位号锚点_P1.json 由 attr_text_offsets.py --session 读回产生（重放工作副本时落盘）；退出码 1=设计不通过、2=输入错误（library-rules §18）。矩阵区拓扑待用户裁决后转通过。对应 schematic-rules §13"
     }
    ]
   },
