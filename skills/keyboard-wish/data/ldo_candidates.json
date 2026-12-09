@@ -1,0 +1,30 @@
+{
+ "_note": "LDO 手册值登记（会计键盘 v1 选型，2026-12-09）。每个值带 src；没有 src 的值不许进 ldo_check.py。pd_mw.value = null 表示手册写「内部限制」。",
+ "AMS1117-3.3": {
+  "lcsc": "C6186", "package": "SOT-223", "vout": 3.3,
+  "dropout_v": {"typ": 1.0, "max": 1.2, "at_ma": 100, "src": "拓锋 AMS1117 手册（sztuofeng.com/upload/1586940539.pdf）电气特性表：Vdrop IOUT=100mA typ 1.00 / max 1.20 V"},
+  "theta_ja": {"value": 120, "src": "同上 热阻系数表（无散热片）SOT223-3L = 120 ℃/W"},
+  "pd_mw": {"value": null, "src": "同上 极限参数：Pd 内部限制（注1：过热保护）"},
+  "iq_ma": {"typ": 5, "max": 10, "src": "同上：Iq 4.25V≤VIN≤6.5V typ 5 / max 10 mA"},
+  "tj_max_c": {"value": 125, "src": "同上 推荐工作条件：工作结温 -40~125 ℃"},
+  "smt": {"class": "基础库", "tag": "热门", "stock": 1099555, "src": "LCSC 页 6652 / category 页（2026-12-09 快照）"}
+ },
+ "ME6211C33M5G-N": {
+  "lcsc": "C82942", "package": "SOT-23-5", "vout": 3.3,
+  "dropout_v": {"max": 0.1, "src": "ME6211 手册（典型 100 mV @ 100 mA 级）——取保守 0.1 V"},
+  "theta_ja": {"value": 500, "src": "ME6211 手册 V20：SOT-23-5 θJA 500 ℃/W（agent 评审 S-06 查得，2026-12-08）"},
+  "pd_mw": {"value": 250, "src": "ME6211 手册 V20：SOT-23-5 Pd 250 mW"},
+  "iq_ma": {"typ": 0.04, "src": "ME6211 手册：Iq 40 µA"},
+  "tj_max_c": {"value": 125, "src": "按 125 ℃ 估（手册 Tj 上限待核，ECR-003 §1.4 待核项）"},
+  "smt": {"class": "扩展库", "stock": 266533, "src": "bom_v1.json 2026-12-05 快照"}
+ },
+ "XC6220B331MR": {
+  "lcsc": "C54539941", "package": "SOT-23-5", "vout": 3.3,
+  "dropout_v": {"max": 0.06, "at_ma": 300, "src": "Torex XC6220 手册：60 mV @ 300 mA（Vout 3.0）"},
+  "theta_ja": {"value": 250, "src": "**估计值，未核一手**——不得作为选型依据"},
+  "pd_mw": {"value": 600, "src": "distributor 页参数 600 mW（SOT-25）"},
+  "iq_ma": {"typ": 0.025, "src": "LCSC 页 25 µA"},
+  "tj_max_c": {"value": 125, "src": "distributor 页"},
+  "smt": {"class": null, "stock": null, "src": "未查"}
+ }
+}

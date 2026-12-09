@@ -1,0 +1,16 @@
+{
+ "_note": "会计键盘 v1 负载电流（3V3 侧）。每个值带 src，ldo_check.py / backlight_switch_check.py 用。数值不心算，改值须同时改 src。",
+ "ESP32-S3 240MHz 双核128bit 外设全开": {"ma": 107.9, "src": "ESP32-S3-WROOM-1 datasheet v1.8 Table 6-6 Modem-sleep 240MHz Typ2（所有外设时钟开）"},
+ "ESP32-S3 240MHz WAITI 外设全开": {"ma": 47.6, "src": "ESP32-S3-WROOM-1 datasheet v1.8 Table 6-6 240MHz WAITI Typ2（用作上电/空闲估计）"},
+ "ESP32-S3 160MHz WAITI 外设全开": {"ma": 42.3, "src": "ESP32-S3-WROOM-1 datasheet v1.8 Table 6-6 160MHz WAITI Typ2"},
+ "ESP32-S3 Wi-Fi TX 802.11b 峰值": {"ma": 355, "src": "ESP32-S3-WROOM-1 datasheet v1.8 Table 6-4 TX 802.11b 1Mbps @20.5dBm Peak"},
+ "ESP32-S3 Wi-Fi RX": {"ma": 95, "src": "ESP32-S3-WROOM-1 datasheet v1.8 Table 6-4 RX 802.11b/g/n HT20 Peak"},
+ "LCD VDD (ZJY169T-IG01)": {"ma": 10, "src": "ZJY169T-IG01_SPEC.pdf p7"},
+ "_cases": {
+  "HID 最坏（240M 双核 + 外设全开 + LCD）": ["ESP32-S3 240MHz 双核128bit 外设全开", "LCD VDD (ZJY169T-IG01)"],
+  "HID 空闲（240M WAITI + 外设全开 + LCD）": ["ESP32-S3 240MHz WAITI 外设全开", "LCD VDD (ZJY169T-IG01)"],
+  "160MHz WAITI + LCD": ["ESP32-S3 160MHz WAITI 外设全开", "LCD VDD (ZJY169T-IG01)"],
+  "Wi-Fi TX 峰值 + LCD（禁用工况，仅评估）": ["ESP32-S3 Wi-Fi TX 802.11b 峰值", "LCD VDD (ZJY169T-IG01)"],
+  "Wi-Fi RX + LCD（禁用工况，仅评估）": ["ESP32-S3 Wi-Fi RX", "LCD VDD (ZJY169T-IG01)"]
+ }
+}

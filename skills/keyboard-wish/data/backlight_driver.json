@@ -1,0 +1,41 @@
+{
+  "_note": [
+    "背光恒流驱动 BCR401U 的手册值登记。每个值必须带 src（来源 + 定位），缺 src 的值不得进计算。",
+    "现用 BCR401UE6327（Infineon，C152631，已停产）与替代 BCR401UW6-7（Diodes，C2678522）公式参数相同，见 same_formula_as。",
+    "2026-12-09 ECR-003 §1.6。"
+  ],
+  "BCR401UW6-7": {
+    "lcsc": "C2678522",
+    "mpn": "BCR401UW6-7",
+    "vdrop_v": {"value": 0.91, "src": "Diodes DS38542 Rev.3 Electrical Characteristics：V_DROP typ 0.91 V"},
+    "rint_ohm": {"value": 91, "src": "Diodes DS38542 Rev.3：R_INT typ 91 Ω"},
+    "iout_ma": {"min": 10, "max": 100, "src": "Diodes DS38542 Rev.3：Iout 10–100 mA 工作范围"},
+    "vs_min_v": {"value": 1.4, "src": "Diodes DS38542 Rev.3：V_SMIN min 1.4 V（最低压差）"},
+    "gnd_pin_ma": {"value": 0.42, "typ": true, "src": "Diodes DS38542 Rev.3：GND(Enable) 脚电流 typ 420 µA"},
+    "pd_mw": {"value": 1190, "src": "Diodes DS38542 Rev.3：Pd 1190 mW"},
+    "same_formula_as": "BCR401UE6327",
+    "replaces": {"lcsc": "C152631", "mpn": "BCR401UE6327", "reason": "已停产（ECR-003 §1.9）"}
+  },
+  "AO3400A": {
+    "lcsc": "C20917",
+    "mpn": "AO3400A",
+    "vgs_th_v": {"min": 0.65, "max": 1.45, "at_ua": 250, "src": "AOS AO3400A 手册 Rev 3.1：Vgs(th) 0.65–1.45 V @250 µA"},
+    "rds_on_mohm": {"value": 48, "at_vgs_v": 2.5, "src": "AOS AO3400A 手册 Rev 3.1：Rds(on) ≤ 48 mΩ @Vgs 2.5 V（规格测试电压 ≤ 驱动 3.3 V 才算有依据）"},
+    "pd_w": {"value": 1.4, "src": "AOS AO3400A 手册 Rev 3.1：Pd 1.4 W"},
+    "qg_nc": {"value": 7, "src": "AOS AO3400A 手册 Rev 3.1：Qg 7 nC"}
+  },
+  "backlight": {
+    "led_vf_max_v": {"value": 3.2, "src": "屏 ZJY169T-IG01 规格书 背光 Vf 2.8–3.2 V（独立评审_2026-12-08_agent.md L209 转引；页码未核到，实施时补）"},
+    "target_ma": {"value": 60, "src": "屏 ZJY169T-IG01 规格书 p7：背光 3 LED 并联，ILED typ 60 mA、max 90 mA；需求书 v0.5 据此定「BCR401U 外接 18 Ω 设定 60 mA」"},
+    "r4_ohm": {"value": 18, "src": "BOM 计划 id 4b role 18Ω（需求书 v0.5 设计值）；目标料号 C17507（0805W8F180JT5E，EDA 库属性 阻值:18Ω）"},
+    "r4_pd_mw": {"value": 125, "src": "C17507 EDA 库属性：功率 125mW"}
+  },
+  "envelope": {
+    "vbus_nom_v": {"value": 5.0, "src": "USB 2.0 §7.2.1 标称 5 V"},
+    "vbus_host_min_v": {"value": 4.75, "src": "USB 2.0 §7.2.1 主机端口下限 4.75 V"},
+    "vbus_dev_min_v": {"value": 4.40, "src": "USB 2.0 §7.2.1 设备端最坏 4.40 V（线缆压降）"},
+    "usb_unconfigured_ma": {"value": 100, "src": "USB 2.0 §7.2.1.1 未配置设备上限 100 mA"},
+    "gpio_v": {"value": 3.3, "src": "ESP32-S3 VDD_IO 3.3 V"},
+    "vgs_margin_v": {"value": 0.5, "src": "自定设计余量（非手册）：Vgs − Vgs(th)_max ≥ 0.5 V。Vgs(th) 是 250 µA 时的门槛，不是充分导通电压，所以要留余量"}
+  }
+}

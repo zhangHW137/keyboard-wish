@@ -48,7 +48,8 @@ python {skill}/scripts/gate_check.py --gate G3 --project examples/<项目> --out
 | ⓪ 工程创建 | 新建 `.eprj3` 骨架（Board / Schematic / Page / PCB） | `scripts/create_project.py` | 工程 UUID 与各文档 UUID |
 | ① 需求解析 | 把自然语言拆成结构化需求书（键数、主控、屏幕、连接方式、保留引脚）；由功能清单推导键位（数键 → 分档 → 装填） | `references/requirements-template.md`、`references/keymap-rules.md`、`scripts/layout_check.py` | `需求书_vN.md` + `keymap.json`，含验收项 |
 | ② 选型查库 | 按厂商型号前缀检索，记录立创编号与 UUID | `scripts/find_part.py` | 候选表（编号、名称、封装、UUID） |
-| ②b 贴片库存核实 | **EDA 库 ≠ 贴片库**，每颗料两库分别查。贴片库用搜索页 `search?q=<编号>`，唯一判据是「加入购物车」是否可点；无货的料换编号或列「用户自购」 | 浏览器（宽窗口）+ `scripts/smt_stock.py --snapshot` | 两库 BOM 表 |
+| ②b 贴片库存核实 | **EDA 库 ≠ 贴片库**，每颗料两库分别查。贴片库用搜索页 `search?q=<编号>`，唯一判据是「加入购物车」是否可点；无货的料换编号或列「用户自购」。**用户要「常用的料」时，看贴片库基础库归属 + 库存，不看 EDA 库搜索第一行**（`library-rules.md` §14）；被拒过的料要复活须在 ECR 引用旧理由 | 浏览器（宽窗口）+ `scripts/smt_stock.py --snapshot` + `scripts/batch_find.py` | 两库 BOM 表 |
+| ②c 关键计算 | LDO 结温与压差、背光恒流 + 开关 MOSFET、USB 枚举前电流——**脚本判定，参数带来源**，不手算后抄数 | `scripts/ldo_check.py --from-plan`、`scripts/backlight_switch_check.py`、`data/ldo_candidates.json`、`data/loads_esp32s3_keyboard.json`、`data/backlight_driver.json`、`library-rules.md` §16–§17 | 计算报告（G2-08～G2-11） |
 | ③ 规格书核对 | 读原厂规格书，核对封装焊盘与引脚定义 | `scripts/footprint_check.py` | 核对记录（通过/不符） |
 | ③b 机械核对 | 机械件（轴体、连接器）除焊盘外还要核对**定位孔、固定脚孔**。库里的 MX 轴封装普遍只有 2 个引脚孔，5 针轴插不进去 | `scripts/mx5pin_check.py`、`data/mx_switch_5pin_holes.json` | 缺孔清单（坐标、孔径、NPTH） |
 | ④ 原理图 | 网表自检（含 IO 名核对）→ 分区规划（包围盒/标题带/区块间距断言）→ 重建 → 读回引脚 → 取 side → 短引线 + 网络标号 → 标题+边框装饰 → 几何校验 → **DRC** → 渲染留档 → **豁免表反查网表 + 矩阵扫描声明相容** | `check_netlist.py`、`zone_layout.py`、`rebuild_sch.py`、`read_sch.py`、`symbol_geometry.py`、`wire_sch.py`、`decorate_sch.py`、`verify_sch.py`、`sch_drc.py`、`render_sch.py`、`check_matrix.py` | 分区原理图页 + 校验报告 + DRC 报告 + PNG + 矩阵一致性报告 |
@@ -74,9 +75,15 @@ python {skill}/scripts/gate_check.py --gate G3 --project examples/<项目> --out
   - **交叉核对只能保证一致，不能保证正确**：「板 ↔ 计划」（G3-04）与「计划有无出处」（G2-06）是两件事，都要有
   - 发现 A 错要改成 B 时，先核 B 本身对不对——尤其 B 也是自己以前定的
   - 用了某颗芯片，就把它厂商《硬件设计指南》的相关章节逐节过一遍并落进 `basis`；读了其中一句不算读过（串阻「靠近芯片」读了、「22/33Ω」漏了）
+  - **「常用的料」看贴片库基础库归属 + 库存，不看 EDA 库搜索的第一行**（`lib_Device.search` 排序不反映热门；AMS1117 首行 C2891839 是被拒过的料，热门是 C6186）；被拒过的料要复活必须在 ECR 里原文引用旧理由并说明为何推翻（`library-rules.md` §14）
+  - **型号字符串不解码，标称值只认库属性或商城参数表**（`18R0` 与 `180J` 同是 18 Ω）；换料不换封装的证据链是新料 `footprintUuid` == BOM 里旧料的 `eda_footprint_uuid`，板上读回的 16 位 `fpUuid` 是另一个命名空间（`library-rules.md` §15）
 - **技术文档规范** → `references/doc-templates.md`
   - 文档头、签署、修订记录三件不可缺；编号 F/A/P/G/I/ECR 全项目统一；Agent 产出从「评审中」开始
   - 改已确认的需求/选型/网表/引脚先立 ECR，写清改什么、怎么发现的、影响哪些阶段、哪些门要重过
+- **关键计算必须脚本判定，不手算后抄数** → `library-rules.md` §16–§17
+  - LDO：`ldo_check.py --from-plan`（按 BOM 计划自动选颗）判结温与耗散；压差按设备端最坏 4.40 V 核、取手册 max 值，压差不足是 WARN 不是 FAIL（G2-08 自测 / G2-09 实跑）。事故：「ME6211 500 mA 够用」只看电流没算热，SOT-23-5 结温 140 ℃
+  - 背光：`backlight_switch_check.py` 判 I_LED（±10%）、R_EXT 功耗、Q1 的 Rds **规格测试电压 ≤ 驱动电压**、USB 枚举前电流 ≤ 100 mA（G2-10 自测 / G2-11 实跑）。Vgs(th) 余量是必要不充分——2N7002 余量够，但 Rds 只在 10 V 有规格。本项核的是目标方案，板上事实由 G2-07/G3-07 把关
+  - 测试点/测试焊盘**先查装配后可达性再查板上位置**：外壳封闭时板上位置分析得再细也够不到，解法是外壳开探针孔，尽早问用户（`library-rules.md` §16）
 - **库检索规则** → `references/library-rules.md`
   - 关键词带厂商型号前缀；`search` 的立创编号在顶层 `supplierId`，`getByLcscIds` 在 `otherProperty["Supplier Part"]`
   - **`getGeometry` 第二参数是库 UUID**（`footprint.libraryUuid`），误传器件 UUID 返回 `undefined` 不报错

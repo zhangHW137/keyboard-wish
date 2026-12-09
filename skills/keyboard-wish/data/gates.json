@@ -85,6 +85,38 @@
      "type": "cmd",
      "title": "计划 role 里的标称值 == 料号真实标称值（抓「算对值、选错料」：R4 写 18Ω 实选 180Ω）",
      "cmd": "python {skill}/scripts/bom_check.py --plan {project}/bom_v1.json --readback {project}/器件读回_P1.json --check-nominal"
+    },
+    {
+     "id": "G2-08",
+     "type": "cmd",
+     "title": "LDO 热耗与压差核对脚本自身变异测试通过",
+     "cmd": "python {skill}/scripts/ldo_check.py --selftest",
+     "ecr": "ECR-003",
+     "note": "2026-12-09 新增。教训：需求书写「ME6211 500mA 够用」只看了电流没算热，SOT-23-5 θJA 500℃/W → 结温 140℃。对应 library-rules §17"
+    },
+    {
+     "id": "G2-09",
+     "type": "cmd",
+     "title": "计划 LDO 在全部工况下结温不超上限、耗散不超额定（压差不足只 WARN 不计失败）",
+     "cmd": "python {skill}/scripts/ldo_check.py --ldo {skill}/data/ldo_candidates.json --load {skill}/data/loads_esp32s3_keyboard.json --from-plan {project}/bom_v1.json --vbus-min 4.40",
+     "ecr": "ECR-003",
+     "note": "2026-12-09 新增。LDO 型号不硬编码：--from-plan 按 bom_v1.json 里 role 含「LDO」那条的料号到登记表选颗，换料后门禁自动跟着变；换了料没登手册值会直接报错。现状：计划仍是 ME6211（C82942）→ 3 工况 Tj 超限，本项不通过，ECR-003 实施换 AMS1117 后转通过。压差按设备端最坏 4.40V 核（library-rules §17）"
+    },
+    {
+     "id": "G2-10",
+     "type": "cmd",
+     "title": "背光恒流 + 串联 MOSFET 开关核对脚本自身变异测试通过",
+     "cmd": "python {skill}/scripts/backlight_switch_check.py --selftest",
+     "ecr": "ECR-003",
+     "note": "2026-12-09 新增。对应事故：R4 料号 180Ω ≠ 设计 18Ω（背光 15mA）；修对后枚举前 118mA > USB 100mA 且固件关不掉背光"
+    },
+    {
+     "id": "G2-11",
+     "type": "cmd",
+     "title": "背光电流在目标 ±10% 且在恒流 IC 范围内；R_EXT 不超额定；Q1 的 Rds 规格电压 ≤ 驱动电压；枚举前电流 ≤ USB 100mA（压头不足只 WARN）",
+     "cmd": "python {skill}/scripts/backlight_switch_check.py --data {skill}/data/backlight_driver.json",
+     "ecr": "ECR-003",
+     "note": "2026-12-09 新增。注意本项核的是「目标方案算得对不对」，数据文件登记的是目标料号（R4 18Ω / BCR401UW6-7 / AO3400A）——不是板上事实。板上现状 R4=180Ω 由 G2-07/G3-07 把关（板↔计划一致性），两项分工不同、不能互相替代。复现事故：加 --r4 180 应退出码 1"
     }
    ]
   },
