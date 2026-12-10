@@ -36,6 +36,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from eda_cli import find_cli, invoke  # noqa: E402
+from eda_cli import CliError  # noqa: E402
 from sch_pages import DEFAULT_PAGE  # noqa: E402
 
 STUB_MAX = 10
@@ -87,12 +88,20 @@ def build(comps, geometry, nets, stub_max=STUB_MAX):
             c = comps.get(d)
             if c is None:
                 problems.append("网络 %s：器件 %s 不在原理图中" % (net["net"], d)); continue
-            pin = next((p for p in c.get("pins", []) if p["pinNumber"] == pn), None)
+            # pinNumber 归一化成 str 再比：EDA 原始值可能是数字型（verify_sch 侧用 String()，
+            # 两侧不一致会让同一份 comps.json 在 wire_sch 误报「无引脚」而在 verify_sch 正常）
+            pin = next((p for p in c.get("pins", []) if str(p.get("pinNumber")) == pn), None)
             if pin is None:
                 problems.append("网络 %s：%s 无引脚 %s（可用：%s）" % (
                     net["net"], d, pn, [p["pinNumber"] for p in c.get("pins", [])])); continue
             if (d, pn) in seen:
-                problems.append("引脚 %s 同时接入 %s 与 %s" % (ref, seen[(d, pn)], net["net"])); continue
+                prev = seen[(d, pn)]
+                if prev == net["net"]:
+                    # 同一网络里重复列同一脚：只是冗余，不是短路，报文要能区分
+                    problems.append("引脚 %s 在网络 %s 里重复列出（冗余，非短路）" % (ref, net["net"]))
+                else:
+                    problems.append("引脚 %s 同时接入 %s 与 %s（短路）" % (ref, prev, net["net"]))
+                continue
             seen[(d, pn)] = net["net"]
             g = (geometry.get(d) or {}).get("pins", [])
             gp = next((p for p in g if str(p.get("pinNumber")) == pn), None)
@@ -118,13 +127,17 @@ def build(comps, geometry, nets, stub_max=STUB_MAX):
     for net, d, pn, side, px, py in plan:
         horiz = side in ("left", "right")
         key = ("h" if horiz else "v", py if horiz else px)
-        n = int(max(2, math.floor(min(stub_max, nbr[key]))))
+        # 长度必须落在 5 栅格上：下限取 5（旧写法 max(2, ...) 在间距 2~9 时算出的
+        # 2/3/4 都不是 5 的倍数，末端落在非栅格点 -> DRC NETOBJECTONGRID）。
+        # 空间不够 5 就按 5 画——宁可比邻居长也不能出非栅格点；若因此与邻居重叠，
+        # 下面的重叠断言会拦下，换拓扑而不是换参数。
+        n = int(max(5, math.floor(min(stub_max, nbr[key]) / 5.0) * 5))
         vx, vy = VEC[side]
         ex, ey = px + vx * n, py + vy * n
         wires.append({"line": [px, py, ex, ey], "net": net, "ref": "%s.%s" % (d, pn), "side": side})
         labels.append({"net": net, "x": ex, "y": ey, "rotation": ROT[side]})
 
-    # 断言：不同网络的引线不得共线重叠（含端点相接）
+    # 断言一：不同网络的引线不得共线重叠（含端点相接）
     for i in range(len(wires)):
         for j in range(i + 1, len(wires)):
             a, b = wires[i], wires[j]
@@ -138,7 +151,35 @@ def build(comps, geometry, nets, stub_max=STUB_MAX):
             elif same_v and max(ay1, ay2) >= min(by1, by2) and max(by1, by2) >= min(ay1, ay2):
                 problems.append("引线重叠 %s(%s) 与 %s(%s)" % (a["ref"], a["net"], b["ref"], b["net"]))
 
+    # 断言二：引线不得穿过【其它网络】引脚的连接点（2026-12-10 独立审查 S-02）。
+    # 旧断言只比「导线 vs 导线」的同轴重叠，而「水平引线 vs 垂直引线」永远不同轴，
+    # 所以一条引线横穿另一网络引脚的连接点时完全无检查 —— EDA 会把穿过的导线与该引脚并网，
+    # 两个网络被短接而 build() 返回 problems=[]、verify_sch 的几何校验同样全绿。
+    # 这里用「点在线段上」判断（含端点），把连接点当成零长度线段处理。
+    for w in wires:
+        x1, y1, x2, y2 = w["line"]
+        for net2, d2, pn2, _side2, px2, py2 in plan:
+            if net2 == w["net"]:
+                continue
+            if _point_on_segment(px2, py2, x1, y1, x2, y2):
+                problems.append("引线 %s(%s) 穿过 %s.%s 的连接点 (%s,%s)（属网络 %s）——两网络会被并网短接"
+                                % (w["ref"], w["net"], d2, pn2, px2, py2, net2))
+
     return wires, labels, problems
+
+
+def _point_on_segment(px, py, x1, y1, x2, y2) -> bool:
+    """点 (px,py) 是否落在线段 (x1,y1)-(x2,y2) 上（含两端）。线段为轴对齐时精确判定。"""
+    if x1 == x2 == px:
+        return min(y1, y2) <= py <= max(y1, y2)
+    if y1 == y2 == py:
+        return min(x1, x2) <= px <= max(x1, x2)
+    # 非轴对齐（本模块只生成轴对齐引线，此分支只为不静默放过）
+    dx, dy = x2 - x1, y2 - y1
+    cross = (px - x1) * dy - (py - y1) * dx
+    if cross != 0:
+        return False
+    return (min(x1, x2) <= px <= max(x1, x2)) and (min(y1, y2) <= py <= max(y1, y2))
 
 
 def normalize_page_of(obj):
@@ -209,17 +250,38 @@ def main(argv=None):
                     help="位号->页名 JSON（sch_pages 的 --out 产物的 items 段，或 {位号:页名}）。给出则校验网表里的器件都属于本页")
     ns = ap.parse_args(argv)
 
-    comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
-    geometry = json.loads(Path(ns.geometry).read_text(encoding="utf-8"))
-    nl = json.loads(Path(ns.netlist).read_text(encoding="utf-8"))
+    try:
+        comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
+        geometry = json.loads(Path(ns.geometry).read_text(encoding="utf-8"))
+        nl = json.loads(Path(ns.netlist).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print("输入错误：%s" % exc, file=sys.stderr)
+        return 2
+    if not isinstance(nl, dict) or not isinstance(nl.get("nets"), list):
+        print("输入错误：网表应是含 nets 的对象（实际顶层键 %s）" % (list(nl)[:6] if isinstance(nl, dict)
+                                                              else type(nl).__name__), file=sys.stderr)
+        return 2
+    if not isinstance(comps, dict) or not isinstance(geometry, dict):
+        print("输入错误：comps / geometry 应是 {位号: {...}} 对象", file=sys.stderr)
+        return 2
+    # 网表缺 pageName 时守卫会收到 None，任何器件的页都不是 None -> 必报「却要画到页 None」，
+    # 报文误导（说「喂错网表」而实际是缺键），下面实跑还会 KeyError。直接当输入错误拦下。
+    if not isinstance(nl.get("pageName"), str) or not nl["pageName"]:
+        print("输入错误：网表缺 pageName（按页拆分后每份网表都必须带页名）", file=sys.stderr)
+        return 2
     page_of_map = None
     if ns.page_of:
-        page_of_map = normalize_page_of(json.loads(Path(ns.page_of).read_text(encoding="utf-8")))
+        try:
+            raw = json.loads(Path(ns.page_of).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print("输入错误：%s" % exc, file=sys.stderr)
+            return 2
+        page_of_map = normalize_page_of(raw)
         if page_of_map is None:
             print("输入错误：--page-of 认不出格式（应为 {位号: 页名} 或 sch_pages --out 的产物）",
                   file=sys.stderr)
             return 2
-    guard = check_page_consistency(nl["nets"], comps, nl.get("pageName"), page_of_map)
+    guard = check_page_consistency(nl["nets"], comps, nl["pageName"], page_of_map)
     if guard:
         print("页一致性检查 %d 个问题：" % len(guard), file=sys.stderr)
         for g in guard[:12]:
@@ -232,15 +294,28 @@ def main(argv=None):
         print("自检发现 %d 个问题：" % len(problems), file=sys.stderr)
         for p in problems: print("  -", p, file=sys.stderr)
         return 1
-    print("自检通过：引脚存在、无重复接入、跨网络引线无共线重叠")
+    print("自检通过：引脚存在、无重复接入、跨网络引线无共线重叠、无引线穿过异网络连接点")
     if ns.out:
-        Path(ns.out).write_text(json.dumps({"wires": wires, "labels": labels}, ensure_ascii=False, indent=1), encoding="utf-8")
+        try:
+            Path(ns.out).write_text(json.dumps({"wires": wires, "labels": labels}, ensure_ascii=False, indent=1),
+                                    encoding="utf-8")
+        except OSError as exc:
+            print("清单写不出（--out %s）：%s" % (ns.out, exc), file=sys.stderr)
+            return 2
     if ns.dry_run:
         return 0
 
-    args = {k: nl[k] for k in ("projectId", "schematicName", "pageName")}
+    args = {k: nl[k] for k in ("projectId", "schematicName", "pageName") if k in nl}
+    if not args.get("projectId") or not args.get("schematicName"):
+        print("输入错误：实跑需要网表带 projectId 与 schematicName", file=sys.stderr)
+        return 2
     args.update({"wires": [{k: w[k] for k in ("line", "net")} for w in wires], "labels": labels})
-    res = invoke(find_cli(ns.cli), ns.session, JS, args=args, timeout_ms=240000)
+    try:
+        res = invoke(find_cli(ns.cli), ns.session, JS, args=args, timeout_ms=240000)
+    except CliError as exc:
+        # 调用失败必须 rc 2：与「设计不通过」rc 1 区分开，调用方才知道该重试会话
+        print("写入调用失败：%s" % exc, file=sys.stderr)
+        return 2
     print(json.dumps(res, ensure_ascii=False))
     bar_ok = isinstance(res.get("barrier"), dict) and res["barrier"].get("ok") is True
     pers = res.get("persist")
@@ -355,6 +430,196 @@ def _selftest() -> int:
         return expect(got is None, "得到 %s" % (got,))
     case("W14 normalize_page_of：裸映射的值不是 str -> 返回 None", _w14)
 
+    # ---- build()：S-02 短接漏检（2026-12-10 独立审查）----
+    def mk_comps(entries):
+        """entries = [(位号, [(引脚号, x, y)])] -> comps 形态"""
+        return {d: {"x": 0, "y": 0, "pins": [{"pinNumber": pn, "x": x, "y": y} for pn, x, y in ps]}
+                for d, ps in entries}
+
+    def mk_geo(entries):
+        """entries = [(位号, [(引脚号, side)])]"""
+        return {d: {"pins": [{"pinNumber": pn, "side": side} for pn, side in ps]} for d, ps in entries}
+
+    def _w15():
+        # 审查给的复现样本：U1.2 在 (0,20) side=right 拉水平线到 (10,20)；
+        # R1.1 在 (5,20) side=top 拉竖线 —— 它的连接点落在 A 引线【内部】。
+        # 旧断言只比同轴重叠，水平 vs 竖直永远不同轴 -> problems=[]，两网络被 EDA 并网短接。
+        comps2 = mk_comps([("U1", [("2", 0, 20)]), ("R1", [("1", 5, 20)])])
+        geo2 = mk_geo([("U1", [("2", "right")]), ("R1", [("1", "top")])])
+        nets2 = [{"net": "A", "pins": ["U1.2"]}, {"net": "B", "pins": ["R1.1"]}]
+        _w, _l, probs = build(comps2, geo2, nets2)
+        hit = [p for p in probs if "穿过" in p and "R1.1" in p and "短接" in p]
+        return expect(len(hit) == 1, "probs=%s" % (probs,))
+    case("W15 引线穿过异网络引脚连接点：报短接（S-02，水平线 vs 竖线的盲区）", _w15)
+
+    def _w16():
+        # 同网络不报：同一网络的两根引线即使一条穿过另一条的连接点也是同一网络，不算短接
+        comps2 = mk_comps([("U1", [("2", 0, 20)]), ("R1", [("1", 5, 20)])])
+        geo2 = mk_geo([("U1", [("2", "right")]), ("R1", [("1", "top")])])
+        nets2 = [{"net": "A", "pins": ["U1.2", "R1.1"]}]
+        _w, _l, probs = build(comps2, geo2, nets2)
+        return expect(probs == [], "同网络却被报：%s" % (probs,))
+    case("W16 同网络引线穿过同网络连接点：不报（不误报）", _w16)
+
+    def _w17():
+        # 端点落在异网络连接点上（不只是内部）也要拦。
+        # 夹具必须让断言一（同轴重叠）不触发，否则这条用例测的是断言一而不是端点分支 ——
+        # 首版用 left/right 同轴摆放，被断言一提前拦下，反向变异 MW9（去掉端点等号）因此漏网。
+        # 这里：U1.2 从 (0,20) 向右拉到 (10,20)；R1.1 连接点正在 (10,20)，向上拉竖线。
+        # 一水平一竖直 -> 断言一不触发；只有 _point_on_segment 的端点分支能拦。
+        comps2 = mk_comps([("U1", [("2", 0, 20)]), ("R1", [("1", 10, 20)])])
+        geo2 = mk_geo([("U1", [("2", "right")]), ("R1", [("1", "top")])])
+        nets2 = [{"net": "A", "pins": ["U1.2"]}, {"net": "B", "pins": ["R1.1"]}]
+        ws, _l, probs = build(comps2, geo2, nets2)
+        lines_ = [x["line"] for x in ws]
+        hit = [p for p in probs if "穿过" in p and "R1.1" in p]
+        return expect(len(hit) == 1 and lines_ == [[0, 20, 10, 20], [10, 20, 10, 30]],
+                      "probs=%s lines=%s" % (probs, lines_))
+    case("W17 异网络连接点正好落在引线端点：也拦（含端点，且断言一不触发）", _w17)
+
+    def _w27():
+        # 竖直引线的端点被异网络连接点命中 —— _point_on_segment 的【垂直分支】。
+        # W15/W17 走的都是水平分支；首版变异只改垂直分支的等号就漏网了，
+        # 因为垂直分支没有任何用例覆盖端点。这条专门钉住它。
+        comps2 = mk_comps([("U1", [("2", 20, 0)]), ("R1", [("1", 20, 10)])])
+        geo2 = mk_geo([("U1", [("2", "top")]), ("R1", [("1", "right")])])
+        nets2 = [{"net": "A", "pins": ["U1.2"]}, {"net": "B", "pins": ["R1.1"]}]
+        ws, _l, probs = build(comps2, geo2, nets2)
+        lines_ = [x["line"] for x in ws]
+        hit = [p for p in probs if "穿过" in p and "R1.1" in p]
+        return expect(len(hit) == 1 and lines_ == [[20, 0, 20, 10], [20, 10, 30, 10]],
+                      "probs=%s lines=%s" % (probs, lines_))
+    case("W27 竖直引线端点被异网络连接点命中：也拦（垂直分支的端点）", _w27)
+
+    def _w18():
+        # L-01：引线【长度】必须恒为 5 的倍数且 >= 5。
+        # 不能断言「末端坐标在 5 栅格」—— 引脚连接点坐标来自 EDA 读回，起点本身可能不在栅格上，
+        # 那不是 wire_sch 的责任。wire_sch 能保证的只有长度。
+        # 旧写法 n = max(2, floor(min(stub, nbr))) 在间距 2~9 时算出 2/3/4，都不是 5 的倍数。
+        for gap in (2, 5, 6, 8, 9, 10, 20, 30):
+            comps2 = mk_comps([("U1", [("1", 10, 20)]), ("R1", [("1", 10 + gap, 20)])])
+            geo2 = mk_geo([("U1", [("1", "right")]), ("R1", [("1", "right")])])
+            nets2 = [{"net": "A", "pins": ["U1.1"]}, {"net": "B", "pins": ["R1.1"]}]
+            ws, _l, _p = build(comps2, geo2, nets2)
+            for w in ws:
+                x1, y1, x2, y2 = w["line"]
+                n = abs(x2 - x1) + abs(y2 - y1)
+                if n % 5 or n < 5:
+                    return (False, "间距 %d：引线长 %d 不是 5 的倍数或 < 5；线=%s" % (gap, n, w["line"]))
+        return (True, "")
+    case("W18 引线长度恒为 5 的倍数且 >= 5（L-01：旧写法间距 2~9 时出 2/3/4）", _w18)
+
+    def _w19():
+        # L-02：pinNumber 是数字型时不得误报「无引脚」
+        comps2 = {"U1": {"x": 0, "y": 0, "pins": [{"pinNumber": 2, "x": 0, "y": 20}]}}
+        geo2 = mk_geo([("U1", [("2", "right")])])
+        _w, _l, probs = build(comps2, geo2, [{"net": "A", "pins": ["U1.2"]}])
+        return expect(probs == [], "数字型 pinNumber 被误报：%s" % (probs,))
+    case("W19 pinNumber 是数字型：归一化后不误报无引脚（L-02）", _w19)
+
+    def _w20():
+        # L-04：同一网络重复列同一脚 -> 报文要区分「冗余」与「短路」，
+        # 不能写「同时接入 A 与 A」这种字面自相矛盾的报文。
+        comps2 = mk_comps([("U1", [("1", 0, 20)])])
+        geo2 = mk_geo([("U1", [("1", "right")])])
+        _w, _l, probs = build(comps2, geo2, [{"net": "A", "pins": ["U1.1", "U1.1"]}])
+        # 判据用「同时接入」而不是「短路」—— 报文里含「非短路」，子串会误命中
+        return expect(len(probs) == 1 and "冗余" in probs[0] and "同时接入" not in probs[0],
+                      "probs=%s" % (probs,))
+    case("W20 同网络重复列同一脚：报冗余而非「同时接入 A 与 A」（L-04）", _w20)
+
+    def _w21():
+        # 异网络同一脚仍是短路，报文要带「短路」二字
+        comps2 = mk_comps([("U1", [("1", 0, 20)])])
+        geo2 = mk_geo([("U1", [("1", "right")])])
+        _w, _l, probs = build(comps2, geo2, [{"net": "A", "pins": ["U1.1"]},
+                                             {"net": "B", "pins": ["U1.1"]}])
+        return expect(len(probs) == 1 and "短路" in probs[0] and "A" in probs[0] and "B" in probs[0],
+                      "probs=%s" % (probs,))
+    case("W21 异网络同一脚：报短路并点名两个网络", _w21)
+
+    # ---- main() 层端到端（selftest 只测纯函数时 main() 零覆盖，S-01 就这样逃掉）----
+    import json as _json
+    import shutil as _shutil
+    import tempfile as _tempfile
+    import e2e_stub
+    mod = sys.modules[__name__]
+    td = Path(_tempfile.mkdtemp(prefix="wire_sch_selftest_"))
+
+    def dump(name, obj):
+        p = td / name
+        p.write_text(_json.dumps(obj, ensure_ascii=False), encoding="utf-8")
+        return str(p)
+
+    def _w22():
+        # 真实形态：P1 网表 + 分页.json 页映射 + dry-run
+        c = dump("comps.json", {"U1": {"x": 0, "y": 0, "pins": [{"pinNumber": "2", "x": 0, "y": 20}]}})
+        g = dump("geo.json", {"U1": {"pins": [{"pinNumber": "2", "side": "right"}]}})
+        n = dump("nl.json", {"projectId": "PID", "schematicName": "Schematic1", "pageName": "P1",
+                             "nets": [{"net": "3V3", "pins": ["U1.2"]}]})
+        pof = dump("pageof.json", {"pages": ["P1"], "items": {"P1": ["U1"]}})
+        outp = str(td / "plan.json")
+        rc, out, err, calls, exc = e2e_stub.run_main(
+            mod, [c, g, n, "--session", "S", "--dry-run", "--page-of", pof, "--out", outp])
+        if exc is not None:
+            return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+        if not Path(outp).exists():
+            return (False, "rc=%s 但 --out 清单没写出；out=%s err=%s" % (rc, out[-300:], err[-300:]))
+        return expect(rc == 0 and "自检通过" in out, "rc=%s out=%s err=%s" % (rc, out[-300:], err[-300:]))
+    case("W22 main() 端到端 dry-run：rc=0 且 --out 清单写出", _w22)
+
+    def _w23():
+        # S-02 在 main() 层的表现：短接必须让 main() 返回 1（设计不通过），不是 0
+        c = dump("c2.json", {"U1": {"x": 0, "y": 0, "pins": [{"pinNumber": "2", "x": 0, "y": 20}]},
+                             "R1": {"x": 0, "y": 0, "pins": [{"pinNumber": "1", "x": 5, "y": 20}]}})
+        g = dump("g2.json", {"U1": {"pins": [{"pinNumber": "2", "side": "right"}]},
+                             "R1": {"pins": [{"pinNumber": "1", "side": "top"}]}})
+        n = dump("n2.json", {"projectId": "PID", "schematicName": "Schematic1", "pageName": "P1",
+                             "nets": [{"net": "A", "pins": ["U1.2"]}, {"net": "B", "pins": ["R1.1"]}]})
+        rc, out, err, calls, exc = e2e_stub.run_main(mod, [c, g, n, "--session", "S", "--dry-run"])
+        if exc is not None:
+            return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+        return expect(rc == 1 and "穿过" in err and len(calls) == 0,
+                      "rc=%s calls=%d err=%s" % (rc, len(calls), err[-300:]))
+    case("W23 main() 端到端：短接 -> rc=1 且一次 EDA 都不调", _w23)
+
+    def _w24():
+        # L-03：网表缺 pageName -> rc=2 输入错误，不能报「却要画到页 None」误导
+        c = dump("c3.json", {"U1": {"x": 0, "y": 0, "pins": [{"pinNumber": "2", "x": 0, "y": 20}]}})
+        g = dump("g3.json", {"U1": {"pins": [{"pinNumber": "2", "side": "right"}]}})
+        n = dump("n3.json", {"projectId": "PID", "schematicName": "Schematic1",
+                             "nets": [{"net": "3V3", "pins": ["U1.2"]}]})
+        rc, out, err, calls, exc = e2e_stub.run_main(mod, [c, g, n, "--session", "S", "--dry-run"])
+        if exc is not None:
+            return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+        return expect(rc == 2 and "缺 pageName" in err and "却要画到页 None" not in err,
+                      "rc=%s err=%s" % (rc, err[-300:]))
+    case("W24 main() 网表缺 pageName：rc=2 且不报误导性「页 None」（L-03）", _w24)
+
+    def _w25():
+        # M-17：输入文件不存在 / JSON 损坏 -> rc=2，不冒泡
+        for label, arg in (("文件不存在", str(td / "没有.json")), ("JSON 损坏", dump("bad.json", "x") + "{")):
+            rc, out, err, calls, exc = e2e_stub.run_main(mod, [arg, arg, arg, "--session", "S", "--dry-run"])
+            if exc is not None:
+                return (False, "%s 却抛异常 %s: %s" % (label, type(exc).__name__, exc))
+            if rc != 2 or "输入错误" not in err:
+                return (False, "%s：rc=%s err=%s" % (label, rc, err[-200:]))
+        return (True, "")
+    case("W25 main() 输入文件不存在/JSON 损坏：rc=2 不冒泡（M-17）", _w25)
+
+    def _w26():
+        # M-16：invoke 抛 CliError -> rc=2，不冒泡
+        c = dump("c4.json", {"U1": {"x": 0, "y": 0, "pins": [{"pinNumber": "2", "x": 0, "y": 20}]}})
+        g = dump("g4.json", {"U1": {"pins": [{"pinNumber": "2", "side": "right"}]}})
+        n = dump("n4.json", {"projectId": "PID", "schematicName": "Schematic1", "pageName": "P1",
+                             "nets": [{"net": "3V3", "pins": ["U1.2"]}]})
+        rc, out, err, calls, exc = e2e_stub.run_main(mod, [c, g, n, "--session", "S"],
+                                                     invoke_exc=CliError("会话超时"))
+        if exc is not None:
+            return (False, "CliError 冒泡了（应转 rc 2）：%s" % (exc,))
+        return expect(rc == 2 and "调用失败" in err, "rc=%s err=%s" % (rc, err[-300:]))
+    case("W26 main() invoke 抛 CliError：rc=2 而非冒泡（M-16）", _w26)
+
     n_ok = 0
     for name, fn in cases:
         try:
@@ -363,6 +628,7 @@ def _selftest() -> int:
             ok, msg = False, "异常 %s: %s" % (type(exc).__name__, exc)
         n_ok += bool(ok)
         print("  [%s] %s%s" % ("PASS" if ok else "FAIL", name, ("  <- " + msg) if not ok else ""))
+    _shutil.rmtree(td, ignore_errors=True)
     print("wire_sch selftest %d/%d" % (n_ok, len(cases)))
     return 0 if n_ok == len(cases) else 1
 
