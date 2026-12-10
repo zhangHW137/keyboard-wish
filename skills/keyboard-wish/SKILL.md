@@ -157,6 +157,21 @@ python {skill}/scripts/gate_check.py --gate G3 --project examples/<项目> --out
   - 一页多于 ~10 颗就分区：`zone_layout.py` 做包围盒 / 标题带 / 区块间距三条断言；锚点落 10 栅格
   - **Source API 不带样式，装饰要用旧图元 API 且单独跑**：`sch_SourcePrimitiveRectangle.add` 建的矩形 `color/fillColor` 为 null 且渲染不可见；旧图元 API 建的标题/边框与 Source 写入同脚本会被画布重建丢弃。顺序：rebuild → wire → `decorate_sch.py`
   - 重建脚本必须清自己建的**全部**图元（导线、器件、标题、边框）：第一版不清标题，每重建一次叠一层，5 轮后糊成一团渲染里完全看不见
+- **脚本自测与反向变异纪律**（2026-12-10 #52 独立 agent 不知情审查沉淀）
+  - **selftest 全绿 ≠ 脚本对**：11 个 `--selftest` 全部通过，仍放走 S-01/S-05/S-06/S-07/S-08 五个严重缺陷。根因两条：① selftest 只覆盖纯函数层，`main()` 的拼装/打印/报告写入/退出码整层零测试；② 用例构造了被测代码不可能产生的输入形态（JS 与 Python 判据互相矛盾，两侧各自全绿）
+  - **抽 `main()` 逻辑成纯函数后必须扫残留旧变量**：`verify_sch.py` 只替换了部分打印行，漏两行引用旧局部变量 → `main()` 引用 5 个从未定义的变量 → 任何运行都 `NameError`、`--out` 报告永远写不出。**stale 断言清单必须含裸变量名**，只查 `len(x)` / `a, b = ...` 会漏掉裸引用（`scan_undefined.py` 做 AST 扫描兜底）
+  - **纯函数用例测不到 `main()` 里的调用**：删掉 `main()` 里的调用后纯函数用例照绿（MRD2/MRD13/MR8 三处漏网）→ 每个跨层改动都要补 `main()` 层用例
+  - **变异预期方向必须先推演**：变异产生漏报还是误报，决定它该让哪条用例红。方向判反表现为假「漏网」（MDC6/MP3 首版）
+  - **等价变异直接删**：`json.JSONDecodeError` 是 `ValueError` 子类；删掉某检查后第二道防线仍拦 → 行为一字不变，留记录说明为何不配
+  - **变异没触发先怀疑变异构造**：锚点只替换 `if` 前半段 → `elif` 支悬空 → 语法错 → selftest 崩溃 → 表现为「无汇总行」的假漏网；变异后必须 `compile()`（JS 用 `node --check` 包装体）
+  - **JS 变异不能写 `pass;`**：那是未定义标识符抛 `ReferenceError`，被外层 try/catch 吞掉后反而给屏障字段赋了错误字符串。用 `void 0;`
+  - **substring 断言陷阱**：查的子串必须是报文里真实存在的片段（查 `"短路"` 而报文是「冗余，非短路」；查 `"不会"` 而报文是「该页会完全不被读回」）
+  - **用例名必须与实际测的一致**：名字说测 dup 实际测 extra = 声称测到的没测到
+  - **计数判据用多重集**：`got < want` → missing、`got > want` → dup。去重计数会在「两条相同文本」时误判（②电源与③主控的 note 都是「无」时装饰完全正确却判失败，卡住流程）
+  - **归属判据要过滤**：文字清理有 `isMine` 三层判据，矩形清理却全删 → 用户自建矩形被静默删除且无报告，数量恰好抵消时计数仍「对得上」。补 `isMineRect`（按颜色）
+  - **kind 按内容推断**：按下标奇偶推断 kind 在条目数不固定时必然错位（说明文字变标题样式），而回读校验只比内容与条数照样全绿
+  - **双向一致性**：`--page` ⊆ 清单页只查一个方向 → 给了 2 份清单只写 1 页时检查通过、只读 1 页而 exit 0
+  - **EDA 返回 key 少于请求**：只遍历 `res.items()` 做 `__err` 检查 → 请求 3 颗读回 1 颗时 `bad` 为空、exit 0。必须补记未返回的 key
 - **机械件封装规则** → `references/mechanical-rules.md`
 - **外壳设计规则** → `references/enclosure-rules.md`
   - **规划（纯几何）与建模（FreeCAD）分离**：建模脚本不含尺寸决定，每个数字从 `enclosure_plan.json` 读；规划脚本断言 + 变异自检，`--selftest` exit 0 才能用
@@ -265,7 +280,7 @@ python $S/render_sch.py --netlist examples/keyboard/网表_P1_v1.json --session 
 #      但别的页的引线全画到本页（实测 48 颗矩阵件 96 根引线画到 P1）→ 用 --page-of 守卫拦；
 #   ③ 跨页网络靠【同名网标自动并网】，所以两页都有同一 net 名是正常的，不是重复。
 #   拆分集中在一处（sch_pages.py），八个脚本只调用，不各自重写。
-python $S/sch_pages.py --selftest                      # 22 条 + 反向变异 M1–M15 / MS1–MS2
+python $S/sch_pages.py --selftest                      # 37 条 + 反向变异 MP1–MP17
 python $S/create_sch_page.py --session $S --name P2    # 幂等：已存在同名页则不建不改，只回读 uuid
 
 #   1) 按页拆分：先自检（位号唯一 / 每颗恰属一页 / 器件与区块同页 / 网表引用的器件都在某页）
@@ -274,32 +289,33 @@ python $S/sch_pages.py --placement 放置清单_P1.json 放置清单_P2.json \
     --netlist-out-dir examples/keyboard/网表_按页        # 产出 网表_P1.json / 网表_P2.json
 #   2) 重建：多份清单按给定顺序逐页重建；成功判据含【按位号读回】（拦静默改名）
 python $S/rebuild_sch.py --session $S --placement 放置清单_P1.json 放置清单_P2.json --out examples/keyboard/evidence/重建_返回.json
-python $S/rebuild_sch.py --selftest                    # 18 条 + MR1–MR12
+python $S/rebuild_sch.py --selftest                    # 36 条 + MR1–MR14；JS 侧 12 条
 #   3) 读回：多份清单按位号合并；跨页位号重复直接 rc 2（否则合并后互相覆盖）
 python $S/read_sch.py --session $S --designators-from 放置清单_P1.json 放置清单_P2.json --out 器件读回_全.json
-python $S/read_sch.py --selftest                       # 10 条 + MRD1–MRD6
+python $S/read_sch.py --selftest                       # 26 条 + MRD1–MRD16
 #   4) 布线：每页一份网表 + 每页带 --page-of（sch_pages --out 的产物；裸 {位号: 页名} 也认）
 #      ⚠ --page-of 认不出格式时 rc 2（不猜），不要为了绕过而省掉它——省掉就退化成弱检查
 python $S/wire_sch.py 器件读回_P1.json 符号几何_P1.json 网表_按页/网表_P1.json --session $S --page-of examples/keyboard/evidence/分页.json --dry-run
 python $S/wire_sch.py 器件读回_P1.json 符号几何_P1.json 网表_按页/网表_P1.json --session $S --page-of examples/keyboard/evidence/分页.json
-python $S/wire_sch.py --selftest                       # 14 条 + MW1–MW6 / MP1–MP4
+python $S/wire_sch.py --selftest                       # 27 条 + MW1–MW11
 #   5) 装饰：三份参数份数必须一致（zip 会静默截短，少给一份 esch2 会让落盘判据失效）
 python $S/decorate_sch.py --session $S --titles 区块标题_P1.json 区块标题_P2.json \
     --placement 放置清单_P1.json 放置清单_P2.json --esch2 P1.esch2 P2.esch2 --out examples/keyboard/evidence/装饰_返回.json
-python $S/decorate_sch.py --selftest2                  # 9 条 + MDC1–MDC4
+python $S/decorate_sch.py --selftest                   # 15 条
+python $S/decorate_sch.py --selftest2                  # 20 条 + MDC1–MDC16 / MJS1–MJS11
 #   6) 几何校验：每网络导线数【只比本页】（跨页网络两页各有一份）
 python $S/verify_sch.py 网表_按页/网表_P1.json 网表_按页/网表_P2.json --session $S --out examples/keyboard/布线校验.json
-python $S/verify_sch.py --selftest                     # 12 条 + MV1–MV7
+python $S/verify_sch.py --selftest                     # 22 条 + MV1–MV10
 #   7) DRC：逐页跑后汇总；豁免语义不变（整条违规全部目标都在清单内才放行）
 python $S/sch_drc.py --netlist 网表_按页/网表_P1.json 网表_按页/网表_P2.json --session $S \
     --allow-float-from examples/keyboard/悬空豁免_P1.json --out examples/keyboard/evidence/DRC.json
-python $S/sch_drc.py --selftest                        # 13 条 + MD1–MD6
+python $S/sch_drc.py --selftest                        # 30 条 + MD1–MD11
 #   8) 渲染：多页时输出名自动插 _<页名>（原理图_P1.png / 原理图_P2.png），页名重复直接 rc 2
 python $S/render_sch.py --netlist 网表_按页/网表_P1.json 网表_按页/网表_P2.json --session $S --out examples/keyboard/evidence/原理图.png
-python $S/render_sch.py --selftest                     # 8 条 + MRN1–MRN3
+python $S/render_sch.py --selftest                     # 8 条 + MRN1–MRN3（未受本轮影响）
 #   9) 文字锚点：多份 comps 按位号合并（同位号内容冲突 rc 2）
 python $S/attr_text_offsets.py --session $S --page P1 P2 --comps 器件读回_P1.json 器件读回_P2.json --out 位号锚点.json
-python $S/attr_text_offsets.py --selftest               # 10 条 + MAT1–MAT5
+python $S/attr_text_offsets.py --selftest               # 10 条 + MAT1–MAT5（M-21 未修，见下）
 # 完成标准：sch_pages 自检 0 问题 + 两页 verify_sch / sch_drc 都 exit 0
 #           + getNetlist('Protel2') 里跨页网络引脚数 = 两页之和（同名网标确实并网）
 
