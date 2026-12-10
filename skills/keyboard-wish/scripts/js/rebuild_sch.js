@@ -26,7 +26,8 @@
 // 表现为「清除导线 176 / 清除器件 64」但下次打开原图仍在。
 const a = __CLI__.args;
 const id = {projectId:a.projectId, schematicName:a.schematicName, pageName:a.pageName};
-const out = {pageName:a.pageName, removedWires:0, removedParts:0, placed:0, failed:[], barriers:{}};
+const out = {pageName:a.pageName, removedWires:0, removedParts:0, wireTotal:0, partTotal:0,
+             placed:0, failed:[], barriers:{}};
 const msg = e => String(e && e.message || e).slice(0,200);
 
 // 0) projectId 哨兵：清任何东西之前先证明这个 projectId 在本会话有效。
@@ -42,21 +43,27 @@ try {
 } catch (e) { out.abort = "projectId 哨兵异常：" + msg(e); return out; }
 
 // 1) 导线（不吞错：removedWires 必须是真实成功数）
+//    2026-12-10 独立审查 M-02：旧写法 if (r && r.ok === false) 把 null/undefined 算作成功，
+//    而同一文件 add 分支用 if (!r || r.ok === false)（严格）。三处同语义两种写法，
+//    remove 静默返回空时「清除导线 N」是虚报的成功数。统一成严格判据。
+//    同时记 wireTotal/partTotal：judge_rebuild 要靠它发现「该删的没删完」（M-03）。
 const ws = await eda.sch_PrimitiveWire.getAll();
+out.wireTotal = (ws || []).length;
 for (const w of (ws||[])) {
   try {
     const r = await eda.sch_SourcePrimitiveWire.remove({...id, primitiveId:w.primitiveId});
-    if (r && r.ok === false) out.failed.push({step:"removeWire", error:JSON.stringify(r.error).slice(0,150)});
+    if (!r || r.ok === false) out.failed.push({step:"removeWire", error:JSON.stringify(r && r.error).slice(0,150)});
     else out.removedWires++;
   } catch (e) { out.failed.push({step:"removeWire", error:msg(e)}); }
 }
 // 2) 器件（componentType === "part"；图框 "sheet" 保留）
 const comps = await eda.sch_PrimitiveComponent.getAll();
+out.partTotal = (comps || []).filter(c => c.componentType === "part").length;
 for (const c of (comps||[])) {
   if (c.componentType !== "part") continue;
   try {
     const r = await eda.sch_SourcePrimitiveComponent.remove({...id, primitiveId:c.primitiveId});
-    if (r && r.ok === false) out.failed.push({step:"remove", designator:c.designator, error:JSON.stringify(r.error).slice(0,150)});
+    if (!r || r.ok === false) out.failed.push({step:"remove", designator:c.designator, error:JSON.stringify(r && r.error).slice(0,150)});
     else out.removedParts++;
   }
   catch (e) { out.failed.push({step:"remove", designator:c.designator, error:msg(e)}); }
@@ -109,10 +116,13 @@ for (const it of a.items) {
 
 // 5) 磁盘屏障：会话 --destroy 会丢弃未持久化的写入。folder 工程应返回 ok:true 或 notApplicable:true。
 //    timeoutMs 放在 options 里（文档未列出该类型内部字段，位置参数形式未经验证，不传）。
+//    2026-12-10 独立审查 S-08：旧写法 okPersist = p && (p.ok === true) 把 notApplicable:true
+//    也 push 进 failed，而 Python 侧 _persist_ok 接受 notApplicable 并要求 failed 为空 ——
+//    两侧对同一返回值给出互相矛盾的结论，folder 工程必然被判失败。判据统一：两者都算过。
 try {
   const p = await eda.sch_SourceDocument.waitForPersistReady({projectId:a.projectId, timeoutMs:60000});
   out.barriers.persist = p;
-  const okPersist = p && (p.ok === true);
+  const okPersist = p && (p.ok === true || p.notApplicable === true);
   if (!okPersist) out.failed.push({step:"persist", error:JSON.stringify(p).slice(0,200)});
 } catch (e) { out.failed.push({step:"persist", error:msg(e)}); }
 return out;
