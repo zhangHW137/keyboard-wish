@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import pathlib
 import sys
 from pathlib import Path
 
@@ -91,7 +92,7 @@ def main(argv=None) -> int:
     ap.add_argument("--comps", required=True, nargs="+", help="read_sch.py 输出（多页给多份，按位号合并）")
     ap.add_argument("--out", required=True)
     ap.add_argument("--page", nargs="+", default=None,
-                    help="页名，可多个；与 --session 合用时逐页激活后读回。不给则只读当前页（单页旧行为）")
+                    help="页名，可多个；与 --session 合用时逐页激活后读回。不给则只读当前页（单页旧行为）。与 --from-attr-json 合用时【只做份数核对】：份数必须等于页数，否则 rc 2")
     ap.add_argument("--cli", default=None)
     ns = ap.parse_args(argv)
 
@@ -126,6 +127,13 @@ def main(argv=None) -> int:
             rows.extend(got)
             print(f"  页 {pg or '(当前)'}：Attribute {len(got)} 条")
     else:
+        # M-21：--page 在离线路径此前被完全忽略。份数与页数不一致必须 rc 2，
+        # 否则用户以为按页对应了，实际是全量合并。
+        _probs = check_page_arity(len(ns.from_attr_json), ns.page)
+        for _x in _probs:
+            print("输入错误：" + _x, file=sys.stderr)
+        if _probs:
+            return 2
         for p in ns.from_attr_json:
             loaded = json.loads(Path(p).read_text(encoding="utf-8"))
             part = loaded.get("attrs") if isinstance(loaded, dict) and "attrs" in loaded else loaded
@@ -148,6 +156,23 @@ def main(argv=None) -> int:
             print("  -", p, file=sys.stderr)
         return 1
     return 0
+
+def check_page_arity(n_files: int, pages) -> list:
+    """M-21 修复：`--from-attr-json` 配了 `--page` 时，份数必须等于页数。
+
+    返回问题列表（空 = 通过）。pages 为 None/空表示没给 --page，不检查（保持旧行为）。
+    为什么不检查「页名是否真的对应」：离线 JSON 里没有页名字段，猜不了；
+    能判定的只有份数与页数是否一致 —— 不一致时用户必然以为按页对应了。
+    """
+    if not pages:
+        return []
+    probs = []
+    if n_files != len(pages):
+        probs.append("--from-attr-json 给了 %d 份，但 --page 给了 %d 页（%s）—— "
+                     "离线路径不按页拆分，份数与页数必须一致才能保证一页一份"
+                     % (n_files, len(pages), list(pages)))
+    return probs
+
 
 # ---------------------------------------------------------------------------
 # 纯逻辑（可离线 selftest）：多份 comps 合并
@@ -246,6 +271,52 @@ def _selftest() -> int:
             off, probs = offsets_from_attrs(attrs, comps)
             return expect(off == {} and len(probs) == 1 and "2 个" in probs[0], "probs=%s" % (probs,))
         case("AT10 可见 Designator 两个：报错且不产出偏移", _at10)
+
+        # ---- M-21：--from-attr-json 配 --page 的份数核对 ----
+        case("AT11 不给 --page：不检查（保持旧行为，多份合并）", lambda: expect(
+            check_page_arity(3, None) == [] and check_page_arity(3, []) == [],
+            "得到 %s" % (check_page_arity(3, None),)))
+
+        case("AT12 份数 == 页数：通过", lambda: expect(
+            check_page_arity(2, ["P1", "P2"]) == [],
+            "得到 %s" % (check_page_arity(2, ["P1", "P2"]),)))
+
+        def _at13():
+            probs = check_page_arity(1, ["P1", "P2"])
+            return expect(len(probs) == 1 and "1 份" in probs[0] and "2 页" in probs[0]
+                          and "P1" in probs[0] and "P2" in probs[0],
+                          "probs=%s" % (probs,))
+        case("AT13 份数 < 页数：报错并点名两页", _at13)
+
+        def _at14():
+            probs = check_page_arity(3, ["P1"])
+            return expect(len(probs) == 1 and "3 份" in probs[0] and "1 页" in probs[0],
+                          "probs=%s" % (probs,))
+        case("AT14 份数 > 页数：报错", _at14)
+
+        # ---- AT15：main() 层（纯函数 AT11–AT14 测不到 main() 里的调用） ----
+        def _at15():
+            import tempfile as _tf
+            _td = pathlib.Path(_tf.mkdtemp(prefix="kw_attr_"))
+            try:
+                (_td / "a.json").write_text(json.dumps(
+                    {"U1": {"x": 100, "y": 100, "primitiveId": "p1",
+                            "pins": [], "properties": {}}}, ensure_ascii=False),
+                    encoding="utf-8")
+                (_td / "attr1.json").write_text(json.dumps(
+                    [{"parent": "p1", "key": "Designator", "x": 90, "y": 105,
+                      "val": "U1", "vv": True}], ensure_ascii=False), encoding="utf-8")
+                _out = _td / "o.json"
+                _rc = main(["--from-attr-json", str(_td / "attr1.json"),
+                            "--comps", str(_td / "a.json"),
+                            "--page", "P1", "P2", "--out", str(_out)])
+                # 判据：rc 必须是 2，且【不产出 --out】（拦住就什么都不该写）
+                return expect(_rc == 2 and not _out.exists(),
+                              "rc=%r out存在=%s" % (_rc, _out.exists()))
+            finally:
+                import shutil as _sh
+                _sh.rmtree(_td, ignore_errors=True)
+        case("AT15 main() 层：1 份 + 2 页 → rc 2 且不写 --out", _at15)
 
         n_ok = 0
         for name, fn in cases:
