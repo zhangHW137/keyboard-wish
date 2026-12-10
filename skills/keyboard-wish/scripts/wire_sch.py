@@ -36,6 +36,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from eda_cli import find_cli, invoke  # noqa: E402
+from sch_pages import DEFAULT_PAGE  # noqa: E402
 
 STUB_MAX = 10
 ROT = {"left": 180, "right": 0, "top": 90, "bottom": 270}
@@ -140,6 +141,30 @@ def build(comps, geometry, nets, stub_max=STUB_MAX):
     return wires, labels, problems
 
 
+def check_page_consistency(nets, comps, page_name, page_of_map=None):
+    """网表里所有引脚的器件都必须属于 page_name 这一页，否则返回问题列表。
+
+    为什么需要（2026-12-09 #48 查出的真危险）：
+      wire_sch.main() 按【网表顶层的 pageName】往 EDA 写引线与网标。喂整份网表
+      （pageName=P1，nets 含 P2 的 48 颗矩阵件）时，自检 0 问题、返回成功，
+      但那 96 根引线全部画到了 P1 上 —— 图面错而脚本全绿。
+      这类「返回成功 ≠ 真成功」必须用【跨源比对】拦：网表说写到哪页 vs 器件实际在哪页。
+
+    page_of_map = {位号: 页名}（sch_pages.page_of 的输出）。不给则只做「器件都在 comps 里」的弱检查。
+    """
+    probs = []
+    missing = sorted({ref.split(".", 1)[0] for n in nets for ref in n["pins"]} - set(comps or {}))
+    for d in missing:
+        probs.append("网表引用的器件 %s 不在 comps 里（读回与网表不同源）" % d)
+    if page_of_map:
+        wrong = sorted({ref.split(".", 1)[0] for n in nets for ref in n["pins"]
+                        if (page_of_map.get(ref.split(".", 1)[0]) or DEFAULT_PAGE) != page_name})
+        for d in wrong:
+            probs.append("器件 %s 属于页 %s，却要画到页 %s（喂错网表：应喂按页拆分后的网表）" % (
+                d, page_of_map.get(d) or DEFAULT_PAGE, page_name))
+    return probs
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("comps"); ap.add_argument("geometry"); ap.add_argument("netlist")
@@ -148,11 +173,23 @@ def main(argv=None):
     ap.add_argument("--out", default=None, help="导线/标号清单 JSON（供复核）")
     ap.add_argument("--stub", type=int, default=STUB_MAX, help="引线最大长度，默认 10")
     ap.add_argument("--cli", default=None)
+    ap.add_argument("--page-of", default=None,
+                    help="位号->页名 JSON（sch_pages 的 --out 产物的 items 段，或 {位号:页名}）。给出则校验网表里的器件都属于本页")
     ns = ap.parse_args(argv)
 
     comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
     geometry = json.loads(Path(ns.geometry).read_text(encoding="utf-8"))
     nl = json.loads(Path(ns.netlist).read_text(encoding="utf-8"))
+    page_of_map = None
+    if ns.page_of:
+        _po = json.loads(Path(ns.page_of).read_text(encoding="utf-8"))
+        page_of_map = _po.get("items", _po) if isinstance(_po, dict) else None
+    guard = check_page_consistency(nl["nets"], comps, nl.get("pageName"), page_of_map)
+    if guard:
+        print("页一致性检查 %d 个问题：" % len(guard), file=sys.stderr)
+        for g in guard[:12]:
+            print("  -", g, file=sys.stderr)
+        return 1
     wires, labels, problems = build(comps, geometry, nl["nets"], ns.stub)
     print("网络 %d 个，引脚引用 %d 个 -> 导线 %d 根，标号 %d 个" % (
         len(nl["nets"]), sum(len(n["pins"]) for n in nl["nets"]), len(wires), len(labels)))
@@ -177,5 +214,84 @@ def main(argv=None):
     return 0 if (not res.get("errors") and res.get("wires") == len(wires) and bar_ok and pers_ok) else 1
 
 
+# ---------------------------------------------------------------------------
+# selftest：页一致性守卫（2026-12-09 #48）。登记式，分母 = 登记条数。
+# ---------------------------------------------------------------------------
+def _selftest() -> int:
+    cases = []
+
+    def case(name, fn):
+        cases.append((name, fn))
+
+    def expect(cond, msg=""):
+        return (True, "") if cond else (False, msg or "条件为假")
+
+    # 夹具：P1 两颗、P2 两颗；ROW0 跨页
+    comps = {"U1": {"x": 0, "y": 0, "pins": []}, "R1": {"x": 0, "y": 0, "pins": []},
+             "SW00": {"x": 0, "y": 0, "pins": []}, "D00": {"x": 0, "y": 0, "pins": []}}
+    pm = {"U1": "P1", "R1": "P1", "SW00": "P2", "D00": "P2"}
+    nets_p1 = [{"net": "3V3", "pins": ["U1.2", "R1.1"]}, {"net": "ROW0", "pins": ["U1.4"]}]
+    nets_p2 = [{"net": "ROW0", "pins": ["SW00.2", "D00.1"]}]
+    nets_all = [{"net": "3V3", "pins": ["U1.2", "R1.1"]},
+                {"net": "ROW0", "pins": ["U1.4", "SW00.2", "D00.1"]}]
+
+    case("W1 本页网表 + 页映射：无问题", lambda: expect(
+        check_page_consistency(nets_p1, comps, "P1", pm) == [],
+        "得到 %s" % (check_page_consistency(nets_p1, comps, "P1", pm),)))
+
+    case("W2 P2 网表配 P2：无问题", lambda: expect(
+        check_page_consistency(nets_p2, comps, "P2", pm) == [],
+        "得到 %s" % (check_page_consistency(nets_p2, comps, "P2", pm),)))
+
+    # 核心：整份网表当 P1 喂 —— 必须报「页错」，且点名是哪个器件、属于哪页
+    def _w3():
+        pr = check_page_consistency(nets_all, comps, "P1", pm)
+        wrong = [x for x in pr if "却要画到页" in x]
+        return expect(len(wrong) == 2
+                      and any("SW00" in x and "P2" in x for x in wrong)
+                      and any("D00" in x and "P2" in x for x in wrong),
+                      "页错 %d 条：%s" % (len(wrong), wrong))
+    case("W3 整份网表当 P1：拦下 2 个跨页器件（会画错页的真危险）", _w3)
+
+    # 页错必须与「器件不在 comps」区分开：comps 齐全时只剩页错
+    def _w4():
+        pr = check_page_consistency(nets_all, comps, "P1", pm)
+        return expect(all("不在 comps 里" not in x for x in pr),
+                      "comps 齐全却报了缺件：%s" % (pr,))
+    case("W4 comps 齐全时只有页错、无缺件误报", _w4)
+
+    # 缺件独立可报
+    def _w5():
+        pr = check_page_consistency([{"net": "X", "pins": ["NOPE.1"]}], comps, "P1", pm)
+        return expect(len(pr) == 1 and "不在 comps 里" in pr[0], "得到 %s" % (pr,))
+    case("W5 网表引用 comps 里没有的器件：报缺件", _w5)
+
+    # 不给页映射时只做弱检查（不猜页）
+    def _w6():
+        pr = check_page_consistency(nets_all, comps, "P1", None)
+        return expect(pr == [], "不给页映射却报了问题：%s" % (pr,))
+    case("W6 不给 --page-of：只查缺件，不猜页", _w6)
+
+    # 缺 page 的器件按 P1 归（与 sch_pages 一致）
+    def _w7():
+        pm2 = {"U1": "P1", "R1": "P1", "SW00": "P2", "D00": None}
+        pr = check_page_consistency([{"net": "ROW0", "pins": ["D00.1"]}], comps, "P1", pm2)
+        return expect(pr == [], "缺 page 归 P1 却报错：%s" % (pr,))
+    case("W7 页映射里 page 为空：按 P1 归（与 sch_pages 同规则）", _w7)
+
+    n_ok = 0
+    for name, fn in cases:
+        try:
+            ok, msg = fn()
+        except Exception as exc:                      # noqa: BLE001
+            ok, msg = False, "异常 %s: %s" % (type(exc).__name__, exc)
+        n_ok += bool(ok)
+        print("  [%s] %s%s" % ("PASS" if ok else "FAIL", name, ("  <- " + msg) if not ok else ""))
+    print("wire_sch selftest %d/%d" % (n_ok, len(cases)))
+    return 0 if n_ok == len(cases) else 1
+
+
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(_selftest())
     sys.exit(main())

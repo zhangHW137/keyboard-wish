@@ -1,7 +1,12 @@
-// 重建原理图页（只做 Source 操作）：清空导线与器件（保留图框）→ 按放置清单重放 → 等落盘。
+// 重建原理图【一页】（只做 Source 操作）：清空导线与器件（保留图框）→ 按放置清单重放 → 按位号读回核验 → 等落盘。
 // 用途：分区布局调整 / 器件被 update 变成空壳后的完整重放。
 // 为什么不「移动」：sch_SourcePrimitiveComponent.update({primitiveId,x,y}) 返回 ok:true，
 // 但会把 component.uuid / footprint.uuid 清空，所有属性丢失，DRC 报 MISSDEVICE / MISSFOOTPRINT。
+//
+// 多页（2026-12-09 #48）：本脚本只管【一页】，按页循环由 rebuild_sch.py 负责。
+//   清空走 sch_PrimitiveWire/Component.getAll()，这两个接口【没有页参数、取当前激活页】
+//   （Component.getAll 虽有 allSchematicPages，但官方文档明写「不会主动加载未打开的图页」），
+//   所以调用方必须在 invoke 之前把本页 ensure_sch_active 起来，否则会清到别的页上。
 //
 // 本脚本【不碰】区块标题与边框：那两样要用旧图元 API 带样式创建，且不能与 Source 写入同脚本
 // （Source 写入触发画布重建会把旧图元 API 建的对象整体丢弃）。顺序：
@@ -21,7 +26,7 @@
 // 表现为「清除导线 176 / 清除器件 64」但下次打开原图仍在。
 const a = __CLI__.args;
 const id = {projectId:a.projectId, schematicName:a.schematicName, pageName:a.pageName};
-const out = {removedWires:0, removedParts:0, placed:0, failed:[], barriers:{}};
+const out = {pageName:a.pageName, removedWires:0, removedParts:0, placed:0, failed:[], barriers:{}};
 const msg = e => String(e && e.message || e).slice(0,200);
 
 // 0) projectId 哨兵：清任何东西之前先证明这个 projectId 在本会话有效。
@@ -77,7 +82,32 @@ try {
   if (!b || b.ok !== true) out.failed.push({step:"barrier", where:"afterAdd", error:JSON.stringify(b).slice(0,150)});
 } catch (e) { out.failed.push({step:"barrier", where:"afterAdd", error:msg(e)}); }
 
-// 4) 磁盘屏障：会话 --destroy 会丢弃未持久化的写入。folder 工程应返回 ok:true 或 notApplicable:true。
+// 4) 按位号读回核验（2026-12-09 #48 新增）。
+//    为什么必须：旧判据只有 placed == len(items)，而 add 返回 ok 只说明「写进去了」，
+//    【不说明它叫我们给的名字】。实测：第二页放 SW00 而 P1 已有同名件时，编辑器静默改成 SW1，
+//    placed 照样 +1、旧判据全绿——图上却是错的位号。
+//    做法：逐个按 designator 用 Source get 查回，查不到 = 被动过名；坐标不符 = 被动过位置。
+//    get 按 designator 是业务寻址入口（doc api 核过），不需要打开文档。
+out.readback = {ok:0, mismatched:[]};
+for (const it of a.items) {
+  let r = null;
+  try { r = await eda.sch_SourcePrimitiveComponent.get({...id, designator:it.designator}); }
+  catch (e) { out.readback.mismatched.push({designator:it.designator, kind:"exception", error:msg(e)}); continue; }
+  if (!r || r.ok === false) {
+    out.readback.mismatched.push({designator:it.designator, kind:"not_found",
+                                  error:JSON.stringify(r && r.error).slice(0,150)});
+    continue;
+  }
+  const v = r.value || {};
+  if (v.x !== it.x || v.y !== it.y) {
+    out.readback.mismatched.push({designator:it.designator, kind:"position",
+                                  want:[it.x, it.y], got:[v.x, v.y]});
+    continue;
+  }
+  out.readback.ok++;
+}
+
+// 5) 磁盘屏障：会话 --destroy 会丢弃未持久化的写入。folder 工程应返回 ok:true 或 notApplicable:true。
 //    timeoutMs 放在 options 里（文档未列出该类型内部字段，位置参数形式未经验证，不传）。
 try {
   const p = await eda.sch_SourceDocument.waitForPersistReady({projectId:a.projectId, timeoutMs:60000});
