@@ -185,17 +185,32 @@ def _selftest() -> int:
     case("E6 缺 value 键 → 抛 CliError 不是 KeyError（L-09）", _e6)
 
     def _e7():
+        # ⚠ 不能用 with_env：假 run 直接返回信封，绕过了【真 run 的 ok 检查】，
+        # 于是 invoke 拿到的 env 已是「ok=false 但被当成功返回」—— 测的是假实现。
+        # 这里必须让【真 run】跑，只是把 subprocess 换掉。
+        import subprocess as _sp
+        real_sp_run = _sp.run
+
+        class _FakeProc:
+            returncode = 0
+            stdout = '{"ok": false, "error": {"code": "X"}}'
+            stderr = ""
+
+        def _fake_run(cmd, **kw):
+            return _FakeProc()
+
+        _sp.run = _fake_run
         try:
-            with_env({"ok": False, "error": {"code": "X"}})
             invoke("c", "s", "code")
             return bad("ok=false 应当抛 CliError")
-        except CliError:
-            return ok()
+        except CliError as exc:
+            return ok() if "X" in str(exc) else bad("报文没带 error 原文：%s" % exc)
         except BaseException as exc:              # noqa: BLE001
             return bad("抛了 %s" % type(exc).__name__)
         finally:
+            _sp.run = real_sp_run
             restore()
-    case("E7 ok=false → 抛 CliError（run 既有行为回归）", _e7)
+    case("E7 ok=false → 真 run 抛 CliError（不经过假 run）", _e7)
 
     def _e8():
         try:
