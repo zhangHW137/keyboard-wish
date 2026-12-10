@@ -34,17 +34,89 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from eda_cli import find_cli, invoke  # noqa: E402
+from eda_cli import CliError  # noqa: E402
+from ensure_sch_active import ensure_sch_active  # noqa: E402
 
 JS = (HERE / "js" / "decorate_sch.js").read_text(encoding="utf-8")
+
+
+def decorate_page(cli, session, titles, zones, project_id, esch2, md5_wait_s, out=None):
+    """装饰一页。返回 (ok, 返回值 dict)。落盘判据 = 该页 esch2 的磁盘 md5 变化。"""
+    args = {
+        "titles": [dict(t, kind=t.get("kind") or ("title" if i % 2 == 0 else "note")) for i, t in enumerate(titles)],
+        "rects": [{"x": z["rect"]["x"], "y": z["rect"]["y"] + z["rect"]["height"],
+                   "width": z["rect"]["width"], "height": z["rect"]["height"]}
+                  for z in zones.values() if z.get("rect")],
+    }
+    if not args["rects"]:
+        print("放置清单 zones 里没有 rect；请用新版 zone_layout.py 重新生成", file=sys.stderr)
+        return False, {"error": "no rects"}
+    if project_id:
+        args["projectId"] = project_id   # 磁盘屏障需要；没有它装饰可能在 --destroy 时丢失
+
+    md5_before = hashlib.md5(Path(esch2).read_bytes()).hexdigest()
+    r = invoke(cli, session, JS, args=args, timeout_ms=180000)
+    if r.get("titleListErr") or r.get("rectListErr") or "verify" not in r:
+        print("装饰调用失败：", json.dumps(r, ensure_ascii=False)[:300], file=sys.stderr)
+        return False, r
+    v = r.get("verify", {})
+    print(f"清理前文字 {r.get('textsBefore')} 条 → 清除 {r.get('removedTitles')}（本脚本建的，按颜色+圆圈数字+清单内容识别），"
+          f"保留外来 {len(r.get('foreignTextsKept') or [])} 条")
+    for c in (r.get("foreignTextsKept") or [])[:6]:
+        print("  [保留，非本脚本建]", c)
+    print(f"建标题 {r.get('titles')}/{len(args['titles'])}，建边框 {r.get('rects')}/{len(args['rects'])}；"
+          f"回读 本脚本色文字 {v.get('mineTotal')}/{v.get('titlesExpected')}（缺 {len(v.get('missing') or [])} "
+          f"重 {len(v.get('dup') or [])} 多 {len(v.get('extra') or [])}）"
+          f"边框 {v.get('rects')}/{v.get('rectsExpected')}")
+    for b in (r.get("titleFailed") or [])[:6] + (r.get("rectFailed") or [])[:6]:
+        print("  失败：", json.dumps(b, ensure_ascii=False)[:200], file=sys.stderr)
+    for c in (v.get("missing") or [])[:6]:
+        print("  ✗ 回读缺失：", c[:80], file=sys.stderr)
+    for d in (v.get("dup") or [])[:6]:
+        print("  ✗ 回读重复（叠影）：", json.dumps(d, ensure_ascii=False)[:120], file=sys.stderr)
+    for c in (v.get("extra") or [])[:6]:
+        print("  ✗ 回读多出（本脚本色但不在清单）：", c[:80], file=sys.stderr)
+    text_exact = (not v.get("missing") and not v.get("dup") and not v.get("extra")
+                  and v.get("mineTotal") == len(args["titles"]) and v.get("titles") == len(args["titles"]))
+    pers = r.get("persist")
+    pers_ok = isinstance(pers, dict) and (pers.get("ok") is True or pers.get("notApplicable") is True)
+    bar_ok = not r.get("barrierAfterClean") and not r.get("barrierAfterCreate")
+    save_ok = r.get("saved") is True
+    md5_after, waited = md5_before, 0
+    for i in range(md5_wait_s):
+        md5_after = hashlib.md5(Path(esch2).read_bytes()).hexdigest()
+        if md5_after != md5_before:
+            waited = i + 1
+            break
+        time.sleep(1)
+    md5_ok = md5_after != md5_before
+    r["disk"] = {"esch2": str(esch2), "md5_before": md5_before, "md5_after": md5_after,
+                 "ok": md5_ok, "waitedS": waited}
+    print(f"屏障：画布 {'ok' if bar_ok else '✗'}  save() {'true' if save_ok else '✗ ' + json.dumps(r.get('saved'), ensure_ascii=False)}  "
+          f"磁盘 md5 {md5_before[:8]} → {md5_after[:8]} {'ok (+' + str(waited) + 's)' if md5_ok else '✗ 未变化（未落盘）'}")
+    if r.get("barrierAfterClean"):
+        print("  ", json.dumps(r["barrierAfterClean"], ensure_ascii=False)[:200], file=sys.stderr)
+    if r.get("barrierAfterCreate"):
+        print("  ", json.dumps(r["barrierAfterCreate"], ensure_ascii=False)[:200], file=sys.stderr)
+    if pers is not None and not pers_ok:
+        print("  (persist 仅记录) ", json.dumps(pers, ensure_ascii=False)[:200], file=sys.stderr)
+    ok = (not r.get("titleFailed") and not r.get("rectFailed") and bar_ok and save_ok and md5_ok
+          and text_exact
+          and v.get("rects") == len(args["rects"])
+          and (pers is None or pers_ok))
+    return ok, r
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--session", default=None)
-    ap.add_argument("--titles", default=None, help="zone_layout.py --titles-out 的输出")
-    ap.add_argument("--placement", default=None, help="zone_layout.py --out 的输出（含 zones[].rect）")
+    ap.add_argument("--titles", default=None, nargs="+",
+                    help="zone_layout.py --titles-out 的输出。多页给多份（与 --placement 一一对应）")
+    ap.add_argument("--placement", default=None, nargs="+",
+                    help="zone_layout.py --out 的输出（含 zones[].rect）。多页给多份")
+    ap.add_argument("--esch2", default=None, nargs="+",
+                    help="各页磁盘文件；md5 变化是唯一落盘判据（必填，与 --placement 一一对应）")
     ap.add_argument("--out", default=None)
-    ap.add_argument("--esch2", default=None, help="目标图页磁盘文件；md5 变化是唯一落盘判据（必填）")
     ap.add_argument("--md5-wait-s", type=int, default=30)
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--cli", default=None)
@@ -55,65 +127,36 @@ def main(argv=None) -> int:
         ap.error("--session、--titles、--placement 必填（或 --selftest）")
     if not ns.esch2:
         ap.error("必须给 --esch2：旧图元 API 写入后 waitForPersistReady 仍 ok 却不落盘，只有磁盘 md5 变化算证据")
-    md5_before = hashlib.md5(Path(ns.esch2).read_bytes()).hexdigest()
-    print(f"磁盘 md5(before) {md5_before[:8]}")
-
-    titles = json.loads(Path(ns.titles).read_text(encoding="utf-8"))
-    pl = json.loads(Path(ns.placement).read_text(encoding="utf-8"))
-    zones = pl.get("zones") or {}
-    args = {
-        "titles": [dict(t, kind=t.get("kind") or ("title" if i % 2 == 0 else "note")) for i, t in enumerate(titles)],
-        "rects": [{"x": z["rect"]["x"], "y": z["rect"]["y"] + z["rect"]["height"],
-                   "width": z["rect"]["width"], "height": z["rect"]["height"]}
-                  for z in zones.values() if z.get("rect")],
-    }
-    if not args["rects"]:
-        print("放置清单 zones 里没有 rect；请用新版 zone_layout.py 重新生成", file=sys.stderr); return 2
-    if pl.get("projectId"):
-        args["projectId"] = pl["projectId"]   # 磁盘屏障需要；没有它装饰可能在 --destroy 时丢失
-
-    r = invoke(find_cli(ns.cli), ns.session, JS, args=args, timeout_ms=180000)
-    if r.get("titleListErr") or r.get("rectListErr") or "verify" not in r:
-        print("装饰调用失败：", json.dumps(r, ensure_ascii=False)[:300], file=sys.stderr)
-        if ns.out: Path(ns.out).write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+    n = len(ns.placement)
+    if not (len(ns.titles) == n == len(ns.esch2)):
+        print(f"输入错误：--titles({len(ns.titles)}) / --placement({n}) / --esch2({len(ns.esch2)}) 份数必须一致",
+              file=sys.stderr)
         return 2
-    v = r.get("verify", {})
-    print(f"清理前文字 {r.get('textsBefore')} 条 → 清除 {r.get('removedTitles')}（本脚本建的，按颜色+圆圈数字+清单内容识别），"
-          f"保留外来 {len(r.get('foreignTextsKept') or [])} 条")
-    for c in (r.get('foreignTextsKept') or [])[:6]: print("  [保留，非本脚本建]", c)
-    print(f"建标题 {r.get('titles')}/{len(args['titles'])}，建边框 {r.get('rects')}/{len(args['rects'])}；"
-          f"回读 本脚本色文字 {v.get('mineTotal')}/{v.get('titlesExpected')}（缺 {len(v.get('missing') or [])} 重 {len(v.get('dup') or [])} 多 {len(v.get('extra') or [])}）"
-          f"边框 {v.get('rects')}/{v.get('rectsExpected')}")
-    for b in (r.get("titleFailed") or [])[:6] + (r.get("rectFailed") or [])[:6]:
-        print("  失败：", json.dumps(b, ensure_ascii=False)[:200], file=sys.stderr)
-    for c in (v.get("missing") or [])[:6]: print("  ✗ 回读缺失：", c[:80], file=sys.stderr)
-    for d in (v.get("dup") or [])[:6]: print("  ✗ 回读重复（叠影）：", json.dumps(d, ensure_ascii=False)[:120], file=sys.stderr)
-    for c in (v.get("extra") or [])[:6]: print("  ✗ 回读多出（本脚本色但不在清单）：", c[:80], file=sys.stderr)
-    text_exact = (not v.get("missing") and not v.get("dup") and not v.get("extra")
-                  and v.get("mineTotal") == len(args["titles"]) and v.get("titles") == len(args["titles"]))
-    pers = r.get("persist")
-    pers_ok = isinstance(pers, dict) and (pers.get("ok") is True or pers.get("notApplicable") is True)
-    bar_ok = not r.get("barrierAfterClean") and not r.get("barrierAfterCreate")
-    save_ok = r.get("saved") is True
-    md5_after, waited = md5_before, 0
-    for i in range(ns.md5_wait_s):
-        md5_after = hashlib.md5(Path(ns.esch2).read_bytes()).hexdigest()
-        if md5_after != md5_before: waited = i + 1; break
-        time.sleep(1)
-    md5_ok = md5_after != md5_before
-    r["disk"] = {"esch2": str(ns.esch2), "md5_before": md5_before, "md5_after": md5_after, "ok": md5_ok, "waitedS": waited}
-    print(f"屏障：画布 {'ok' if bar_ok else '✗'}  save() {'true' if save_ok else '✗ ' + json.dumps(r.get('saved'), ensure_ascii=False)}  "
-          f"磁盘 md5 {md5_before[:8]} → {md5_after[:8]} {'ok (+' + str(waited) + 's)' if md5_ok else '✗ 未变化（未落盘）'}")
-    if r.get("barrierAfterClean"): print("  ", json.dumps(r["barrierAfterClean"], ensure_ascii=False)[:200], file=sys.stderr)
-    if r.get("barrierAfterCreate"): print("  ", json.dumps(r["barrierAfterCreate"], ensure_ascii=False)[:200], file=sys.stderr)
-    if pers is not None and not pers_ok: print("  (persist 仅记录) ", json.dumps(pers, ensure_ascii=False)[:200], file=sys.stderr)
-    ok = (not r.get("titleFailed") and not r.get("rectFailed") and bar_ok and save_ok and md5_ok
-          and text_exact
-          and v.get("rects") == len(args["rects"])
-          and (pers is None or pers_ok))
-    if ns.out: Path(ns.out).write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("装饰结果：", "成功 ✅（回读一致 + 磁盘已变化）" if ok else "未完全成功 ❌")
-    return 0 if ok else 1
+
+    cli = find_cli(ns.cli)
+    results, all_ok = {}, True
+    for tpath, ppath, esch2 in zip(ns.titles, ns.placement, ns.esch2):
+        titles = json.loads(Path(tpath).read_text(encoding="utf-8"))
+        pl = json.loads(Path(ppath).read_text(encoding="utf-8"))
+        page = pl.get("pageName") or "(未给)"
+        # 装饰是「当前页先清后建」：sch_PrimitiveText/Rectangle.getAll() 无页参数。
+        # 不激活就会把【别的页】的标题清掉 —— 必须逐页激活。
+        try:
+            ensure_sch_active(cli, ns.session, page_name=page)
+        except CliError as exc:
+            print(f"页 {page} 未激活：{exc}", file=sys.stderr)
+            return 2
+        print(f"=== 页 {page} ===")
+        ok, r = decorate_page(cli, ns.session, titles, pl.get("zones") or {},
+                              pl.get("projectId"), esch2, ns.md5_wait_s)
+        results[page] = {"ok": ok, "result": r}
+        if not ok:
+            all_ok = False
+        print(f"  装饰结果：{'成功 ✅（回读一致 + 磁盘已变化）' if ok else '未完全成功 ❌'}")
+    if ns.out:
+        Path(ns.out).write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("总结果：", "成功 ✅" if all_ok else "未完全成功 ❌")
+    return 0 if all_ok else 1
 
 
 # ---------------------------------------------------------------------------

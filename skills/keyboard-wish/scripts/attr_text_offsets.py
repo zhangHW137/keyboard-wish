@@ -31,6 +31,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from eda_cli import find_cli, invoke  # noqa: E402
+from eda_cli import CliError  # noqa: E402
+from ensure_sch_active import ensure_sch_active  # noqa: E402
 
 JS = r"""
 const ats = await eda.sch_PrimitiveAttribute.getAll() || [];
@@ -84,23 +86,61 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--session", help="lceda-pro 会话 id（开会话读回）")
-    g.add_argument("--from-attr-json", help="已读回的原始 Attribute 列表 JSON（离线；attr_positions.json 的 attrs 字段或其本体）")
-    ap.add_argument("--comps", required=True, help="read_sch.py 输出")
+    g.add_argument("--from-attr-json", nargs="+",
+                   help="已读回的原始 Attribute 列表 JSON（离线；可给多份，按页各一份，合并）")
+    ap.add_argument("--comps", required=True, nargs="+", help="read_sch.py 输出（多页给多份，按位号合并）")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--page", nargs="+", default=None,
+                    help="页名，可多个；与 --session 合用时逐页激活后读回。不给则只读当前页（单页旧行为）")
+    ap.add_argument("--cli", default=None)
     ns = ap.parse_args(argv)
-    comps = json.loads(Path(ns.comps).read_text(encoding="utf-8"))
+
+    comps = {}
+    for p in ns.comps:
+        d = json.loads(Path(p).read_text(encoding="utf-8"))
+        if not isinstance(d, dict):
+            print(f"输入错误：--comps 应是 {{位号: ...}} 对象：{p}", file=sys.stderr)
+            return 2
+        for k, v in d.items():
+            if k in comps and comps[k] != v:
+                print(f"输入错误：--comps 多份里位号 {k} 内容不一致（{p}）", file=sys.stderr)
+                return 2
+            comps[k] = v
     bad = [k for k, v in comps.items() if isinstance(v, dict) and "__err" in v]
     if bad:
-        print("comps 里有读取失败的器件：", bad, file=sys.stderr); return 2
+        print("comps 里有读取失败的器件：", bad, file=sys.stderr)
+        return 2
 
+    rows = []
     if ns.session:
-        res = invoke(find_cli(None), ns.session, JS, args={}, timeout_ms=90000)
-        rows = res if isinstance(res, list) else []
+        cli = find_cli(ns.cli)
+        pages = ns.page or [None]
+        for pg in pages:
+            # sch_PrimitiveAttribute.getAll() 无页参数、取当前激活页 -> 每页必须先激活
+            if pg is not None:
+                try:
+                    ensure_sch_active(cli, ns.session, page_name=pg)
+                except CliError as exc:
+                    print(f"页 {pg} 未激活：{exc}", file=sys.stderr)
+                    return 2
+            res = invoke(cli, ns.session, JS, args={}, timeout_ms=90000)
+            got = res if isinstance(res, list) else []
+            if not got:
+                print(f"页 {pg or '(当前)'} 没读到 Attribute 图元", file=sys.stderr)
+                return 1
+            rows.extend(got)
+            print(f"  页 {pg or '(当前)'}：Attribute {len(got)} 条")
     else:
-        loaded = json.loads(Path(ns.from_attr_json).read_text(encoding="utf-8"))
-        rows = loaded.get("attrs") if isinstance(loaded, dict) and "attrs" in loaded else loaded
-    if not isinstance(rows, list) or not rows:
-        print("没有读到 Attribute 图元", file=sys.stderr); return 1
+        for p in ns.from_attr_json:
+            loaded = json.loads(Path(p).read_text(encoding="utf-8"))
+            part = loaded.get("attrs") if isinstance(loaded, dict) and "attrs" in loaded else loaded
+            if not isinstance(part, list):
+                print(f"输入错误：{p} 不是 Attribute 列表", file=sys.stderr)
+                return 2
+            rows.extend(part)
+    if not rows:
+        print("没有读到 Attribute 图元", file=sys.stderr)
+        return 1
 
     offsets, problems = offsets_from_attrs(rows, comps)
     Path(ns.out).write_text(json.dumps({"_note": "attr_text_offsets.py：位号/值属性相对器件锚点的偏移（EDA 读回）",
@@ -109,10 +149,10 @@ def main(argv=None) -> int:
     print(f"Attribute {len(rows)} 条 → 文字锚点 {len(offsets)} 颗（Name 可见 {sum('Name' in o for o in offsets.values())} 颗）→ {ns.out}")
     if problems:
         print(f"{len(problems)} 个问题：", file=sys.stderr)
-        for p in problems: print("  -", p, file=sys.stderr)
+        for p in problems:
+            print("  -", p, file=sys.stderr)
         return 1
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

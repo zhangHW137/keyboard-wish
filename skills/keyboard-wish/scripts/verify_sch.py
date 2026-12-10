@@ -27,6 +27,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from eda_cli import find_cli, invoke  # noqa: E402
+from eda_cli import CliError  # noqa: E402
+from ensure_sch_active import ensure_sch_active  # noqa: E402
 
 JS = r"""
 const a = __CLI__.args;
@@ -52,65 +54,92 @@ return out;
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("netlist")
+    ap.add_argument("netlist", nargs="+",
+                    help="网表 JSON。多页给多份（每页一份，sch_pages --netlist-out-dir 的产物）")
     ap.add_argument("--session", required=True)
-    ap.add_argument("--out", default=None, help="校验报告 JSON")
+    ap.add_argument("--out", default=None, help="校验报告 JSON（多页时含 pages 段）")
     ap.add_argument("--cli", default=None)
     ns = ap.parse_args(argv)
-    nl = json.loads(Path(ns.netlist).read_text(encoding="utf-8"))
-    args = {k: nl[k] for k in ("projectId", "schematicName", "pageName") if k in nl}
-    r = invoke(find_cli(ns.cli), ns.session, JS, args=args, timeout_ms=180000)
-    if r.get("errors"):
-        print("读取失败：", r["errors"][:5], file=sys.stderr); return 2
+    cli = find_cli(ns.cli)
 
-    wires, pins = r["wires"], r["pins"]
-    endpoint: dict[tuple, list] = {}
-    for w in wires:
-        x1, y1, x2, y2 = w["line"]
-        endpoint.setdefault((x1, y1), []).append(w["net"])
-        endpoint.setdefault((x2, y2), []).append(w["net"])
+    reports, all_pass = {}, True
+    for path in ns.netlist:
+        nl = json.loads(Path(path).read_text(encoding="utf-8"))
+        if not isinstance(nl, dict) or not isinstance(nl.get("nets"), list):
+            print(f"输入错误：{path} 应是含 nets 的网表对象（实际顶层键 "
+                  f"{list(nl)[:6] if isinstance(nl, dict) else type(nl).__name__}）", file=sys.stderr)
+            return 2
+        page = nl.get("pageName") or "(未给)"
+        # 读接口无页参数、取当前激活页 -> 每页必须先激活
+        try:
+            ensure_sch_active(cli, ns.session, page_name=page)
+        except CliError as exc:
+            print(f"页 {page} 未激活：{exc}", file=sys.stderr)
+            return 2
+        args = {k: nl[k] for k in ("projectId", "schematicName", "pageName") if k in nl}
+        r = invoke(cli, ns.session, JS, args=args, timeout_ms=180000)
+        if r.get("errors"):
+            print(f"页 {page} 读取失败：", r["errors"][:5], file=sys.stderr)
+            return 2
 
-    want = {ref: n["net"] for n in nl["nets"] for ref in n["pins"]}
-    mism, no_pin = [], []
-    for ref, net in want.items():
-        d, pn = ref.split(".", 1)
-        ps = pins.get(d)
-        if ps is None:
-            no_pin.append(ref); continue
-        p = next((q for q in ps if q["pinNumber"] == pn), None)
-        if p is None:
-            no_pin.append(ref); continue
-        nets_at = endpoint.get((p["x"], p["y"]), [])
-        if nets_at.count(net) != 1:
-            mism.append({"ref": ref, "want": net, "wires_at_pin": nets_at})
+        wires, pins = r["wires"], r["pins"]
+        endpoint: dict[tuple, list] = {}
+        for w in wires:
+            x1, y1, x2, y2 = w["line"]
+            endpoint.setdefault((x1, y1), []).append(w["net"])
+            endpoint.setdefault((x2, y2), []).append(w["net"])
 
-    wire_count = Counter(w["net"] for w in wires)
-    want_count = {n["net"]: len(n["pins"]) for n in nl["nets"]}
-    count_diff = {k: (want_count.get(k, 0), v) for k, v in wire_count.items() if want_count.get(k, 0) != v}
-    missing_nets = [k for k in want_count if k not in wire_count]
-    unnamed = wire_count.get("", 0) + wire_count.get(None, 0)
+        want = {ref: n["net"] for n in nl["nets"] for ref in n["pins"]}
+        mism, no_pin = [], []
+        for ref, net in want.items():
+            d, pn = ref.split(".", 1)
+            ps = pins.get(d)
+            if ps is None:
+                no_pin.append(ref); continue
+            p = next((q for q in ps if q["pinNumber"] == pn), None)
+            if p is None:
+                no_pin.append(ref); continue
+            nets_at = endpoint.get((p["x"], p["y"]), [])
+            if nets_at.count(net) != 1:
+                mism.append({"ref": ref, "want": net, "wires_at_pin": nets_at})
 
-    report = {
-        "wires_in_schematic": len(wires),
-        "parts_read": len(pins),
-        "refs_expected": len(want),
-        "pin_net_mismatches": mism,
-        "refs_without_pin": no_pin,
-        "wire_count_per_net_diff": count_diff,
-        "nets_missing_in_schematic": missing_nets,
-        "wires_without_net": unnamed,
-        "pass": not (mism or no_pin or count_diff or missing_nets or unnamed),
-    }
-    print(f"导线 {len(wires)} 根，器件 {len(pins)} 颗，网表引脚引用 {len(want)} 个")
-    print(f"  引脚-网络不一致：{len(mism)}   引脚不存在：{len(no_pin)}   每网络导线数差异：{len(count_diff)}")
-    print(f"  网表有而图中无的网络：{len(missing_nets)}   无网络名的导线：{unnamed}")
-    for k in ("pin_net_mismatches", "refs_without_pin", "wire_count_per_net_diff", "nets_missing_in_schematic"):
-        if report[k]: print("   ", k, json.dumps(report[k], ensure_ascii=False)[:600])
-    print("校验结果：", "通过 ✅" if report["pass"] else "未通过 ❌")
+        # 每网络导线数：多页下只对【本页】成立（跨页网络在两页各有一份，同名网标并网），
+        # 所以这里比的是「本页网表里该网络的引脚数」与「本页读回的该网络导线数」。
+        wire_count = Counter(w["net"] for w in wires)
+        want_count = {n["net"]: len(n["pins"]) for n in nl["nets"]}
+        count_diff = {k: (want_count.get(k, 0), v) for k, v in wire_count.items() if want_count.get(k, 0) != v}
+        missing_nets = [k for k in want_count if k not in wire_count]
+        unnamed = wire_count.get("", 0) + wire_count.get(None, 0)
+
+        report = {
+            "pageName": page,
+            "wires_in_schematic": len(wires),
+            "parts_read": len(pins),
+            "refs_expected": len(want),
+            "pin_net_mismatches": mism,
+            "refs_without_pin": no_pin,
+            "wire_count_per_net_diff": count_diff,
+            "nets_missing_in_schematic": missing_nets,
+            "wires_without_net": unnamed,
+            "pass": not (mism or no_pin or count_diff or missing_nets or unnamed),
+        }
+        reports[page] = report
+        print(f"=== 页 {page} ===")
+        print(f"导线 {len(wires)} 根，器件 {len(pins)} 颗，网表引脚引用 {len(want)} 个")
+        print(f"  引脚-网络不一致：{len(mism)}   引脚不存在：{len(no_pin)}   每网络导线数差异：{len(count_diff)}")
+        print(f"  网表有而图中无的网络：{len(missing_nets)}   无网络名的导线：{unnamed}")
+        for k in ("pin_net_mismatches", "refs_without_pin", "wire_count_per_net_diff", "nets_missing_in_schematic"):
+            if report[k]:
+                print("   ", k, json.dumps(report[k], ensure_ascii=False)[:600])
+        print("  校验结果：", "通过 ✅" if report["pass"] else "未通过 ❌")
+        if not report["pass"]:
+            all_pass = False
+
     if ns.out:
-        Path(ns.out).write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
-    return 0 if report["pass"] else 1
-
+        Path(ns.out).write_text(json.dumps({"pass": all_pass, "pages": reports}, ensure_ascii=False, indent=1),
+                                encoding="utf-8")
+    print("总结果：", "通过 ✅" if all_pass else "未通过 ❌")
+    return 0 if all_pass else 1
 
 if __name__ == "__main__":
     sys.exit(main())

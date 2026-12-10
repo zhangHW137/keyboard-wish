@@ -36,6 +36,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from eda_cli import find_cli, invoke  # noqa: E402
+from eda_cli import CliError  # noqa: E402
+from ensure_sch_active import ensure_sch_active  # noqa: E402
 
 JS = r"""
 const a = __CLI__.args;
@@ -62,7 +64,8 @@ def _targets(v):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--netlist", required=True, help="提供 projectId/schematicName/pageName")
+    ap.add_argument("--netlist", required=True, nargs="+",
+                    help="网表 JSON，提供 projectId/schematicName/pageName。多页给多份，逐页跑 DRC 后汇总")
     ap.add_argument("--session", required=True)
     ap.add_argument("--out", default=None)
     ap.add_argument("--allow", action="append", default=[],
@@ -82,48 +85,64 @@ def main(argv=None) -> int:
             for pn in str(row["pins"]).split(","):
                 if pn.strip(): allowed.add(("CHECKFLOATPIN", f"{row['ref']}.{pn.strip()}"))
 
-    nl = json.loads(Path(ns.netlist).read_text(encoding="utf-8"))
-    args = {k: nl[k] for k in ("projectId", "schematicName", "pageName") if k in nl}
-    r = invoke(find_cli(ns.cli), ns.session, JS, args=args, timeout_ms=180000)
-    if r.get("drcErr") or not isinstance(r.get("violations"), list):
-        print("DRC 调用失败：", r.get("drcErr") or r.get("violations"), file=sys.stderr); return 2
+    cli = find_cli(ns.cli)
+    pages, all_pass = {}, True
+    for path in ns.netlist:
+        nl = json.loads(Path(path).read_text(encoding="utf-8"))
+        page = nl.get("pageName") or "(未给)"
+        # sch_Drc.check 作用于【当前激活的原理图】-> 每页必须先激活
+        try:
+            ensure_sch_active(cli, ns.session, page_name=page)
+        except CliError as exc:
+            print(f"页 {page} 未激活：{exc}", file=sys.stderr)
+            return 2
+        args = {k: nl[k] for k in ("projectId", "schematicName", "pageName") if k in nl}
+        r = invoke(cli, ns.session, JS, args=args, timeout_ms=180000)
+        if r.get("drcErr") or not isinstance(r.get("violations"), list):
+            print(f"页 {page} DRC 调用失败：", r.get("drcErr") or r.get("violations"), file=sys.stderr)
+            return 2
 
-    rows, blocked = [], []
-    for v in r["violations"]:
-        tg = _targets(v)
-        allowed_hits = [t for t in tg if (v["rule"], t) in allowed]
-        # 整条放行：目标非空且全部命中豁免。命中一部分 = 仍有未预期的违规，不得放行。
-        fully = bool(tg) and len(allowed_hits) == len(tg)
-        row = {"type": v.get("type"), "rule": v.get("rule"), "targets": tg,
-               "allowed": allowed_hits, "fully_allowed": fully}
-        rows.append(row)
-        if v.get("type") in ("error", "fatalError") or not fully:
-            blocked.append(row)
-    hard = [x for x in rows if x["type"] in ("error", "fatalError")]
-    warn_unallowed = [x for x in rows if x["type"] == "warn" and not x["fully_allowed"]]
-    partially = [x for x in rows if x["allowed"] and not x["fully_allowed"]]
+        rows, blocked = [], []
+        for v in r["violations"]:
+            tg = _targets(v)
+            allowed_hits = [t for t in tg if (v["rule"], t) in allowed]
+            # 整条放行：目标非空且全部命中豁免。命中一部分 = 仍有未预期的违规，不得放行。
+            fully = bool(tg) and len(allowed_hits) == len(tg)
+            row = {"type": v.get("type"), "rule": v.get("rule"), "targets": tg,
+                   "allowed": allowed_hits, "fully_allowed": fully}
+            rows.append(row)
+            if v.get("type") in ("error", "fatalError") or not fully:
+                blocked.append(row)
+        hard = [x for x in rows if x["type"] in ("error", "fatalError")]
+        warn_unallowed = [x for x in rows if x["type"] == "warn" and not x["fully_allowed"]]
+        partially = [x for x in rows if x["allowed"] and not x["fully_allowed"]]
+        by_type = Counter(x["type"] for x in rows)
+        by_rule = Counter(x["rule"] for x in rows)
+        passed = len(hard) == 0 and len(warn_unallowed) == 0
+        report = {"pageName": page, "gate_boolean": r.get("passed"), "total": len(rows),
+                  "by_type": dict(by_type), "by_rule": dict(by_rule),
+                  "hard_errors": len(hard), "unallowed_warnings": len(warn_unallowed),
+                  "allowed_warnings": sum(1 for x in rows if x["type"] == "warn" and x["fully_allowed"]),
+                  "partially_allowed": len(partially), "pass": passed, "violations": rows}
+        pages[page] = report
+        print(f"=== 页 {page} ===")
+        print(f"违规 {len(rows)} 条：{dict(by_type)}；规则分布 {dict(by_rule)}")
+        print(f"  error/fatalError {len(hard)} 条，未豁免 warn {len(warn_unallowed)} 条，已豁免 {report['allowed_warnings']} 条"
+              + (f"（其中部分豁免 {len(partially)} 条：整条算未豁免）" if partially else ""))
+        for x in rows:
+            flag = "  [已豁免]" if x["fully_allowed"] else ("  ❌" if x["type"] in ("error", "fatalError") else "  ⚠")
+            un = [t for t in x["targets"] if t not in x["allowed"]] if not x["fully_allowed"] else []
+            tail = f"  未豁免：{', '.join(un[:10])}{' …' if len(un) > 10 else ''}" if un else ""
+            print(f"{flag} {x['type']:10s} {x['rule']:18s} {len(x['targets'])} 个目标{tail}")
+        print("  DRC 结果：", "通过 ✅" if passed else "未通过 ❌", "（布尔门禁 %s）" % r.get("passed"))
+        if not passed:
+            all_pass = False
 
-    by_type = Counter(x["type"] for x in rows)
-    by_rule = Counter(x["rule"] for x in rows)
-    passed = len(hard) == 0 and len(warn_unallowed) == 0
-    report = {"gate_boolean": r.get("passed"), "total": len(rows), "by_type": dict(by_type), "by_rule": dict(by_rule),
-              "hard_errors": len(hard), "unallowed_warnings": len(warn_unallowed),
-              "allowed_warnings": sum(1 for x in rows if x["type"] == "warn" and x["fully_allowed"]),
-              "partially_allowed": len(partially),
-              "pass": passed, "violations": rows}
-    print(f"违规 {len(rows)} 条：{dict(by_type)}；规则分布 {dict(by_rule)}")
-    print(f"  error/fatalError {len(hard)} 条，未豁免 warn {len(warn_unallowed)} 条，已豁免 {report['allowed_warnings']} 条"
-          + (f"（其中部分豁免 {len(partially)} 条：整条算未豁免）" if partially else ""))
-    for x in rows:
-        flag = "  [已豁免]" if x["fully_allowed"] else ("  ❌" if x["type"] in ("error", "fatalError") else "  ⚠")
-        un = [t for t in x["targets"] if t not in x["allowed"]] if not x["fully_allowed"] else []
-        tail = f"  未豁免：{', '.join(un[:10])}{' …' if len(un) > 10 else ''}" if un else ""
-        print(f"{flag} {x['type']:10s} {x['rule']:18s} {len(x['targets'])} 个目标{tail}")
-    print("DRC 结果：", "通过 ✅" if passed else "未通过 ❌", "（布尔门禁 %s）" % r.get("passed"))
     if ns.out:
-        Path(ns.out).write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
-    return 0 if passed else 1
-
+        Path(ns.out).write_text(json.dumps({"pass": all_pass, "pages": pages}, ensure_ascii=False, indent=1),
+                                encoding="utf-8")
+    print("总结果：", "通过 ✅" if all_pass else "未通过 ❌")
+    return 0 if all_pass else 1
 
 if __name__ == "__main__":
     sys.exit(main())
