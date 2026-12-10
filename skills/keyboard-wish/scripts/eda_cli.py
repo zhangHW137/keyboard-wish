@@ -95,6 +95,14 @@ def invoke(cli, session, code, args=None, timeout_ms=60000):
         env = run(cli, *cmd)
     finally:
         Path(path).unlink(missing_ok=True)
+    # L-09（2026-12-10 独立审查）：旧写法 `return env["value"]` 在信封 ok=true 但【没有
+    # value 键】时抛 KeyError。调用方全都只 `except CliError` → KeyError 逃出去变成
+    # 未捕获异常或 rc 1，被门禁当成「设计不通过」，而真实原因是「EDA 没给结果」。
+    # 探针（_probe_l09.py）确认：只有「缺 value 键」会 KeyError；value 为 null / 0 /
+    # 空串 / 空列表都是合法返回，不动它们。
+    if "value" not in env:
+        raise CliError("lceda-pro 信封 ok=true 但没有 value 键（无法取结果）："
+                       + json.dumps(env, ensure_ascii=False)[:500])
     return env["value"]
 
 
@@ -123,8 +131,137 @@ def close_session(cli, sid):
         print("[warn] 关闭会话 " + sid + " 失败: " + str(exc), file=sys.stderr)
 
 
+def _selftest() -> int:
+    """登记式自测：分母 = 登记条数。2026-12-10 为 L-09 加。"""
+    cases = []
+
+    def case(name, fn):
+        cases.append((name, fn))
+
+    def ok(msg=""):
+        return (True, "")
+
+    def bad(msg):
+        return (False, msg)
+
+    real_run = run
+
+    def with_env(env):
+        """临时把 run 换成返回固定信封的假实现。"""
+        global run
+        run = lambda cli, *a, **kw: env          # noqa: E731
+
+    def restore():
+        global run
+        run = real_run
+
+    def _ret(env):
+        try:
+            with_env(env)
+            return ok("返回 %r" % (invoke("c", "s", "code"),))
+        except BaseException as exc:              # noqa: BLE001
+            return bad("抛了 %s: %s" % (type(exc).__name__, exc))
+        finally:
+            restore()
+
+    case("E1 正常信封 → 返回 value", lambda: _ret({"ok": True, "value": {"a": 1}}))
+    case("E2 value 为 null → 返回 None（合法）", lambda: _ret({"ok": True, "value": None}))
+    case("E3 value 为 0 → 返回 0（假值但合法，不能用 or 判空）",
+         lambda: _ret({"ok": True, "value": 0}))
+    case("E4 value 为空串 → 返回空串", lambda: _ret({"ok": True, "value": ""}))
+    case("E5 value 为空列表 → 返回空列表", lambda: _ret({"ok": True, "value": []}))
+
+    def _e6():
+        try:
+            with_env({"ok": True})
+            invoke("c", "s", "code")
+            return bad("没抛异常（缺 value 应当抛 CliError）")
+        except CliError:
+            return ok()
+        except KeyError as exc:
+            return bad("抛了 KeyError 而非 CliError（L-09 未修）：%s" % exc)
+        finally:
+            restore()
+    case("E6 缺 value 键 → 抛 CliError 不是 KeyError（L-09）", _e6)
+
+    def _e7():
+        try:
+            with_env({"ok": False, "error": {"code": "X"}})
+            invoke("c", "s", "code")
+            return bad("ok=false 应当抛 CliError")
+        except CliError:
+            return ok()
+        except BaseException as exc:              # noqa: BLE001
+            return bad("抛了 %s" % type(exc).__name__)
+        finally:
+            restore()
+    case("E7 ok=false → 抛 CliError（run 既有行为回归）", _e7)
+
+    def _e8():
+        try:
+            _last_json_line("")
+            return bad("空 stdout 应当抛 CliError")
+        except CliError:
+            return ok()
+        except BaseException as exc:              # noqa: BLE001
+            return bad("抛了 %s" % type(exc).__name__)
+    case("E8 _last_json_line：stdout 空 → CliError", _e8)
+
+    def _e9():
+        try:
+            _last_json_line("不是 JSON")
+            return bad("末行非 JSON 应当抛 CliError")
+        except CliError:
+            return ok()
+        except BaseException as exc:              # noqa: BLE001
+            return bad("抛了 %s" % type(exc).__name__)
+    case("E9 _last_json_line：末行不是 JSON → CliError", _e9)
+
+    def _e10():
+        got = _last_json_line('{\"a\":1}\n\n{\"ok\":true,\"value\":7}\n\n')
+        return ok() if got == {"ok": True, "value": 7} else bad("得到 %r" % (got,))
+    case("E10 _last_json_line：多行取最后一个非空行", _e10)
+
+    def _e11():
+        try:
+            with_env({"ok": True, "trace": "abc"})
+            invoke("c", "s", "code")
+            return bad("没抛异常")
+        except CliError as exc:
+            return ok() if "trace" in str(exc) and "abc" in str(exc) \
+                else bad("报文没保留信封原文：%s" % exc)
+        finally:
+            restore()
+    case("E11 缺 value 的报文保留信封原文（便于定位）", _e11)
+
+    def _e12():
+        try:
+            with_env({"ok": True})
+            open_session("c")
+            return bad("没抛异常")
+        except CliError as exc:
+            return ok() if "sessionId" in str(exc) else bad("报文异常：%s" % exc)
+        finally:
+            restore()
+    case("E12 open_session 缺 value → CliError 且点名 sessionId", _e12)
+
+    n_ok = 0
+    for name, fn in cases:
+        try:
+            good, msg = fn()
+        except Exception as exc:                  # noqa: BLE001
+            good, msg = False, "异常 %s: %s" % (type(exc).__name__, exc)
+        n_ok += bool(good)
+        print("  [%s] %s%s" % ("PASS" if good else "FAIL", name,
+                               ("  <- " + msg) if not good else ""))
+    print("eda_cli selftest %d/%d" % (n_ok, len(cases)))
+    return 0 if n_ok == len(cases) else 1
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if "--selftest" in argv:
+        return _selftest()
     if not argv:
         print(__doc__)
         return 2
