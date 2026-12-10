@@ -141,6 +141,38 @@ def build(comps, geometry, nets, stub_max=STUB_MAX):
     return wires, labels, problems
 
 
+def normalize_page_of(obj):
+    """把 --page-of 读到的对象规整成 {位号: 页名}；认不出返回 None（不猜）。
+
+    两种形态都要认（2026-12-10）：
+      ① {位号: 页名}                       —— 手写或 sch_pages.page_of() 的输出
+      ② {"items": {页名: [位号...]}}        —— sch_pages.py --out 的产物（方向相反）
+    旧代码只做 obj.get("items", obj)，把 ② 原样当 ① 用：page_of_map.get("SW00") 返回 None，
+    守卫把 SW00 归 P1，于是 P2 的网表被误报成「页错」——守卫在真实流程里等于不可用。
+    """
+    if not isinstance(obj, dict):
+        return None
+    if "items" in obj:
+        # 形态 ②：顶层有 items 键 -> 一定是 sch_pages --out 的产物，items 段是 {页名: [位号]}。
+        # 判别依据用「有没有 items 键」而不是「值是不是 str」——后者有歧义：
+        # {位号: 页名} 与 {页名: 位号} 都是 dict[str, str]，结构上分不开（首版因此把
+        # {"items": {"P1": "U1"}} 误解释成 {位号 P1: 页名 U1}）。值不是列表就是畸形，不猜。
+        inner = obj["items"]
+        if not isinstance(inner, dict) or not inner:
+            return None
+        if not all(isinstance(v, list) for v in inner.values()):
+            return None
+        out = {}
+        for pg, des_list in inner.items():
+            for d in des_list:
+                out[d] = pg
+        return out
+    # 形态 ①：顶层没有 items 键 -> 裸映射 {位号: 页名}
+    if not obj or not all(isinstance(v, str) for v in obj.values()):
+        return None
+    return dict(obj)
+
+
 def check_page_consistency(nets, comps, page_name, page_of_map=None):
     """网表里所有引脚的器件都必须属于 page_name 这一页，否则返回问题列表。
 
@@ -182,8 +214,11 @@ def main(argv=None):
     nl = json.loads(Path(ns.netlist).read_text(encoding="utf-8"))
     page_of_map = None
     if ns.page_of:
-        _po = json.loads(Path(ns.page_of).read_text(encoding="utf-8"))
-        page_of_map = _po.get("items", _po) if isinstance(_po, dict) else None
+        page_of_map = normalize_page_of(json.loads(Path(ns.page_of).read_text(encoding="utf-8")))
+        if page_of_map is None:
+            print("输入错误：--page-of 认不出格式（应为 {位号: 页名} 或 sch_pages --out 的产物）",
+                  file=sys.stderr)
+            return 2
     guard = check_page_consistency(nl["nets"], comps, nl.get("pageName"), page_of_map)
     if guard:
         print("页一致性检查 %d 个问题：" % len(guard), file=sys.stderr)
@@ -278,6 +313,47 @@ def _selftest() -> int:
         pr = check_page_consistency([{"net": "ROW0", "pins": ["D00.1"]}], comps, "P1", pm2)
         return expect(pr == [], "缺 page 归 P1 却报错：%s" % (pr,))
     case("W7 页映射里 page 为空：按 P1 归（与 sch_pages 同规则）", _w7)
+
+    # ---- normalize_page_of：两种页映射形态都要认 ----
+    case("W8 normalize_page_of：{位号: 页名} 原样返回", lambda: expect(
+        normalize_page_of({"U1": "P1", "SW00": "P2"}) == {"U1": "P1", "SW00": "P2"},
+        "得到 %s" % (normalize_page_of({"U1": "P1", "SW00": "P2"}),)))
+
+    # sch_pages --out 的 items 段是 {页名: [位号...]}，方向相反。
+    # 旧代码只做 _po.get("items", _po)，喂分页.json 时 page_of_map 变成 {页名: [位号]}，
+    # page_of_map.get("SW00") 返回 None -> 归 P1 -> P2 网表被误报成页错。
+    def _w9():
+        got = normalize_page_of({"pages": ["P1", "P2"], "items": {"P1": ["U1", "R1"], "P2": ["SW00", "D00"]}})
+        return expect(got == {"U1": "P1", "R1": "P1", "SW00": "P2", "D00": "P2"},
+                      "得到 %s" % (got,))
+    case("W9 normalize_page_of：sch_pages --out 形态（{页名: [位号]}）要反转", _w9)
+
+    def _w10():
+        pm = normalize_page_of({"items": {"P1": ["U1", "R1"], "P2": ["SW00", "D00"]}})
+        pr = check_page_consistency(nets_p2, comps, "P2", pm)
+        return expect(pr == [], "P2 网表被误报：%s" % (pr,))
+    case("W10 喂分页.json 时 P2 网表不得误报（旧代码的 bug）", _w10)
+
+    def _w11():
+        pm = normalize_page_of({"items": {"P1": ["U1", "R1"], "P2": ["SW00", "D00"]}})
+        pr = check_page_consistency(nets_all, comps, "P1", pm)
+        wrong = [x for x in pr if "却要画到页" in x]
+        return expect(len(wrong) == 2 and any("SW00" in x for x in wrong), "页错 %d 条：%s" % (len(wrong), wrong))
+    case("W11 喂分页.json 时整份网表当 P1 仍要拦下 2 个页错（反转后守卫不失效）", _w11)
+
+    case("W12 normalize_page_of：非 dict 返回 None（不猜）", lambda: expect(
+        normalize_page_of([1, 2, 3]) is None, ""))
+
+    case("W13 normalize_page_of：页名段的值不是列表 -> 认不出就返回 None", lambda: expect(
+        normalize_page_of({"items": {"P1": "U1"}}) is None,
+        "得到 %s" % (normalize_page_of({"items": {"P1": "U1"}}),)))
+
+    # W14：裸映射的值不是页名字符串（如数字、None）-> 必须返回 None，不能当页名用。
+    #      反向变异 MP4（裸映射不查值类型）靠这条钉住。
+    def _w14():
+        got = normalize_page_of({"U1": 123})
+        return expect(got is None, "得到 %s" % (got,))
+    case("W14 normalize_page_of：裸映射的值不是 str -> 返回 None", _w14)
 
     n_ok = 0
     for name, fn in cases:

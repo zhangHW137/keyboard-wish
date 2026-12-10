@@ -257,6 +257,52 @@ python $S/render_sch.py --netlist examples/keyboard/网表_P1_v1.json --session 
 python $S/render_sch.py --netlist examples/keyboard/网表_P1_v1.json --session $S --out 局部.png --min-x 20 --min-y 620 --max-x 440 --max-y 815 --width 1600
 # 完成标准：check_netlist + verify_sch + sch_drc 三者都 exit 0，且渲染图上区块边框、标题、器件、标号互不遮挡
 
+# ④b 多页原理图（2026-12-09 #48 起支持；单页命令见 ④，一字未改）
+#   ⚠ 三条铁律，违反任何一条都会「返回成功而图面错」：
+#   ① 图元读接口【没有可靠页参数】（Wire/Attribute/Text/Rectangle.getAll 取当前激活页，
+#      sch_Drc.check 作用于当前激活原理图）→ 脚本内部逐页 ensure_sch_active，不靠一次全读；
+#   ② wire_sch 的网表必须【按页拆分后】再喂。喂整份网表时自检 0 问题、返回成功，
+#      但别的页的引线全画到本页（实测 48 颗矩阵件 96 根引线画到 P1）→ 用 --page-of 守卫拦；
+#   ③ 跨页网络靠【同名网标自动并网】，所以两页都有同一 net 名是正常的，不是重复。
+#   拆分集中在一处（sch_pages.py），八个脚本只调用，不各自重写。
+python $S/sch_pages.py --selftest                      # 22 条 + 反向变异 M1–M15 / MS1–MS2
+python $S/create_sch_page.py --session $S --name P2    # 幂等：已存在同名页则不建不改，只回读 uuid
+
+#   1) 按页拆分：先自检（位号唯一 / 每颗恰属一页 / 器件与区块同页 / 网表引用的器件都在某页）
+python $S/sch_pages.py --placement 放置清单_P1.json 放置清单_P2.json \
+    --netlist examples/keyboard/网表_v1.json --out examples/keyboard/evidence/分页.json \
+    --netlist-out-dir examples/keyboard/网表_按页        # 产出 网表_P1.json / 网表_P2.json
+#   2) 重建：多份清单按给定顺序逐页重建；成功判据含【按位号读回】（拦静默改名）
+python $S/rebuild_sch.py --session $S --placement 放置清单_P1.json 放置清单_P2.json --out examples/keyboard/evidence/重建_返回.json
+python $S/rebuild_sch.py --selftest                    # 18 条 + MR1–MR12
+#   3) 读回：多份清单按位号合并；跨页位号重复直接 rc 2（否则合并后互相覆盖）
+python $S/read_sch.py --session $S --designators-from 放置清单_P1.json 放置清单_P2.json --out 器件读回_全.json
+python $S/read_sch.py --selftest                       # 10 条 + MRD1–MRD6
+#   4) 布线：每页一份网表 + 每页带 --page-of（sch_pages --out 的产物；裸 {位号: 页名} 也认）
+#      ⚠ --page-of 认不出格式时 rc 2（不猜），不要为了绕过而省掉它——省掉就退化成弱检查
+python $S/wire_sch.py 器件读回_P1.json 符号几何_P1.json 网表_按页/网表_P1.json --session $S --page-of examples/keyboard/evidence/分页.json --dry-run
+python $S/wire_sch.py 器件读回_P1.json 符号几何_P1.json 网表_按页/网表_P1.json --session $S --page-of examples/keyboard/evidence/分页.json
+python $S/wire_sch.py --selftest                       # 14 条 + MW1–MW6 / MP1–MP4
+#   5) 装饰：三份参数份数必须一致（zip 会静默截短，少给一份 esch2 会让落盘判据失效）
+python $S/decorate_sch.py --session $S --titles 区块标题_P1.json 区块标题_P2.json \
+    --placement 放置清单_P1.json 放置清单_P2.json --esch2 P1.esch2 P2.esch2 --out examples/keyboard/evidence/装饰_返回.json
+python $S/decorate_sch.py --selftest2                  # 9 条 + MDC1–MDC4
+#   6) 几何校验：每网络导线数【只比本页】（跨页网络两页各有一份）
+python $S/verify_sch.py 网表_按页/网表_P1.json 网表_按页/网表_P2.json --session $S --out examples/keyboard/布线校验.json
+python $S/verify_sch.py --selftest                     # 12 条 + MV1–MV7
+#   7) DRC：逐页跑后汇总；豁免语义不变（整条违规全部目标都在清单内才放行）
+python $S/sch_drc.py --netlist 网表_按页/网表_P1.json 网表_按页/网表_P2.json --session $S \
+    --allow-float-from examples/keyboard/悬空豁免_P1.json --out examples/keyboard/evidence/DRC.json
+python $S/sch_drc.py --selftest                        # 13 条 + MD1–MD6
+#   8) 渲染：多页时输出名自动插 _<页名>（原理图_P1.png / 原理图_P2.png），页名重复直接 rc 2
+python $S/render_sch.py --netlist 网表_按页/网表_P1.json 网表_按页/网表_P2.json --session $S --out examples/keyboard/evidence/原理图.png
+python $S/render_sch.py --selftest                     # 8 条 + MRN1–MRN3
+#   9) 文字锚点：多份 comps 按位号合并（同位号内容冲突 rc 2）
+python $S/attr_text_offsets.py --session $S --page P1 P2 --comps 器件读回_P1.json 器件读回_P2.json --out 位号锚点.json
+python $S/attr_text_offsets.py --selftest               # 10 条 + MAT1–MAT5
+# 完成标准：sch_pages 自检 0 问题 + 两页 verify_sch / sch_drc 都 exit 0
+#           + getNetlist('Protel2') 里跨页网络引脚数 = 两页之和（同名网标确实并网）
+
 # ⑦ 导出制造文件（Gerber / BOM / 坐标文件；--out 必须是不存在的新目录——EDA 写盘对同名文件静默覆盖）
 #   退出码 0 全部核对通过 / 1 导出成功但有核对项不过（报告已写 ok=false）/ 2 导出失败
 python $S/export_fab.py --project <正式工程目录> --plan examples/keyboard/bom_v1.json --out examples/keyboard/fab
