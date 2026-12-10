@@ -59,19 +59,9 @@ for (let i = 0; i < 20; i++) {
 }
 out.pagesBefore = pages.map(p => ({uuid: p.uuid, name: p.name}));
 
-// 2) 幂等：同名页已存在就不建
-const hit = pages.find(p => String(p.name || '').toLowerCase() === wantLower);
-if (hit) {
-  out.existed = true;
-  out.uuid = hit.uuid;
-  out.name = hit.name;
-  const info = await eda.dmt_Schematic.getSchematicPageInfo(hit.uuid);
-  out.verified = !!info && String(info.name || '').toLowerCase() === wantLower;
-  out.verifiedName = info && info.name;
-  return out;
-}
-
-// 3) 定位原理图 uuid（按名称；不给名字就用第一张原理图）
+// 2) 定位原理图 uuid（按名称；不给名字就用第一张原理图）
+//    M-15：必须在幂等判断【之前】取到 —— 否则「同名页已存在」判据只看全工程，
+//    另一张原理图里的同名页会被误当成目标页，返回一个属于别张原理图的 uuid。
 let schUuid = null;
 try {
   const all = (await eda.dmt_Schematic.getAllSchematicsInfo()) || [];
@@ -81,6 +71,36 @@ try {
 } catch (e) { out.steps.push({step: 'getAllSchematicsInfo', error: msg(e)}); }
 if (!schUuid) { out.error = '找不到原理图 ' + (a.schematicName || '(任意)'); return out; }
 out.schematicUuid = schUuid;
+
+// 3) 幂等：【本原理图内】已有同名页就不建
+//    判据 = 页名（大小写不敏感，官方示例如此）且 该页所属原理图 == 目标原理图。
+//    页的 schematicUuid 取自 getSchematicPageInfo（清单项里没有这个字段）。
+const cands = pages.filter(p => String(p.name || '').toLowerCase() === wantLower);
+out.sameNameInOtherSchematic = [];
+let hit = null, hitInfo = null;
+for (const c of cands) {
+  let info = null;
+  try { info = await eda.dmt_Schematic.getSchematicPageInfo(c.uuid); }
+  catch (e) { out.steps.push({step: 'getSchematicPageInfo', uuid: c.uuid, error: msg(e)}); }
+  const owner = info && (info.schematicUuid || info.schematicUUID || null);
+  if (owner && owner !== schUuid) {
+    // 同名页属于【别的】原理图 —— 不能当命中，记下来继续找
+    out.sameNameInOtherSchematic.push({uuid: c.uuid, name: c.name, schematicUuid: owner});
+    continue;
+  }
+  hit = c; hitInfo = info; break;
+}
+if (hit) {
+  out.existed = true;
+  out.uuid = hit.uuid;
+  out.name = hit.name;
+  out.verified = !!hitInfo && String(hitInfo.name || '').toLowerCase() === wantLower;
+  out.verifiedName = hitInfo && hitInfo.name;
+  // L-07：回读页名与 --name 大小写不同 → 显式报出，不静默当成功。
+  // （ensure_sch_active 用 === 敏感比较；建页若接受 p2==P2，后续激活必失败）
+  out.caseExact = !!hitInfo && String(hitInfo.name || '') === want;
+  return out;
+}
 
 // 4) 建页 -> 等就绪 -> 清单里出现 -> 改名 -> 等就绪 -> 回读
 let newUuid = null;
@@ -117,11 +137,16 @@ const last = out.renameAttempts[out.renameAttempts.length - 1] || {};
 out.uuid = newUuid;
 out.name = last.readBack || null;
 out.verified = !!last.verified;
+// L-07：页名被 EDA 归一化（如 P2 -> p2）时，--name 与回读大小写不同。
+// 必须显式暴露：ensure_sch_active 用 === 敏感比较，大小写不一致会让后续整条链断。
+out.caseExact = !!last.readBack && String(last.readBack) === want;
 return out;
 """
 
 
 def main(argv=None) -> int:
+    if "--selftest" in (list(sys.argv[1:]) if argv is None else list(argv)):
+        return _selftest()
     ap = argparse.ArgumentParser()
     ap.add_argument("--session", required=True)
     ap.add_argument("--name", required=True, help="目标图页名，如 P2")
@@ -132,6 +157,14 @@ def main(argv=None) -> int:
     ns = ap.parse_args(argv)
     if not ns.name.strip():
         print("--name 不能为空", file=sys.stderr)
+        return 2
+    # L-06（2026-12-10）：JS 侧是 `a.tries || 3` —— 给 0 会被兜底成 3。用户显式写
+    # `--tries 0`（想「只试一次不重试」）反而试 3 次，与意图相反。
+    # 在 Python 侧直接判输入错误；JS 的 `|| 3` 保留，只防 args 缺字段。
+    if ns.tries < 1:
+        print("输入错误：--tries 必须 >= 1（给了 %d）。"
+              "旧行为会被 JS 的 `|| 3` 兜底成 3 次，与你的意图相反" % ns.tries,
+              file=sys.stderr)
         return 2
     args = {"name": ns.name, "schematicName": ns.schematic, "tries": ns.tries}
     try:
@@ -145,8 +178,20 @@ def main(argv=None) -> int:
         print("失败：" + r["error"], file=sys.stderr)
         return 2
     if r.get("existed"):
+        # M-15：同名页在【别张原理图】里时不再当命中（JS 已过滤），这里只做汇报。
+        _other = r.get("sameNameInOtherSchematic") or []
+        if _other:
+            print("注意：其它原理图里也有同名页（已排除，未当作命中）：%s"
+                  % ", ".join("%s@%s" % (x.get("name"), x.get("schematicUuid")) for x in _other))
         print("页 %s 已存在（uuid %s），未改动；回读 %s" % (
             r.get("name"), r.get("uuid"), "一致" if r.get("verified") else "不一致 ✗"))
+        # L-07：回读页名与 --name 大小写不同 → rc 1（不静默当成功）。
+        # ensure_sch_active 用 === 敏感比较，大小写不一致会让后续整条链断。
+        if r.get("verified") and not r.get("caseExact"):
+            print("⚠ 页名大小写与 --name 不一致：要求 %r，实际 %r —— "
+                  "ensure_sch_active 是大小写敏感比较，后续激活会找不到该页"
+                  % (ns.name, r.get("name")), file=sys.stderr)
+            return 1
         return 0 if r.get("verified") else 1
     print("建页 uuid %s（原理图 %s）" % (r.get("uuid"), r.get("schematicUuid")))
     print("  建页后出现在清单：%s" % ("是" if r.get("inListAfterCreate") else "否 ✗"))
@@ -154,9 +199,199 @@ def main(argv=None) -> int:
         print("  改名第 %d 次：返回 %s  就绪 %s  回读 %r  %s" % (
             a["try"], a["ret"], a["ready"], a["readBack"], "一致" if a["verified"] else "不一致"))
     ok = bool(r.get("verified")) and bool(r.get("inListAfterCreate"))
+    # L-07：页名被 EDA 归一化（如 P2 -> p2）时 caseExact=false → 不算成功。
+    if r.get("verified") and not r.get("caseExact"):
+        print("⚠ 页名大小写与 --name 不一致：要求 %r，实际 %r —— "
+              "ensure_sch_active 是大小写敏感比较，后续激活会找不到该页"
+              % (ns.name, r.get("name")), file=sys.stderr)
+        ok = False
     print("结果：", "成功 ✅（回读一致）" if ok else "未成功 ❌")
     return 0 if ok else 1
 
 
+def _selftest() -> int:
+    """登记式自测（2026-12-10 #59）：分母 = 登记条数。
+
+    覆盖 Python 侧判据：L-06（--tries<1 → rc 2）、L-07（caseExact=false → rc 1）、
+    M-15（别张原理图同名页 → 不当命中）。
+    JS 侧判据见 js/create_sch_page_selftest.js（CP1–CP12）。
+    """
+    cases = []
+
+    def case(name, fn):
+        cases.append((name, fn))
+
+    real_invoke = invoke
+
+    def with_ret(ret):
+        global invoke
+        invoke = lambda cli, session, code, args=None, timeout_ms=None: ret  # noqa: E731
+
+    def restore():
+        global invoke
+        invoke = real_invoke
+
+    # ---- L-06：--tries < 1 是输入错误 ----
+    def _cs1():
+        import contextlib as _ctx
+        import io as _io
+        _buf = _io.StringIO()
+        with _ctx.redirect_stderr(_buf):
+            rc = main(["--session", "S", "--name", "P2", "--tries", "0"])
+        err = _buf.getvalue()
+        # 判据要含报文：只查 rc==2 会假通过 —— 删掉守卫后会走到真 EDA，
+        # SESSION_NOT_FOUND 也给 rc 2（MC1 首版就是这样假漏网的）。
+        return (rc == 2 and "tries" in err and "SESSION_NOT_FOUND" not in err), \
+            "rc=%r err=%r" % (rc, err[:160])
+    case("CS1 L-06 --tries 0 → rc 2 并点名 tries（且没走到 EDA）", _cs1)
+
+    def _cs2():
+        import contextlib as _ctx
+        import io as _io
+        _buf = _io.StringIO()
+        with _ctx.redirect_stderr(_buf):
+            rc = main(["--session", "S", "--name", "P2", "--tries", "-1"])
+        err = _buf.getvalue()
+        return (rc == 2 and "tries" in err and "SESSION_NOT_FOUND" not in err), \
+            "rc=%r err=%r" % (rc, err[:160])
+    case("CS2 L-06 --tries -1 → rc 2 并点名 tries（且没走到 EDA）", _cs2)
+
+    def _cs3():
+        # --name 空 → rc 2（既有行为回归）
+        import contextlib as _ctx
+        import io as _io
+        _buf = _io.StringIO()
+        with _ctx.redirect_stderr(_buf):
+            rc = main(["--session", "S", "--name", "   "])
+        return (rc == 2), "rc=%r" % (rc,)
+    case("CS3 --name 空白 → rc 2（回归）", _cs3)
+
+    # ---- 幂等分支的退出码 ----
+    def _cs4():
+        try:
+            with_ret({"existed": True, "uuid": "PX", "name": "P2", "verified": True,
+                      "caseExact": True, "sameNameInOtherSchematic": []})
+            import contextlib as _ctx
+            import io as _io
+            _buf = _io.StringIO()
+            with _ctx.redirect_stderr(_buf):
+                rc = main(["--session", "S", "--name", "P2"])
+            return (rc == 0), "rc=%r" % (rc,)
+        finally:
+            restore()
+    case("CS4 幂等命中且大小写一致 → rc 0", _cs4)
+
+    def _cs5():
+        # L-07：幂等命中但大小写不同 → rc 1
+        try:
+            with_ret({"existed": True, "uuid": "PX", "name": "p2", "verified": True,
+                      "caseExact": False, "sameNameInOtherSchematic": []})
+            import contextlib as _ctx
+            import io as _io
+            _buf = _io.StringIO()
+            with _ctx.redirect_stderr(_buf):
+                rc = main(["--session", "S", "--name", "P2"])
+            return (rc == 1 and "大小写" in _buf.getvalue()), \
+                "rc=%r err=%r" % (rc, _buf.getvalue()[:160])
+        finally:
+            restore()
+    case("CS5 L-07 幂等命中但大小写不同 → rc 1 并点名", _cs5)
+
+    def _cs6():
+        # M-15：别张原理图有同名页 → JS 已排除并记录，Python 侧只汇报，rc 不受影响
+        try:
+            with_ret({"existed": True, "uuid": "PX", "name": "P2", "verified": True,
+                      "caseExact": True,
+                      "sameNameInOtherSchematic": [{"uuid": "OTHER", "name": "P2",
+                                                    "schematicUuid": "SCH2"}]})
+            import contextlib as _ctx
+            import io as _io
+            _buf = _io.StringIO()
+            with _ctx.redirect_stdout(_io.StringIO()):
+                with _ctx.redirect_stderr(_buf):
+                    rc = main(["--session", "S", "--name", "P2"])
+            return (rc == 0), "rc=%r" % (rc,)
+        finally:
+            restore()
+    case("CS6 M-15 排除记录不影响 rc（命中的是目标原理图那页）", _cs6)
+
+    # ---- 新建分支 ----
+    def _cs7():
+        try:
+            with_ret({"uuid": "NEW1", "schematicUuid": "SCH1", "name": "P2",
+                      "verified": True, "caseExact": True, "inListAfterCreate": True,
+                      "renameAttempts": [{"try": 1, "ret": True, "error": None,
+                                          "ready": True, "readBack": "P2", "verified": True}]})
+            rc = main(["--session", "S", "--name", "P2"])
+            return (rc == 0), "rc=%r" % (rc,)
+        finally:
+            restore()
+    case("CS7 新建成功且大小写一致 → rc 0", _cs7)
+
+    def _cs8():
+        # L-07：新建后页名被归一化 → rc 1
+        try:
+            with_ret({"uuid": "NEW1", "schematicUuid": "SCH1", "name": "p2",
+                      "verified": True, "caseExact": False, "inListAfterCreate": True,
+                      "renameAttempts": [{"try": 1, "ret": True, "error": None,
+                                          "ready": True, "readBack": "p2", "verified": True}]})
+            import contextlib as _ctx
+            import io as _io
+            _buf = _io.StringIO()
+            with _ctx.redirect_stdout(_io.StringIO()):
+                with _ctx.redirect_stderr(_buf):
+                    rc = main(["--session", "S", "--name", "P2"])
+            return (rc == 1 and "大小写" in _buf.getvalue()), \
+                "rc=%r err=%r" % (rc, _buf.getvalue()[:160])
+        finally:
+            restore()
+    case("CS8 L-07 新建后页名归一化 → rc 1 并点名", _cs8)
+
+    def _cs9():
+        try:
+            with_ret({"error": "找不到原理图 X"})
+            import contextlib as _ctx
+            import io as _io
+            _buf = _io.StringIO()
+            with _ctx.redirect_stderr(_buf):
+                rc = main(["--session", "S", "--name", "P2"])
+            return (rc == 2), "rc=%r" % (rc,)
+        finally:
+            restore()
+    case("CS9 JS 报 error → rc 2", _cs9)
+
+    def _cs10():
+        # invoke 抛异常 → rc 2（既有行为回归）
+        def _boom(cli, session, code, args=None, timeout_ms=None):
+            raise RuntimeError("会话没了")
+        try:
+            global invoke
+            invoke = _boom
+            import contextlib as _ctx
+            import io as _io
+            _buf = _io.StringIO()
+            with _ctx.redirect_stderr(_buf):
+                rc = main(["--session", "S", "--name", "P2"])
+            return (rc == 2 and "调用失败" in _buf.getvalue()), \
+                "rc=%r err=%r" % (rc, _buf.getvalue()[:120])
+        finally:
+            restore()
+    case("CS10 invoke 抛异常 → rc 2（回归）", _cs10)
+
+    n_ok = 0
+    for name, fn in cases:
+        try:
+            good, msg = fn()
+        except Exception as exc:                  # noqa: BLE001
+            good, msg = False, "异常 %s: %s" % (type(exc).__name__, exc)
+        n_ok += bool(good)
+        print("  [%s] %s%s" % ("PASS" if good else "FAIL", name,
+                               ("  <- " + msg) if not good else ""))
+    print("create_sch_page selftest %d/%d" % (n_ok, len(cases)))
+    return 0 if n_ok == len(cases) else 1
+
+
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(_selftest())
     sys.exit(main())
