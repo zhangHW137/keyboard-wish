@@ -36,14 +36,53 @@ sys.path.insert(0, str(HERE))
 from eda_cli import find_cli, invoke  # noqa: E402
 from eda_cli import CliError  # noqa: E402
 from ensure_sch_active import ensure_sch_active  # noqa: E402
+from sch_pages import dup_pages  # noqa: E402
 
 JS = (HERE / "js" / "decorate_sch.js").read_text(encoding="utf-8")
 
 
+def resolve_kinds(titles) -> tuple[list, list]:
+    """给每条标题定 kind（title/note），返回 (带 kind 的清单, 问题列表)。
+
+    2026-12-10 独立审查 M-04：旧写法是
+        kind = t.get("kind") or ("title" if i % 2 == 0 else "note")
+    按下标奇偶猜。而 zone_layout.build_titles() 的真实产出是「每区块 1 条 title + N 条 note」，
+    N 不固定（note 折行后可以 >1）。N≠1 时必然错位：说明文字变成 11 号粗体、标题变成 9 号常规，
+    渲染图层级全乱 —— 而回读校验只比内容与条数，照样全绿。
+
+    修法：缺 kind 时按【内容】推断，与 build_titles 的产出规则同源 —— title 必以圆圈数字开头
+    （build_titles 里 title 取自 z["title"]，而标题带 ①②③ 序号；note 是 wrap_note 的折行片段）。
+    content 也缺就报错（rc 2 路径），不猜。
+    """
+    out, probs = [], []
+    for i, t in enumerate(titles):
+        if not isinstance(t, dict):
+            probs.append("titles[%d] 不是对象：%r" % (i, t))
+            continue
+        text = t.get("text")
+        if not isinstance(text, str) or not text:
+            probs.append("titles[%d] 缺 text（或不是非空字符串）：%r" % (i, t))
+            continue
+        kind = t.get("kind")
+        if kind not in ("title", "note"):
+            if kind is not None:
+                probs.append("titles[%d]（%s）的 kind=%r 不是 title/note" % (i, text, kind))
+                continue
+            # 缺 kind：按内容推断（圆圈数字开头 = 区块标题）
+            kind = "title" if _TITLE_RE.match(text) else "note"
+        out.append(dict(t, kind=kind))
+    return out, probs
+
+
 def decorate_page(cli, session, titles, zones, project_id, esch2, md5_wait_s, out=None):
     """装饰一页。返回 (ok, 返回值 dict)。落盘判据 = 该页 esch2 的磁盘 md5 变化。"""
+    resolved, kind_probs = resolve_kinds(titles)
+    if kind_probs:
+        for p in kind_probs:
+            print("输入错误：" + p, file=sys.stderr)
+        return False, {"error": "bad titles", "problems": kind_probs}
     args = {
-        "titles": [dict(t, kind=t.get("kind") or ("title" if i % 2 == 0 else "note")) for i, t in enumerate(titles)],
+        "titles": resolved,
         "rects": build_rects(zones),
     }
     if not args["rects"]:
@@ -62,6 +101,11 @@ def decorate_page(cli, session, titles, zones, project_id, esch2, md5_wait_s, ou
           f"保留外来 {len(r.get('foreignTextsKept') or [])} 条")
     for c in (r.get("foreignTextsKept") or [])[:6]:
         print("  [保留，非本脚本建]", c)
+    # M-07：矩形清理/回读现在也按颜色过滤，外来矩形要报出来（旧写法静默全删且无报告）
+    print(f"清理前矩形 {r.get('rectsBefore')} 个 → 清除 {r.get('removedRects')}（本脚本色），"
+          f"保留外来 {len(r.get('foreignRectsKept') or [])} 个")
+    for c in (r.get("foreignRectsKept") or [])[:6]:
+        print("  [保留，非本脚本建矩形]", json.dumps(c, ensure_ascii=False)[:160])
     print(f"建标题 {r.get('titles')}/{len(args['titles'])}，建边框 {r.get('rects')}/{len(args['rects'])}；"
           f"回读 本脚本色文字 {v.get('mineTotal')}/{v.get('titlesExpected')}（缺 {len(v.get('missing') or [])} "
           f"重 {len(v.get('dup') or [])} 多 {len(v.get('extra') or [])}）"
@@ -69,11 +113,13 @@ def decorate_page(cli, session, titles, zones, project_id, esch2, md5_wait_s, ou
     for b in (r.get("titleFailed") or [])[:6] + (r.get("rectFailed") or [])[:6]:
         print("  失败：", json.dumps(b, ensure_ascii=False)[:200], file=sys.stderr)
     for c in (v.get("missing") or [])[:6]:
-        print("  ✗ 回读缺失：", c[:80], file=sys.stderr)
+        print("  ✗ 回读缺失：", json.dumps(c, ensure_ascii=False)[:120], file=sys.stderr)
     for d in (v.get("dup") or [])[:6]:
-        print("  ✗ 回读重复（叠影）：", json.dumps(d, ensure_ascii=False)[:120], file=sys.stderr)
+        print("  ✗ 回读重复（叠影）：", json.dumps(d, ensure_ascii=False)[:160], file=sys.stderr)
     for c in (v.get("extra") or [])[:6]:
         print("  ✗ 回读多出（本脚本色但不在清单）：", c[:80], file=sys.stderr)
+    # M-05：JS 侧 titlesExpected 已改成「不去重的计划总条数」，两侧判据同源。
+    # missing/dup 现在是 {text, got, want} 形态（多重集比对），任一非空即失败。
     text_exact = (not v.get("missing") and not v.get("dup") and not v.get("extra")
                   and v.get("mineTotal") == len(args["titles"]) and v.get("titles") == len(args["titles"]))
     pers = r.get("persist")
@@ -135,10 +181,37 @@ def main(argv=None) -> int:
         return 2
 
     cli = find_cli(ns.cli)
+    # 先把所有清单读进内存并做页名唯一检查（M-06），再动 EDA。
+    # 旧写法边读边装饰：两份同 pageName 的清单会让 results[page] 静默覆盖，
+    # 而装饰是「当前页先清后建」—— 第二次调用把第一次建的标题/边框全部清掉重建，
+    # 最终只剩第二份的装饰，--out 报告只有 1 个 key，命令 exit 0。
+    plans = []
+    try:
+        for tpath, ppath in zip(ns.titles, ns.placement):
+            titles = json.loads(Path(tpath).read_text(encoding="utf-8"))
+            pl = json.loads(Path(ppath).read_text(encoding="utf-8"))
+            if not isinstance(titles, list):
+                print("输入错误：%s 的 titles 不是数组（实际 %s）" % (tpath, type(titles).__name__),
+                      file=sys.stderr)
+                return 2
+            if not isinstance(pl, dict):
+                print("输入错误：%s 顶层不是对象（实际 %s）" % (ppath, type(pl).__name__),
+                      file=sys.stderr)
+                return 2
+            plans.append((tpath, ppath, titles, pl))
+    except (OSError, json.JSONDecodeError) as exc:
+        print("输入错误：%s" % exc, file=sys.stderr)
+        return 2
+    probs = dup_pages([p[3].get("pageName") or "(未给)" for p in plans])
+    for x in probs:
+        print("输入错误：" + x, file=sys.stderr)
+    if probs:
+        return 2
+
     results, all_ok = {}, True
-    for tpath, ppath, esch2 in zip(ns.titles, ns.placement, ns.esch2):
-        titles = json.loads(Path(tpath).read_text(encoding="utf-8"))
-        pl = json.loads(Path(ppath).read_text(encoding="utf-8"))
+    for tpath, ppath, titles, pl, esch2 in zip(
+            [p[0] for p in plans], [p[1] for p in plans],
+            [p[2] for p in plans], [p[3] for p in plans], ns.esch2):
         page = pl.get("pageName") or "(未给)"
         # 装饰是「当前页先清后建」：sch_PrimitiveText/Rectangle.getAll() 无页参数。
         # 不激活就会把【别的页】的标题清掉 —— 必须逐页激活。
@@ -150,12 +223,19 @@ def main(argv=None) -> int:
         print(f"=== 页 {page} ===")
         ok, r = decorate_page(cli, ns.session, titles, pl.get("zones") or {},
                               pl.get("projectId"), esch2, ns.md5_wait_s)
+        if r.get("error") == "bad titles":
+            # 清单本身有问题（缺 text / kind 非法）—— 是输入错误不是装饰失败
+            return 2
         results[page] = {"ok": ok, "result": r}
         if not ok:
             all_ok = False
         print(f"  装饰结果：{'成功 ✅（回读一致 + 磁盘已变化）' if ok else '未完全成功 ❌'}")
     if ns.out:
-        Path(ns.out).write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
+        try:
+            Path(ns.out).write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
+        except OSError as exc:
+            print("写不出（--out %s）：%s" % (ns.out, exc), file=sys.stderr)
+            return 2
     print("总结果：", "成功 ✅" if all_ok else "未完全成功 ❌")
     return 0 if all_ok else 1
 
@@ -199,6 +279,9 @@ def _selftest2() -> int:
     def expect(cond, msg=""):
         return (True, "") if cond else (False, msg or "条件为假")
 
+    import shutil
+    import tempfile
+    td = Path(tempfile.mkdtemp(prefix="decorate_selftest2_"))
     try:
         case("DC1 三份都是 1：无问题", lambda: expect(check_arg_counts(1, 1, 1) == [], ""))
         case("DC2 三份都是 2：无问题", lambda: expect(check_arg_counts(2, 2, 2) == [], ""))
@@ -232,6 +315,180 @@ def _selftest2() -> int:
         case("DC9 build_rects：全部缺 rect -> 空（调用方须判空并报错）", lambda: expect(
             build_rects({"a": {"bbox": [0, 0, 1, 1]}}) == [], ""))
 
+        # ---- M-04：kind 不得按下标奇偶猜 ----
+        def _dc10():
+            # 审查报告原始样本（已抹掉 kind）：['① USB', 'note-a', 'note-b', '② 电源']
+            # 旧写法按下标奇偶 -> note-b 被当 title、② 电源 被当 note
+            got, probs = resolve_kinds([{"text": "① USB"}, {"text": "note-a"},
+                                        {"text": "note-b"}, {"text": "② 电源"}])
+            kinds = [(t["text"], t["kind"]) for t in got]
+            return expect(probs == [] and kinds == [("① USB", "title"), ("note-a", "note"),
+                                                    ("note-b", "note"), ("② 电源", "title")],
+                          "probs=%s kinds=%s" % (probs, kinds))
+        case("DC10 缺 kind 时按内容推断（圆圈数字=title），不按下标奇偶（M-04）", _dc10)
+
+        def _dc11():
+            # 显式给了 kind 就照用，不覆盖
+            got, probs = resolve_kinds([{"text": "note-a", "kind": "title"},
+                                        {"text": "① USB", "kind": "note"}])
+            return expect(probs == [] and [t["kind"] for t in got] == ["title", "note"],
+                          "probs=%s got=%s" % (probs, got))
+        case("DC11 显式 kind 原样保留（不按内容改写）", _dc11)
+
+        def _dc12():
+            # build_titles 的真实产出每条都带 kind —— 走这条路径必须零改动
+            real = [{"kind": "title", "text": "① USB", "x": 55, "y": 730},
+                    {"kind": "note", "text": "无", "x": 55, "y": 718, "line": 0},
+                    {"kind": "note", "text": "第二行", "x": 55, "y": 706, "line": 1}]
+            got, probs = resolve_kinds(real)
+            return expect(probs == [] and got == real, "probs=%s got=%s" % (probs, got))
+        case("DC12 build_titles 真实产出：原样通过", _dc12)
+
+        def _dc13():
+            # kind 非法值 / 缺 text / 不是对象：都报出来，不猜
+            for label, bad in (("kind 非法", [{"text": "x", "kind": "big"}]),
+                               ("缺 text", [{"x": 1, "y": 2}]),
+                               ("text 空串", [{"text": ""}]),
+                               ("text 非字符串", [{"text": 123}]),
+                               ("不是对象", ["① USB"])):
+                got, probs = resolve_kinds(bad)
+                if not probs or got:
+                    return (False, "%s 未被拦下：probs=%s got=%s" % (label, probs, got))
+            return (True, "")
+        case("DC13 kind 非法 / 缺 text / 非对象：报出问题且不产出条目", _dc13)
+
+        # ---- main() 层端到端 ----
+        import e2e_stub
+        mod = sys.modules[__name__]
+
+        def _mk(name, obj):
+            p = td / name
+            p.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
+            return str(p)
+
+        def _pl(page, rect=True):
+            z = {"rect": {"x": 10, "y": 20, "width": 100, "height": 30}} if rect else {}
+            return {"projectId": "PID", "schematicName": "S", "pageName": page,
+                    "zones": {"a": z} if rect else {}}
+
+        def _dc14():
+            # M-06：两份同 pageName -> rc 2 且一次 EDA 都不调
+            t1 = _mk("t14a.json", [{"text": "① A", "kind": "title"}])
+            t2 = _mk("t14b.json", [{"text": "① B", "kind": "title"}])
+            p1 = _mk("p14a.json", _pl("P1"))
+            p2 = _mk("p14b.json", _pl("P1"))
+            e1 = str(td / "e14a.esch2")
+            e2 = str(td / "e14b.esch2")
+            for f in (e1, e2):
+                Path(f).write_text("x", encoding="utf-8")
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, ["--session", "S", "--titles", t1, t2, "--placement", p1, p2,
+                      "--esch2", e1, e2])
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            return expect(rc == 2 and "重复" in err and not calls,
+                          "rc=%s calls=%s err=%s" % (rc, calls, err[-300:]))
+        case("DC14 main() 两份同 pageName：rc=2 且不调 EDA（M-06）", _dc14)
+
+        def _dc15():
+            # 两页不同名：dup_pages 放行（这是正常多页）
+            t1 = _mk("t15a.json", [{"text": "① A", "kind": "title"}])
+            t2 = _mk("t15b.json", [{"text": "① B", "kind": "title"}])
+            p1 = _mk("p15a.json", _pl("P1"))
+            p2 = _mk("p15b.json", _pl("P2"))
+            e1, e2 = str(td / "e15a.esch2"), str(td / "e15b.esch2")
+            for f in (e1, e2):
+                Path(f).write_text("x", encoding="utf-8")
+            # 装饰调用失败（返回里没有 verify）-> 早退，不进 md5 等待循环
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, ["--session", "S", "--titles", t1, t2, "--placement", p1, p2,
+                      "--esch2", e1, e2],
+                invoke_ret={"titleListErr": "stub"})
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            pages = [c["ensure"] for c in calls if "ensure" in c]
+            return expect(rc == 1 and pages == ["P1", "P2"],
+                          "rc=%s pages=%s err=%s" % (rc, pages, err[-300:]))
+        case("DC15 main() 两页不同名：逐页激活，dup_pages 不误拦", _dc15)
+
+        def _dc16():
+            # 清单 titles 缺 text -> rc 2（输入错误，不是装饰失败）
+            t1 = _mk("t16.json", [{"x": 1, "y": 2}])
+            p1 = _mk("p16.json", _pl("P1"))
+            e1 = str(td / "e16.esch2")
+            Path(e1).write_text("x", encoding="utf-8")
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, ["--session", "S", "--titles", t1, "--placement", p1, "--esch2", e1],
+                invoke_ret={"verify": {}})
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            return expect(rc == 2 and "输入错误" in err, "rc=%s err=%s" % (rc, err[-300:]))
+        case("DC16 main() titles 缺 text：rc=2 输入错误", _dc16)
+
+        def _dc17():
+            for label, argv in (
+                    ("titles 不存在", ["--session", "S", "--titles", str(td / "没有.json"),
+                                    "--placement", _mk("p17a.json", _pl("P1")),
+                                    "--esch2", str(td / "e17.esch2")]),
+                    ("placement 顶层是数组", ["--session", "S",
+                                          "--titles", _mk("t17.json", [{"text": "① A", "kind": "title"}]),
+                                          "--placement", _mk("p17b.json", [1, 2]),
+                                          "--esch2", str(td / "e17.esch2")]),
+                    ("titles 不是数组", ["--session", "S",
+                                      "--titles", _mk("t17b.json", {"a": 1}),
+                                      "--placement", _mk("p17c.json", _pl("P1")),
+                                      "--esch2", str(td / "e17.esch2")])):
+                rc, out, err, calls, exc = e2e_stub.run_main(mod, argv)
+                if exc is not None:
+                    return (False, "%s 却抛异常 %s: %s" % (label, type(exc).__name__, exc))
+                if rc != 2 or "输入错误" not in err:
+                    return (False, "%s：rc=%s err=%s" % (label, rc, err[-200:]))
+            return (True, "")
+        case("DC17 main() 文件不存在 / 顶层非对象 / titles 非数组：rc=2 不冒泡", _dc17)
+
+        def _dc18():
+            # --out 写不出 -> rc 2（装饰本身早退，不进 md5 等待）
+            t1 = _mk("t18.json", [{"text": "① A", "kind": "title"}])
+            p1 = _mk("p18.json", _pl("P1"))
+            e1 = str(td / "e18.esch2")
+            Path(e1).write_text("x", encoding="utf-8")
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, ["--session", "S", "--titles", t1, "--placement", p1, "--esch2", e1,
+                      "--out", str(td / "没有这个目录" / "r.json")],
+                invoke_ret={"titleListErr": "stub"})
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            return expect(rc == 2 and "写不出" in err, "rc=%s err=%s" % (rc, err[-200:]))
+        case("DC18 main() --out 写不出：rc=2 而非 exit 1", _dc18)
+
+        def _dc19():
+            # ensure_sch_active 抛 CliError -> rc 2
+            t1 = _mk("t19.json", [{"text": "① A", "kind": "title"}])
+            p1 = _mk("p19.json", _pl("P1"))
+            e1 = str(td / "e19.esch2")
+            Path(e1).write_text("x", encoding="utf-8")
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, ["--session", "S", "--titles", t1, "--placement", p1, "--esch2", e1],
+                ensure_exc=CliError("页找不到"))
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            return expect(rc == 2 and "未激活" in err, "rc=%s err=%s" % (rc, err[-200:]))
+        case("DC19 main() 页未激活：rc=2", _dc19)
+
+        def _dc20():
+            # zones 全缺 rect -> 报「请用新版 zone_layout 重新生成」，rc=1（装饰失败不是输入错误）
+            t1 = _mk("t20.json", [{"text": "① A", "kind": "title"}])
+            p1 = _mk("p20.json", _pl("P1", rect=False))
+            e1 = str(td / "e20.esch2")
+            Path(e1).write_text("x", encoding="utf-8")
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, ["--session", "S", "--titles", t1, "--placement", p1, "--esch2", e1],
+                invoke_ret={"verify": {}})
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            return expect(rc == 1 and "rect" in err, "rc=%s err=%s" % (rc, err[-300:]))
+        case("DC20 main() zones 全缺 rect：rc=1 并指向 zone_layout", _dc20)
+
         n_ok = 0
         for name, fn in cases:
             try:
@@ -241,7 +498,7 @@ def _selftest2() -> int:
             n_ok += bool(ok)
             print("  [%s] %s%s" % ("PASS" if ok else "FAIL", name, ("  <- " + msg) if not ok else ""))
     finally:
-        pass
+        shutil.rmtree(td, ignore_errors=True)
     print("decorate_sch selftest2 %d/%d" % (n_ok, len(cases)))
     return 0 if n_ok == len(cases) else 1
 
@@ -249,6 +506,7 @@ def _selftest2() -> int:
 # ---------------------------------------------------------------------------
 # 纯函数镜像 JS 里的清理/回读规则，供 --selftest 用真实事故数据做变异测试。
 # 规则若改，两侧必须同步（JS 是实际执行的，这里只是为了让规则可被测试）。
+# 2026-12-10 M-05：两侧同时改成【多重集】比对 —— 计划里同一文本可以出现多次。
 # ---------------------------------------------------------------------------
 import re as _re
 
@@ -261,18 +519,41 @@ def is_mine_py(text: str, color: str) -> bool:
     return str(color or "").upper() == _COLOR or bool(_TITLE_RE.match(str(text or "")))
 
 
+def is_mine_rect_py(color: str) -> bool:
+    """与 decorate_sch.js 的 isMineRect 同规则（M-07）：只看边框颜色。"""
+    return str(color or "").upper() == _COLOR
+
+
 def verify_texts_py(canvas: list, plan_texts: list) -> dict:
-    """canvas = [{content, color}]；返回 missing/dup/extra/mineTotal。
-    叠印 = 同一内容出现 >1 次；孤儿 = 本脚本色但不在清单。"""
-    want = set(plan_texts)
-    mine = [t for t in canvas if is_mine_py(t.get("content"), t.get("color")) or t.get("content") in want]
+    """canvas = [{content, color}]；返回 missing/dup/extra/mineTotal/expected。
+
+    判据是【多重集相等】（2026-12-10 M-05）：
+      · 计划里同一文本可以出现多次（两个区块的 note 文本相同是合法的）
+      · got < want → missing（少建了）
+      · got > want → dup（多建了 = 叠印重影）
+      · 计划里没有的内容 → extra（本脚本色孤儿）
+    旧写法用 set 去重：计划 2 条「无」、画布 2 条「无」被判成 dup 失败；
+    而真正的 3 条叠印却因为 Set 计数只数 1 次而发现不了。
+    """
+    plan = {}
+    for w in plan_texts:
+        plan[w] = plan.get(w, 0) + 1
+    mine = [t for t in canvas
+            if is_mine_py(t.get("content"), t.get("color")) or t.get("content") in plan]
     cnt = {}
     for t in mine:
         cnt[t["content"]] = cnt.get(t["content"], 0) + 1
-    missing = [w for w in want if cnt.get(w, 0) == 0]
-    dup = [{"text": w, "n": cnt[w]} for w in want if cnt.get(w, 0) > 1]
-    extra = [t["content"] for t in mine if t["content"] not in want]
-    return {"missing": missing, "dup": dup, "extra": extra, "mineTotal": len(mine), "expected": len(want)}
+    missing, dup, matched = [], [], 0
+    for w, want_n in plan.items():
+        got = cnt.get(w, 0)
+        matched += min(got, want_n)
+        if got < want_n:
+            missing.append({"text": w, "got": got, "want": want_n})
+        elif got > want_n:
+            dup.append({"text": w, "n": got, "want": want_n})
+    extra = [t["content"] for t in mine if t["content"] not in plan]
+    return {"missing": missing, "dup": dup, "extra": extra,
+            "mineTotal": len(mine), "matched": matched, "expected": len(plan_texts)}
 
 
 def _selftest() -> int:
@@ -289,9 +570,9 @@ def _selftest() -> int:
     r = verify_texts_py(canvas_bad, list(new))
     cases.append(("事故样本：17 条 → 多 5", len(r["extra"]) == 5, True))
     r = verify_texts_py(canvas_good + [{"content": "n1", "color": C}, {"content": "n1", "color": C}], list(new))
-    cases.append(("变异：n1 叠印 3 次 → dup", any(d["text"] == "n1" and d["n"] == 3 for d in r["dup"]), True))
+    cases.append(("变异：n1 叠印 3 次 → dup", any(d["text"] == "n1" and d["n"] == 3 and d["want"] == 1 for d in r["dup"]), True))
     r = verify_texts_py([t for t in canvas_good if t["content"] != "n4"], list(new))
-    cases.append(("变异：n4 缺失 → missing", r["missing"] == ["n4"], True))
+    cases.append(("变异：n4 缺失 → missing", r["missing"] == [{"text": "n4", "got": 0, "want": 1}], True))
     r = verify_texts_py(canvas_good + [{"content": "新的孤儿", "color": C}], list(new))
     cases.append(("变异：本脚本色孤儿 → extra", r["extra"] == ["新的孤儿"], True))
     # 外来文字不算 ours：不删、不报 extra
@@ -302,6 +583,42 @@ def _selftest() -> int:
     cases.append(("旧规则对照：事故样本里 5 条旧 note 一条都清不掉", sum(1 for t in canvas_bad if not old_rule_cleanable(t) and t["content"] not in new) == 5, True))
     # 新规则：5 条全部可清
     cases.append(("新规则：5 条全部可清（按颜色）", all(is_mine_py(t["content"], t["color"]) for t in canvas_bad if t["content"] not in new), True))
+
+    # ---- M-05：多重集（真实数据：②电源 与 ③主控 的 note 都是「无」）----
+    plan2 = ["① USB", "无", "② 电源", "无"]
+    canvas2 = [{"content": c, "color": C} for c in plan2]
+    r = verify_texts_py(canvas2, plan2)
+    cases.append(("M-05 计划 2 条「无」画布 2 条：合法，不报 dup/missing",
+                  not r["missing"] and not r["dup"] and not r["extra"]
+                  and r["mineTotal"] == 4 and r["expected"] == 4 and r["matched"] == 4, True))
+    r = verify_texts_py(canvas2 + [{"content": "无", "color": C}], plan2)
+    cases.append(("M-05 计划 2 条画布 3 条：报 dup（真叠印）",
+                  len(r["dup"]) == 1 and r["dup"][0] == {"text": "无", "n": 3, "want": 2}, True))
+    # 画布只留 1 条「无」（计划 2 条）—— 夹具必须精确删掉一条，不能用 != "无" 全删
+    # （全删得到 got=0，测不到「少建一半」这个形态；首版就是这么写错的）
+    one_wu = [t for t in canvas2 if t["content"] != "无"]
+    one_wu.append({"content": "无", "color": C})
+    r = verify_texts_py(one_wu, plan2)
+    cases.append(("M-05 计划 2 条画布 1 条：报 missing 并给 got/want",
+                  r["missing"] == [{"text": "无", "got": 1, "want": 2}]
+                  and not r["dup"] and r["mineTotal"] == 3, True))
+    # 画布一条「无」都没有（got=0）—— 与上面互补，两种缺失形态都要钉住
+    r = verify_texts_py([t for t in canvas2 if t["content"] != "无"], plan2)
+    cases.append(("M-05 计划 2 条画布 0 条：报 missing got=0",
+                  r["missing"] == [{"text": "无", "got": 0, "want": 2}], True))
+    # 旧规则在同样数据上必然误报 —— 钉住「不能退回 set 判据」
+    old = {"want": set(plan2), "cnt": {}}
+    for t in canvas2:
+        old["cnt"][t["content"]] = old["cnt"].get(t["content"], 0) + 1
+    old_dup = [w for w in old["want"] if old["cnt"].get(w, 0) > 1]
+    cases.append(("M-05 旧 set 规则在合法数据上误报 dup（对照）", old_dup == ["无"], True))
+
+    # ---- M-07：矩形归属只看颜色 ----
+    cases.append(("M-07 本脚本色矩形：算自己的",
+                  is_mine_rect_py(C) and is_mine_rect_py("#1e6fd9"), True))
+    cases.append(("M-07 用户自建矩形（其它颜色）：不算自己的、必须保留",
+                  not is_mine_rect_py("#FF0000") and not is_mine_rect_py("") and not is_mine_rect_py(None), True))
+
     n = 0
     for name, got, want in cases:
         ok = got == want; n += ok

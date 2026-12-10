@@ -23,12 +23,26 @@ const COLOR = "#1E6FD9";
 // 12-08 的 decorate 就这样漏了 5 条 12-05 旧 note：3 条与新 note 同坐标叠印、2 条成孤儿浮在框外，
 // 回读「标题 12/12」全绿，渲染图上却是重影 + 飘字。按颜色清才能一次清干净。
 // 图框自带文字不是独立 Text 图元，不会混进来（实测 17 条全是本脚本的 COLOR）。
-const wanted = new Set((a.titles||[]).map(t => String(t.text)));
+// 清单多重集：{内容: 计划条数}（2026-12-10 独立审查 M-05）。
+//  旧写法用 new Set(...) 去重算 titlesExpected，Python 侧却用未去重的 len(args["titles"]) 比对
+//  mineTotal；JS 的 dup 判定又把「同一内容出现 2 次」一律当叠印。两个区块的 note 文本相同
+//  （真实数据里就有：②电源 与 ③主控 的 note 都是「无」）时，装饰完全正确却判失败。
+//  正确判据是【多重集相等】：每条计划文字在画布上出现的次数必须等于它在清单里出现的次数。
+const planCount = {};
+for (const t of (a.titles||[])) { const c = String(t.text); planCount[c] = (planCount[c]||0) + 1; }
+const wanted = new Set(Object.keys(planCount));   // isMine 的兼容层仍用「内容在清单里」
 const isMine = (t) => {
   const c = String(t.getState_TextColor ? t.getState_TextColor() : (t.textColor || "")).toUpperCase();
   return c === COLOR.toUpperCase() || TITLE_RE.test(String(t.content||"")) || wanted.has(String(t.content||""));
 };
 const allTextsBefore = await eda.sch_PrimitiveText.getAll() || [];
+// 矩形归属判据：边框颜色 == COLOR（ISCH_PrimitiveRectangle.getState_Color，doc api 核过）。
+//  与文字的 isMine 同构：颜色是创建时写入的样式，稳定且与位置/内容无关。
+//  不用「圆圈数字」「内容在清单里」那两层 —— 矩形没有文字内容，无从判断。
+const isMineRect = (r) => {
+  const c = String(r.getState_Color ? r.getState_Color() : (r.color || "")).toUpperCase();
+  return c === COLOR.toUpperCase();
+};
 const mine = allTextsBefore.filter(isMine);
 const foreign = allTextsBefore.filter(t => !isMine(t)).map(t => String(t.content||"").slice(0,30));
 out.textsBefore = allTextsBefore.length;
@@ -38,7 +52,22 @@ try {
   if (ids.length) { await eda.sch_PrimitiveText.delete(ids); out.removedTitles = ids.length; }
 } catch (e) { out.titleListErr = String(e && e.message || e).slice(0,120); }
 try {
-  const rids = (await eda.sch_PrimitiveRectangle.getAll() || []).map(r => r.primitiveId);
+  // 矩形清理判据（2026-12-10 独立审查 M-07）：
+  //  旧写法把 getAll() 的【全部】矩形一律删除、verify.rects 也数全部矩形 —— 用户自己画的矩形
+  //  被静默删除且无任何报告；数量恰好抵消时计数还能「对得上」。
+  //  文字清理早有 isMine 三层判据并报出 foreignTextsKept，矩形这里补齐同一套：
+  //  主判据 = 边框颜色 == COLOR（创建时写入的样式，稳定且与位置无关）。
+  //  接口名来自 doc api（ISCH_PrimitiveRectangle.getState_Color，2026-12-10 核过），不猜。
+  const allRectsBefore = await eda.sch_PrimitiveRectangle.getAll() || [];
+  const mineRects = allRectsBefore.filter(isMineRect);
+  out.rectsBefore = allRectsBefore.length;
+  out.foreignRectsKept = allRectsBefore.filter(r => !isMineRect(r)).map(r => {
+    const c = String(r.getState_Color ? r.getState_Color() : (r.color || ""));
+    return {id: String(r.primitiveId || (r.getState_PrimitiveId && r.getState_PrimitiveId()) || ""),
+            color: c, x: r.getState_TopLeftX ? r.getState_TopLeftX() : r.topLeftX,
+            y: r.getState_TopLeftY ? r.getState_TopLeftY() : r.topLeftY};
+  });
+  const rids = mineRects.map(r => r.primitiveId || (r.getState_PrimitiveId && r.getState_PrimitiveId()));
   if (rids.length) { await eda.sch_PrimitiveRectangle.delete(rids); out.removedRects = rids.length; }
 } catch (e) { out.rectListErr = String(e && e.message || e).slice(0,120); }
 // 屏障结果要校验（原理图编辑器未激活时返回 ok:false+timeout:false = 接口不可用，不能当通过）
@@ -88,20 +117,33 @@ if (a.projectId) {
 }
 // 落稳后回读，确认真的留在画布上，且【一条不多一条不少】。
 // 旧回读用 Set(content) 计数：重复文字只数 1 次 → 叠印的重影永远发现不了（恒真倾向）。
-// 现在：按内容逐条计数，每条计划文字必须恰好 1 次；本脚本颜色的文字总数必须 == 计划条数。
+// 现在：按内容逐条计数，与计划多重集比对（2026-12-10 M-05）：
+//   · n < planCount[w]  → missing（少建了）
+//   · n > planCount[w]  → dup（多建了 = 叠印重影）
+//   · 计划里没有的内容   → extra（孤儿）
+// 这样「两个区块的 note 文本相同」是合法的（计划 2 条、画布 2 条），而 3 条仍是叠印。
 const allTexts = await eda.sch_PrimitiveText.getAll() || [];
 const mineAfter = allTexts.filter(isMine);
 const cnt = {};
 for (const t of mineAfter) { const c = String(t.getState_Content ? t.getState_Content() : (t.content||"")); cnt[c] = (cnt[c]||0) + 1; }
 const missing = [], dup = [];
-for (const w of wanted) { const n = cnt[w]||0; if (n === 0) missing.push(w); else if (n > 1) dup.push({text:w, n}); }
+let matchedTotal = 0;
+for (const w of wanted) {
+  const n = cnt[w] || 0, wantN = planCount[w];
+  matchedTotal += Math.min(n, wantN);
+  if (n < wantN) missing.push({text:w, got:n, want:wantN});
+  else if (n > wantN) dup.push({text:w, n, want:wantN});
+}
 const extra = mineAfter.map(t => String(t.getState_Content ? t.getState_Content() : (t.content||""))).filter(c => !wanted.has(c));
+// 矩形回读也只数本脚本色的（M-07）：否则用户自建矩形会让计数蒙混过关
+const rectsAfter = (await eda.sch_PrimitiveRectangle.getAll() || []).filter(isMineRect);
 out.verify = {
-  titles: wanted.size - missing.length,          // 命中的「不同」条数（兼容旧打印）
-  titlesExpected: wanted.size,
-  mineTotal: mineAfter.length,                   // 本脚本颜色文字总数，必须 == titlesExpected
-  missing, dup, extra,                           // 任一非空 → 失败
-  rects:  (await eda.sch_PrimitiveRectangle.getAll() || []).length,
+  titles: matchedTotal,                            // 命中的条数（按多重集算，兼容旧打印）
+  titlesExpected: (a.titles||[]).length,           // 计划总条数（不去重）
+  mineTotal: mineAfter.length,                     // 本脚本颜色文字总数，必须 == titlesExpected
+  missing, dup, extra,                             // 任一非空 → 失败
+  rects:  rectsAfter.length,
   rectsExpected: (a.rects||[]).length,
+  rectsForeignKept: out.foreignRectsKept.length,    // 报给调用方：页面上还有多少非本脚本矩形
 };
 return out;
