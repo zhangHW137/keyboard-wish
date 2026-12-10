@@ -38,8 +38,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
+import pathlib
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -131,7 +134,11 @@ def diff_flags(before: list, after: list, targets: set) -> dict:
 
 
 def selftest() -> int:
-    """变异测试：每个断言都要有一个坏样本让它触发。"""
+    """变异测试：每个断言都要有一个坏样本让它触发。
+
+    2026-12-10 补 B9/B10：原 8 条全是 diff_flags 纯函数层，测不到 main() 里的
+    `sys.stdout = io.TextIOWrapper(...)`（第 39 个缺陷：io 没 import → NameError）。
+    """
     before = [{"ref": "TP1", "pid": "1", "bom": True, "pcb": True},
               {"ref": "TP2", "pid": "2", "bom": True, "pcb": True},
               {"ref": "U2", "pid": "3", "bom": True, "pcb": True}]
@@ -159,6 +166,57 @@ def selftest() -> int:
     bad = json.loads(json.dumps(before)); bad[0]["bom"] = False
     r = diff_flags(before, bad, set()); cases.append(("变异6：targets 空时 TP1 被关 → 视为误伤", r["ok"], False))
 
+    # ---- B9/B10：main() 层（selftest 早退分支永远走不到 stdout 那几行，必须单独测） ----
+    # 第 39 个缺陷（scan_undefined.py 发现）：main() 用 io 但 import 区没有 io → NameError。
+    # 8/8 全绿是因为 --selftest 在 parse_args 之后就 return，压根到不了那行。
+    # 第 41 个缺陷（B10 挖出）：即使补了 import，`sys.stdout = io.TextIOWrapper(...)`
+    # 换掉对象后旧 wrapper 被 GC 会 close 底层 buffer → 同进程后续 print 抛
+    # ValueError: I/O operation on closed file。正确写法是 reconfigure（原地改，不换对象）。
+    #
+    # B9 的判据是【main() 里不得替换 sys.stdout 对象】—— 不是「import 区有 io」。
+    # 后者修完第 41 个缺陷后已恒真（import 还在但 main 不再用），是伪断言；
+    # 按纪律「恒真断言要换成有判别力的」，改查赋值形态。配套变异 MB1。
+    _src = pathlib.Path(__file__).read_text(encoding="utf-8")
+    # 判据：不得出现 `sys.stdout = io.`（换对象 = 第 41 个缺陷形态）。
+    # 不查裸 `sys.stdout = `：B10 自己的 finally 有 `sys.stdout = _stdout_bak`（还原，不是缺陷）。
+    _assigns_stdout = [ln for ln in _src.splitlines()
+                       if ln.strip().startswith("sys.stdout = io.")]
+    cases.append(("B9 main() 不得替换 sys.stdout 对象（第 41 个缺陷：旧 wrapper 被 GC 会 close buffer）",
+                  len(_assigns_stdout), 0))
+
+    # B10：真跑 main()，用 --dry-run + 假 plan，断言【不是 NameError】
+    #   缺 --session/--plan 时 argparse 的 ap.error() 会 SystemExit(2)，也碰不到 io；
+    #   所以这里必须给齐参数，让它真的走到 reconfigure 那几行（stdout 处理区）。
+    # 假 plan 必须是【真文件】：给不存在的路径会在 read_text 抛 FileNotFoundError，
+    # 那是用例自己构造错，不是被测代码的问题。
+    _td = pathlib.Path(tempfile.mkdtemp(prefix="kw_bomflag_"))
+    _plan = _td / "plan.json"
+    _plan.write_text(json.dumps({"non_bom": [{"designators": ["TP1"]}]},
+                                ensure_ascii=False), encoding="utf-8")
+    _rc, _err = None, ""
+    _stdout_bak = sys.stdout
+    try:
+        import contextlib as _ctx
+        _buf = io.StringIO()
+        with _ctx.redirect_stderr(_buf):
+            # --dry-run 仍会走 ensure_sch_active（真调 EDA）→ 找不到 lceda-pro 或会话
+            # 失败时 rc 2。关键是【走到 io 那行之后】不 NameError。
+            _rc = main(["--session", "__nonexistent__", "--plan", str(_plan), "--dry-run"])
+        _err = _buf.getvalue()
+    except NameError as exc:
+        # 只收 NameError —— 正是第 39 个缺陷的形态。其它异常照常冒出来，
+        # 否则「B10 自己崩了」会被误当成通过。
+        _rc, _err = "NameError", str(exc)
+    except SystemExit as exc:
+        _rc, _err = "SystemExit", str(exc)
+    finally:
+        sys.stdout = _stdout_bak
+        import shutil as _sh
+        _sh.rmtree(_td, ignore_errors=True)
+    _ok_b10 = (_rc in (0, 1, 2)) and "NameError" not in str(_rc) and "NameError" not in _err
+    cases.append(("B10 main() 真跑（--dry-run）：不得 NameError（rc 必须是 0/1/2）",
+                  _ok_b10, True))
+
     n_ok = 0
     for name, got, want in cases:
         flag = "PASS" if got == want else "FAIL"
@@ -185,9 +243,17 @@ def main(argv=None) -> int:
         ap.error("--session 与 --plan 必填（或 --selftest）")
     if not ns.dry_run and not ns.esch2:
         ap.error("非 --dry-run 必须给 --esch2（磁盘 md5 是唯一落盘判据，见模块说明第 4 条）")
+    # 第 41 个缺陷（2026-12-10 B10 用例挖出）：旧写法
+    #     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+    # 有两个问题：① io 没 import 时 NameError（第 39 个缺陷）；
+    # ② 换掉对象后旧 wrapper 无引用被 GC，TextIOWrapper.__del__ 会 close 底层 buffer
+    #    → 同进程内后续任何 print 抛 ValueError: I/O operation on closed file。
+    #    脚本被当模块调用（如 selftest 里的 B10）或被别的脚本 import 时必然踩到。
+    # 改用 reconfigure：原地改编码，不换对象、不 close。
     try:
-        sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
-    except Exception:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        # 非 TextIOWrapper（如被 redirect 到 StringIO）时没有 reconfigure，忽略即可
         pass
     plan = json.loads(Path(ns.plan).read_text(encoding="utf-8"))
     targets = non_bom_refs(plan)
