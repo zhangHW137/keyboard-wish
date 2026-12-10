@@ -364,3 +364,32 @@ M8 是加变异时抓到的**真漏网**：`check_text_overlaps` 的同页判断
 **反向变异执行纪律**：`try/finally` 还原 + 锚点各命中恰 1 + 还原后 md5 核验 + 预期用例名必须命中 + 变异后 `compile()` 校验。变异脚本解析失败行时要用**整行**（`--selftest` 的用例名含空格，正则 `\[FAIL\]\s+(\S+)` 只取第一个 token 会让 expect 永远匹配不上，表现为假漏网）。
 
 **本轮基础设施**（入库）：`scan_undefined.py`（AST 未定义名扫描）、`e2e_stub.py`（EDA 层打桩器，让 `main()` 层用例不连真 EDA）、`js/decorate_sch_selftest.js`（用假 `eda` 跑**真实 JS 源码**，不改 JS 一行）。
+
+### 13.9 跨脚本共性缺陷（2026-12-10 #59，独立审查 38 项的剩余部分）
+
+**S-01 同型事故的第二次出现**：独立审查报的 38 项之外，本轮又抓到 3 个 —— 其中两个是同一根因。
+
+| 编号 | 脚本 | 缺陷 | 根因 |
+|---|---|---|---|
+| 第 39 | `set_bom_flag.py` | `main()` 用 `io` 但 import 区没有 → 任何非 `--selftest` 运行 `NameError` | selftest 8/8 全绿，因为 `--selftest` 在 `parse_args` 之后就 `return`，压根走不到那行 |
+| 第 40 | `sch_pages.py` | 空清单 + 空网表 + `--netlist-out-dir` 时走到兜底分支，报「内部不一致：页 P1 有器件却没拆出网表（check_split ⑤ 应已拦下）」—— 报文三处假 | ⑤ 有 `if nets` 守卫，网表空时压根不查；空清单时 P1 一颗器件都没有；这其实是输入问题 |
+| 第 41 | `set_bom_flag.py` | `sys.stdout = io.TextIOWrapper(sys.stdout.buffer, ...)` 换掉对象后旧 wrapper 被 GC，`__del__` 会 close 底层 buffer → 同进程后续任何 `print` 抛 `ValueError: I/O operation on closed file` | 补了 `import io` 只修好第 39 个，坏写法本身还在；B10 用例真跑 `main()` 才挖出来 |
+
+**第 41 个缺陷的修法**：改用 `sys.stdout.reconfigure(encoding=..., errors=...)` —— 原地改编码，不换对象、不 close。全仓库只有这一处 `TextIOWrapper`（grep 核过）。
+
+**M-21**（`attr_text_offsets.py`）：`--page` 在 `--from-attr-json` 路径被**完全忽略**。给了 2 份 JSON 只写 1 个 `--page` 也照样全量合并；用户以为按页对应了。修法：`check_page_arity(n_files, pages)` 纯函数，份数 ≠ 页数 → rc 2。离线路径不按页拆分，能判定的只有份数与页数是否一致（JSON 里没有页名字段，不猜）。
+
+**M-15 / L-06 / L-07**（`create_sch_page.py`）：
+
+- **M-15**：幂等分支用**全工程**图页清单找同名页，不看 `--schematic` → 另一张原理图里已有同名页时返回一个属于别张原理图的 uuid。修法：把「取原理图 uuid」提到幂等判断**之前**，逐个候选回读 `getSchematicPageInfo` 的 `schematicUuid`，不属于目标原理图的记入 `sameNameInOtherSchematic` 并继续找。⚠ 页清单项里**没有** `schematicUuid` 字段，必须 `getSchematicPageInfo` 才知道；info 读不到（抛异常）时 owner 未知 → **不排除**（未知 ≠ 属于别张）。
+- **L-06**：`--tries 0` 被 JS 的 `a.tries || 3` 兜底成 3 —— 用户显式写「只试一次」反而试 3 次。修法：Python 侧 `--tries < 1` 直接 rc 2；JS 的 `|| 3` 保留（只防 args 缺字段）。
+- **L-07**：页名大小写策略与 `ensure_sch_active` **相反** —— 建页用 `toLowerCase()` 不敏感比较（官方示例如此），激活用 `===` 敏感比较 → 建页时接受 `p2` 与 `P2` 等价，后续激活必找不到。修法：新增 `caseExact` 字段，建页/幂等两条路径都算；`verified` 但 `caseExact=false` → rc 1 并点名（**不静默当成功**，让「EDA 归一化成小写」显式暴露）。
+
+**L-09**（`eda_cli.py`，六个调用脚本全部受影响）：`invoke` 末尾 `return env["value"]` 在信封 `ok=true` 但**没有 `value` 键**时抛 `KeyError`；调用方全都只 `except CliError` → `KeyError` 逃出去变未捕获异常或 rc 1，被门禁当成「设计不通过」，而真实原因是「EDA 没给结果」。修法：缺键时抛 `CliError` 并保留信封原文。**探针确认**：只有「缺 value 键」会 KeyError；`value` 为 `null` / `0` / 空串 / 空列表都是合法返回，不动它们 —— 判据必须是 `if "value" not in env`，**不能**用 `not env.get("value")`（ME2 变异专门验这条）。
+
+**新增纪律**：
+
+1. **用假实现替换被测函数时，要确认被替换的那层是不是判据所在层**。E7 首版用假 `run` 直接返回 `{"ok": false}` 信封，绕过了**真 `run` 的 ok 检查** → 测的是假实现；ME1 变异时 E7 假红才暴露。修法：让**真 `run`** 跑，只把 `subprocess.run` 换掉。
+2. **变异没触发先怀疑变异构造，也要怀疑用例判据太宽**。MC1 首版「删掉 `--tries<1` 守卫」后 CS1 仍绿 —— 因为判据只查 `rc == 2`，而删掉守卫后会走到真 EDA，`SESSION_NOT_FOUND` 也给 rc 2。判据必须含报文（`"tries" in err and "SESSION_NOT_FOUND" not in err`）。
+3. **公共模块也要有 selftest**。`eda_cli.py` 是 13 个脚本的公共依赖，此前零自测；L-09 一处坏，六个脚本全 rc 1。现补 12 条（E1–E12）。
+4. **假 eda 建模要照真实语义**。CP12 首版 `renameRet: false` 时假 `eda` 仍改了页名 → 回读一致 → `verified` 恒 true，重试路径测不出来。真实 EDA 返回 false 时页名不变，夹具必须照此建模。

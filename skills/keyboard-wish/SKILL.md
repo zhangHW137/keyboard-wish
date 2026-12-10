@@ -281,7 +281,12 @@ python $S/render_sch.py --netlist examples/keyboard/网表_P1_v1.json --session 
 #   ③ 跨页网络靠【同名网标自动并网】，所以两页都有同一 net 名是正常的，不是重复。
 #   拆分集中在一处（sch_pages.py），八个脚本只调用，不各自重写。
 python $S/sch_pages.py --selftest                      # 37 条 + 反向变异 MP1–MP17
-python $S/create_sch_page.py --session $S --name P2    # 幂等：已存在同名页则不建不改，只回读 uuid
+python $S/create_sch_page.py --session $S --schematic Schematic1 --name P2    # 幂等：目标原理图内已有同名页则不建不改，只回读 uuid
+python $S/create_sch_page.py --selftest                 # 10 条 + MC1–MC2
+node $S/js/create_sch_page_selftest.js                  # 12 条 + MC3–MC4（JS 侧判据用 JS 自己测）
+#   ⚠ 幂等判据含【该页所属原理图】：同名页在别张原理图里不算命中（M-15）
+#   ⚠ 回读页名与 --name 大小写不同 → rc 1（ensure_sch_active 是敏感比较，L-07）
+#   ⚠ --tries 必须 >= 1（<1 直接 rc 2；旧行为被 JS 的 `|| 3` 兜底成 3 次，L-06）
 
 #   1) 按页拆分：先自检（位号唯一 / 每颗恰属一页 / 器件与区块同页 / 网表引用的器件都在某页）
 python $S/sch_pages.py --placement 放置清单_P1.json 放置清单_P2.json \
@@ -315,7 +320,7 @@ python $S/render_sch.py --netlist 网表_按页/网表_P1.json 网表_按页/网
 python $S/render_sch.py --selftest                     # 8 条 + MRN1–MRN3（未受本轮影响）
 #   9) 文字锚点：多份 comps 按位号合并（同位号内容冲突 rc 2）
 python $S/attr_text_offsets.py --session $S --page P1 P2 --comps 器件读回_P1.json 器件读回_P2.json --out 位号锚点.json
-python $S/attr_text_offsets.py --selftest               # 10 条 + MAT1–MAT5（M-21 未修，见下）
+python $S/attr_text_offsets.py --selftest               # 15 条 + MAT6–MAT7（含 M-21 份数核对）
 # 完成标准：sch_pages 自检 0 问题 + 两页 verify_sch / sch_drc 都 exit 0
 #           + getNetlist('Protel2') 里跨页网络引脚数 = 两页之和（同名网标确实并网）
 
