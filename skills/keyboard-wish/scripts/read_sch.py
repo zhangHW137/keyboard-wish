@@ -112,22 +112,21 @@ def main(argv=None) -> int:
         project = project or first.get("projectId")
         schematic = first.get("schematicName", "Schematic1")
         if ns.page:
-            missing = [p for p in ns.page if p not in by_page]
-            if missing:
-                print(f"输入错误：--page 里的 {missing} 不在清单页 {pages} 中", file=sys.stderr)
+            probs = check_pages_in_plan(ns.page, by_page)
+            for x in probs:
+                print("输入错误：" + x, file=sys.stderr)
+            if probs:
                 return 2
             pages = list(ns.page)
     if not project:
         print("缺少 projectId：用 --project 或在清单 JSON 顶层提供", file=sys.stderr)
         return 2
     # 位号全工程唯一：跨页也不许重复，否则合并后互相覆盖
-    seen = {}
-    for pg in pages:
-        for d in by_page[pg]:
-            if d in seen:
-                print(f"输入错误：位号 {d} 同时出现在页 {seen[d]} 与 {pg}", file=sys.stderr)
-                return 2
-            seen[d] = pg
+    probs = check_cross_page_dup(pages, by_page)
+    for x in probs:
+        print("输入错误：" + x, file=sys.stderr)
+    if probs:
+        return 2
 
     for pg in pages:
         if not ns.no_activate:
@@ -157,5 +156,129 @@ def main(argv=None) -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------
+# 纯逻辑（可离线 selftest）：跨页位号唯一性 + --page 与清单页的一致性
+# ---------------------------------------------------------------------------
+def check_cross_page_dup(pages, by_page) -> list:
+    """位号全工程唯一：跨页也不许重复。返回问题列表（空 = 通过）。
+
+    为什么要查：多页读回会合并成一份 {位号: ...}，跨页同名会互相覆盖——
+    后读的那页把前页的坐标/引脚悄悄顶掉，而读回颗数照样对得上。
+    """
+    probs, seen = [], {}
+    for pg in pages:
+        for d in by_page[pg]:
+            if d in seen:
+                probs.append("位号 %s 同时出现在页 %s 与 %s" % (d, seen[d], pg))
+            seen[d] = pg
+    return probs
+
+
+def check_pages_in_plan(want_pages, by_page) -> list:
+    """--page 显式给的页必须都在清单页里（否则是漏读一页，而命令照样成功）。"""
+    return ["--page 里的 %s 不在清单页 %s 中" % (p, sorted(by_page)) for p in want_pages if p not in by_page]
+
+
+# ---------------------------------------------------------------------------
+# selftest（登记式，分母 = 登记条数）
+# ---------------------------------------------------------------------------
+def _selftest() -> int:
+    cases = []
+
+    def case(name, fn):
+        cases.append((name, fn))
+
+    def expect(cond, msg=""):
+        return (True, "") if cond else (False, msg or "条件为假")
+
+    import shutil
+    import tempfile
+    td = Path(tempfile.mkdtemp(prefix="read_sch_selftest_"))
+
+    def w(name, obj):
+        p = td / name
+        p.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
+        return str(p)
+
+    def raises(fn):
+        try:
+            fn()
+        except ValueError as exc:
+            return str(exc)
+        return None
+
+    def plan(page="P1", items=None, with_items=True):
+        d = {"projectId": "PID", "schematicName": "Schematic1", "pageName": page}
+        if with_items:
+            d["items"] = items if items is not None else [{"designator": "U1"}]
+        return d
+
+    try:
+        p1 = w("P1.json", plan("P1", [{"designator": "U1"}, {"designator": "R1"}]))
+        p2 = w("P2.json", plan("P2", [{"designator": "SW00"}, {"designator": "D00"}]))
+        no_items = w("noitems.json", plan("P1", with_items=False))
+        no_page = w("nopage.json", {"projectId": "PID", "schematicName": "S", "items": [{"designator": "U1"}]})
+        dup_in_page = w("dup.json", plan("P1", [{"designator": "U1"}, {"designator": "U1"}]))
+        same_page_twice = w("P1b.json", plan("P1", [{"designator": "R2"}]))
+
+        def _rd1():
+            pages, by = _plan_pages_and_des([p1, p2])
+            return expect(pages == ["P1", "P2"] and by == {"P1": ["U1", "R1"], "P2": ["SW00", "D00"]},
+                          "pages=%s by=%s" % (pages, by))
+        case("RD1 两页清单：页序与位号正确", _rd1)
+
+        def _rd2():
+            pages, by = _plan_pages_and_des([p1, same_page_twice])
+            return expect(pages == ["P1"] and by["P1"] == ["U1", "R1", "R2"],
+                          "pages=%s by=%s" % (pages, by))
+        case("RD2 同页两份清单：合并到同一页", _rd2)
+
+        case("RD3 缺 items：拦下", lambda: expect(
+            raises(lambda: _plan_pages_and_des([no_items])) is not None, ""))
+        case("RD4 缺 pageName：拦下", lambda: expect(
+            raises(lambda: _plan_pages_and_des([no_page])) is not None
+            and "pageName" in raises(lambda: _plan_pages_and_des([no_page])), ""))
+        case("RD5 页内位号重复：拦下", lambda: expect(
+            raises(lambda: _plan_pages_and_des([dup_in_page])) is not None, ""))
+
+        by = {"P1": ["U1", "R1"], "P2": ["SW00", "D00"]}
+        case("RD6 跨页无重复：无问题", lambda: expect(
+            check_cross_page_dup(["P1", "P2"], by) == [],
+            "得到 %s" % (check_cross_page_dup(["P1", "P2"], by),)))
+
+        def _rd7():
+            pr = check_cross_page_dup(["P1", "P2"], {"P1": ["U1"], "P2": ["U1"]})
+            return expect(len(pr) == 1 and "U1" in pr[0] and "P1" in pr[0] and "P2" in pr[0],
+                          "得到 %s" % (pr,))
+        case("RD7 跨页位号重复：拦下并点名两页", _rd7)
+
+        def _rd8():
+            pr = check_cross_page_dup(["P1", "P2", "P3"], {"P1": ["U1"], "P2": ["U1"], "P3": ["U1"]})
+            return expect(len(pr) == 2, "得到 %s" % (pr,))
+        case("RD8 三页同名：两两各报一条", _rd8)
+
+        case("RD9 --page 都在清单里：无问题", lambda: expect(
+            check_pages_in_plan(["P1", "P2"], by) == [],
+            "得到 %s" % (check_pages_in_plan(["P1", "P2"], by),)))
+        case("RD10 --page 给了清单里没有的页：拦下", lambda: expect(
+            any("P9" in x for x in check_pages_in_plan(["P1", "P9"], by)),
+            "得到 %s" % (check_pages_in_plan(["P1", "P9"], by),)))
+
+        n_ok = 0
+        for name, fn in cases:
+            try:
+                ok, msg = fn()
+            except Exception as exc:                  # noqa: BLE001
+                ok, msg = False, "异常 %s: %s" % (type(exc).__name__, exc)
+            n_ok += bool(ok)
+            print("  [%s] %s%s" % ("PASS" if ok else "FAIL", name, ("  <- " + msg) if not ok else ""))
+    finally:
+        shutil.rmtree(td, ignore_errors=True)
+    print("read_sch selftest %d/%d" % (n_ok, len(cases)))
+    return 0 if n_ok == len(cases) else 1
+
+
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(_selftest())
     sys.exit(main())

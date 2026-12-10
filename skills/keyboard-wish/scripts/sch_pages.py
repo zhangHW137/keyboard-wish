@@ -133,6 +133,23 @@ def check_split(items, zones, nets) -> list:
     return probs
 
 
+def dup_pages(pages) -> list:
+    """多份网表/清单的页名重复检查，返回问题列表（空 = 通过）。
+
+    为什么需要（2026-12-09 #48 收尾）：verify_sch / sch_drc / render_sch 都是
+    「按页名存报告 / 按页名定输出文件名」。喂两份同名页（如手滑给了两次 网表_P1.json）时，
+    后一份会【静默覆盖】前一份：报告里只剩一页、渲染图只剩一张，而命令照样 exit 0。
+    三处规则相同，所以集中在这里一份实现。
+    """
+    seen, probs = {}, []
+    for i, p in enumerate(pages, 1):
+        if p in seen:
+            probs.append("页名 %s 重复（第 %d 份与第 %d 份）：报告会互相覆盖" % (p, seen[p], i))
+        else:
+            seen[p] = i
+    return probs
+
+
 def split_netlist_docs(nets, page_of_map, base) -> dict:
     """按页产出【可直接喂给单页脚本】的网表文档：{页名: {projectId, schematicName, pageName, nets}}。
 
@@ -316,6 +333,22 @@ def _selftest() -> int:
         return expect(all(d.get("pin_plan") == {"keep": 1} for d in docs.values()),
                       "得到 %s" % ({p: d.get("pin_plan") for p, d in docs.items()},))
     case("S17 split_netlist_docs：base 的其它顶层键原样保留", _s17)
+
+    # ---- dup_pages：多份网表页名重复（报告/渲染图会被静默覆盖） ----
+    def _s18():
+        return expect(dup_pages(["P1", "P2"]) == [], "得到 %s" % (dup_pages(["P1", "P2"]),))
+    case("S18 dup_pages 两页不同名：无问题", _s18)
+
+    def _s19():
+        pr = dup_pages(["P1", "P2", "P1"])
+        return expect(len(pr) == 1 and "P1" in pr[0] and "1" in pr[0] and "3" in pr[0],
+                      "得到 %s" % (pr,))
+    case("S19 dup_pages 页名重复：拦下并点名第几份", _s19)
+
+    def _s20():
+        pr = dup_pages(["P1", "P1", "P1"])
+        return expect(len(pr) == 2, "得到 %s" % (pr,))
+    case("S20 dup_pages 三份同名：报两条", _s20)
 
     n_ok = 0
     for name, fn in cases:

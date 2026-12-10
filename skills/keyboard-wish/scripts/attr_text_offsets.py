@@ -95,20 +95,15 @@ def main(argv=None) -> int:
     ap.add_argument("--cli", default=None)
     ns = ap.parse_args(argv)
 
-    comps = {}
-    for p in ns.comps:
-        d = json.loads(Path(p).read_text(encoding="utf-8"))
-        if not isinstance(d, dict):
-            print(f"输入错误：--comps 应是 {{位号: ...}} 对象：{p}", file=sys.stderr)
-            return 2
-        for k, v in d.items():
-            if k in comps and comps[k] != v:
-                print(f"输入错误：--comps 多份里位号 {k} 内容不一致（{p}）", file=sys.stderr)
-                return 2
-            comps[k] = v
-    bad = [k for k, v in comps.items() if isinstance(v, dict) and "__err" in v]
-    if bad:
-        print("comps 里有读取失败的器件：", bad, file=sys.stderr)
+    try:
+        loaded = [(p, json.loads(Path(p).read_text(encoding="utf-8"))) for p in ns.comps]
+    except json.JSONDecodeError as exc:
+        print("输入错误：--comps 不是合法 JSON：%s" % exc, file=sys.stderr)
+        return 2
+    comps, probs = merge_comps(loaded)
+    for x in probs:
+        print("输入错误：" + x, file=sys.stderr)
+    if probs:
         return 2
 
     rows = []
@@ -154,5 +149,119 @@ def main(argv=None) -> int:
         return 1
     return 0
 
+# ---------------------------------------------------------------------------
+# 纯逻辑（可离线 selftest）：多份 comps 合并
+# ---------------------------------------------------------------------------
+def merge_comps(loaded: list) -> tuple:
+    """把多份 read_sch 输出（{位号: {...}}）按位号合并，返回 (comps, 问题列表)。
+
+    规则（2026-12-09 #48）：
+      - 同位号内容【完全相同】-> 允许（同一颗器件在两份读回里重复出现，不是错）
+      - 同位号内容【不同】  -> 报错。合并后只留一份，等于悄悄丢掉另一份的坐标/引脚，
+        而后续 offsets_from_attrs 会照着那一份算文字框，图面与断言就此分叉。
+      - 非 dict / 含 __err -> 报错（读取失败的器件不能参与偏移计算）
+    """
+    comps, probs = {}, []
+    for path, d in loaded:
+        if not isinstance(d, dict):
+            probs.append("%s：--comps 应是 {位号: ...} 对象" % path)
+            continue
+        for k, v in d.items():
+            if k in comps and comps[k] != v:
+                probs.append("%s：位号 %s 内容与前面那份不一致" % (path, k))
+                continue
+            comps[k] = v
+    bad = [k for k, v in comps.items() if isinstance(v, dict) and "__err" in v]
+    for k in bad:
+        probs.append("comps 里有读取失败的器件 %s" % k)
+    return comps, probs
+
+
+# ---------------------------------------------------------------------------
+# selftest（登记式，分母 = 登记条数）
+# ---------------------------------------------------------------------------
+def _selftest() -> int:
+    cases = []
+
+    def case(name, fn):
+        cases.append((name, fn))
+
+    def expect(cond, msg=""):
+        return (True, "") if cond else (False, msg or "条件为假")
+
+    def c(x, y):
+        return {"x": x, "y": y, "primitiveId": "pid-%d-%d" % (x, y), "pins": []}
+
+    try:
+        case("AT1 单份：无问题", lambda: expect(
+            merge_comps([("a.json", {"U1": c(1, 1)})]) == ({"U1": c(1, 1)}, []),
+            "得到 %s" % (merge_comps([("a.json", {"U1": c(1, 1)})]),)))
+
+        case("AT2 两份位号不重叠：合并成一份", lambda: expect(
+            merge_comps([("a.json", {"U1": c(1, 1)}), ("b.json", {"SW00": c(2, 2)})])[0]
+            == {"U1": c(1, 1), "SW00": c(2, 2)}, ""))
+
+        # 同位号内容完全相同：允许（同一颗器件被两份读回都覆盖到）
+        case("AT3 同位号内容相同：无问题", lambda: expect(
+            merge_comps([("a.json", {"U1": c(1, 1)}), ("b.json", {"U1": c(1, 1)})])[1] == [],
+            "得到 %s" % (merge_comps([("a.json", {"U1": c(1, 1)}), ("b.json", {"U1": c(1, 1)})])[1],)))
+
+        # 核心：同位号内容不同 -> 必须报，否则会悄悄用其中一份算文字框
+        def _at4():
+            comps, probs = merge_comps([("a.json", {"U1": c(1, 1)}), ("b.json", {"U1": c(9, 9)})])
+            return expect(len(probs) == 1 and "U1" in probs[0] and "b.json" in probs[0]
+                          and comps["U1"] == c(1, 1),
+                          "probs=%s" % (probs,))
+        case("AT4 同位号内容不同：报错并点名文件（保留先到的那份）", _at4)
+
+        case("AT5 非 dict：报错", lambda: expect(
+            any("应是" in x for x in merge_comps([("a.json", [1, 2, 3])])[1]), ""))
+
+        case("AT6 含读取失败器件：报错", lambda: expect(
+            any("读取失败" in x and "U1" in x
+                for x in merge_comps([("a.json", {"U1": {"__err": "boom"}})])[1]), ""))
+
+        def _at7():
+            comps, probs = merge_comps([("a.json", {"U1": {"__err": "boom"}, "R1": c(1, 1)})])
+            return expect(len(probs) == 1 and "U1" in probs[0] and "R1" in comps,
+                          "probs=%s comps=%s" % (probs, sorted(comps)))
+        case("AT7 一颗失败不连累其它器件", _at7)
+
+        case("AT8 空清单：无问题", lambda: expect(merge_comps([]) == ({}, []), ""))
+
+        # offsets_from_attrs 现有逻辑的回归（改 merge_comps 不应影响它）
+        def _at9():
+            attrs = [{"parent": "p1", "key": "Designator", "x": 90, "y": 105, "val": "R1", "vv": True},
+                     {"parent": "p1", "key": "Name", "x": 90, "y": 85, "val": "={Value}", "vv": True}]
+            comps = {"R1": {"x": 100, "y": 100, "primitiveId": "p1", "properties": {"Value": "10k"}}}
+            off, probs = offsets_from_attrs(attrs, comps)
+            return expect(off["R1"]["Designator"] == [-10, 5] and off["R1"]["Name"] == [-10, -15, "10k"]
+                          and probs == [], "off=%s probs=%s" % (off, probs))
+        case("AT9 offsets_from_attrs 回归：R 的偏移与模板替换", _at9)
+
+        def _at10():
+            attrs = [{"parent": "p1", "key": "Designator", "x": 90, "y": 105, "val": "R1", "vv": True},
+                     {"parent": "p1", "key": "Designator", "x": 90, "y": 106, "val": "R1", "vv": True}]
+            comps = {"R1": {"x": 100, "y": 100, "primitiveId": "p1", "properties": {}}}
+            off, probs = offsets_from_attrs(attrs, comps)
+            return expect(off == {} and len(probs) == 1 and "2 个" in probs[0], "probs=%s" % (probs,))
+        case("AT10 可见 Designator 两个：报错且不产出偏移", _at10)
+
+        n_ok = 0
+        for name, fn in cases:
+            try:
+                ok, msg = fn()
+            except Exception as exc:                  # noqa: BLE001
+                ok, msg = False, "异常 %s: %s" % (type(exc).__name__, exc)
+            n_ok += bool(ok)
+            print("  [%s] %s%s" % ("PASS" if ok else "FAIL", name, ("  <- " + msg) if not ok else ""))
+    finally:
+        pass
+    print("attr_text_offsets selftest %d/%d" % (n_ok, len(cases)))
+    return 0 if n_ok == len(cases) else 1
+
+
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(_selftest())
     sys.exit(main())

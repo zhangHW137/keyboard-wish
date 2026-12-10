@@ -44,9 +44,7 @@ def decorate_page(cli, session, titles, zones, project_id, esch2, md5_wait_s, ou
     """装饰一页。返回 (ok, 返回值 dict)。落盘判据 = 该页 esch2 的磁盘 md5 变化。"""
     args = {
         "titles": [dict(t, kind=t.get("kind") or ("title" if i % 2 == 0 else "note")) for i, t in enumerate(titles)],
-        "rects": [{"x": z["rect"]["x"], "y": z["rect"]["y"] + z["rect"]["height"],
-                   "width": z["rect"]["width"], "height": z["rect"]["height"]}
-                  for z in zones.values() if z.get("rect")],
+        "rects": build_rects(zones),
     }
     if not args["rects"]:
         print("放置清单 zones 里没有 rect；请用新版 zone_layout.py 重新生成", file=sys.stderr)
@@ -119,18 +117,21 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=None)
     ap.add_argument("--md5-wait-s", type=int, default=30)
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--selftest2", action="store_true", help="多页参数份数与矩形换算的自检")
     ap.add_argument("--cli", default=None)
     ns = ap.parse_args(argv)
     if ns.selftest:
         return _selftest()
+    if ns.selftest2:
+        return _selftest2()
     if not ns.titles or not ns.placement or not ns.session:
         ap.error("--session、--titles、--placement 必填（或 --selftest）")
     if not ns.esch2:
         ap.error("必须给 --esch2：旧图元 API 写入后 waitForPersistReady 仍 ok 却不落盘，只有磁盘 md5 变化算证据")
-    n = len(ns.placement)
-    if not (len(ns.titles) == n == len(ns.esch2)):
-        print(f"输入错误：--titles({len(ns.titles)}) / --placement({n}) / --esch2({len(ns.esch2)}) 份数必须一致",
-              file=sys.stderr)
+    probs = check_arg_counts(len(ns.titles), len(ns.placement), len(ns.esch2))
+    for x in probs:
+        print("输入错误：" + x, file=sys.stderr)
+    if probs:
         return 2
 
     cli = find_cli(ns.cli)
@@ -157,6 +158,92 @@ def main(argv=None) -> int:
         Path(ns.out).write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
     print("总结果：", "成功 ✅" if all_ok else "未完全成功 ❌")
     return 0 if all_ok else 1
+
+
+# ---------------------------------------------------------------------------
+# 纯逻辑（可离线 selftest）：多页装饰的三份参数必须一一对应
+# ---------------------------------------------------------------------------
+def check_arg_counts(n_titles, n_placement, n_esch2) -> list:
+    """--titles / --placement / --esch2 份数必须一致，返回问题列表（空 = 通过）。
+
+    为什么要查（2026-12-09 #48）：三个参数是 zip 起来逐页用的。份数不等时 zip 静默截短——
+    比如给了 2 份 titles 但只给 1 份 esch2，第二页的装饰会拿第一页的磁盘文件做 md5 判据，
+    于是「md5 变了」其实是别的东西变了，落盘判据失效而命令照样成功。
+    """
+    if n_titles == n_placement == n_esch2:
+        return []
+    return ["--titles(%d) / --placement(%d) / --esch2(%d) 份数必须一致" % (
+        n_titles, n_placement, n_esch2)]
+
+
+def build_rects(zones) -> list:
+    """区块 -> 旧图元 API 需要的左上角矩形列表。
+
+    换算：放置清单 zones[].rect 是左下角坐标；旧图元 API 的 create 要左上角且 y 不翻转，
+    所以 topLeftY = y + height。缺 rect 的区块跳过。
+    """
+    return [{"x": z["rect"]["x"], "y": z["rect"]["y"] + z["rect"]["height"],
+             "width": z["rect"]["width"], "height": z["rect"]["height"]}
+            for z in zones.values() if z.get("rect")]
+
+
+# ---------------------------------------------------------------------------
+# selftest（登记式，分母 = 登记条数）
+# ---------------------------------------------------------------------------
+def _selftest2() -> int:
+    cases = []
+
+    def case(name, fn):
+        cases.append((name, fn))
+
+    def expect(cond, msg=""):
+        return (True, "") if cond else (False, msg or "条件为假")
+
+    try:
+        case("DC1 三份都是 1：无问题", lambda: expect(check_arg_counts(1, 1, 1) == [], ""))
+        case("DC2 三份都是 2：无问题", lambda: expect(check_arg_counts(2, 2, 2) == [], ""))
+
+        def _dc3():
+            pr = check_arg_counts(2, 1, 1)
+            return expect(len(pr) == 1 and "titles(2)" in pr[0] and "placement(1)" in pr[0],
+                          "得到 %s" % (pr,))
+        case("DC3 titles 多一份：拦下并点名三处份数", _dc3)
+
+        case("DC4 esch2 少一份：拦下", lambda: expect(len(check_arg_counts(2, 2, 1)) == 1, ""))
+        case("DC5 placement 多一份：拦下", lambda: expect(len(check_arg_counts(1, 2, 1)) == 1, ""))
+        case("DC6 全为 0：拦下", lambda: expect(len(check_arg_counts(0, 0, 0)) == 0
+                                                and len(check_arg_counts(0, 0, 1)) == 1, ""))
+
+        def _dc7():
+            zones = {"a": {"rect": {"x": 10, "y": 20, "width": 100, "height": 30}},
+                     "b": {"rect": {"x": 10, "y": 60, "width": 100, "height": 40}}}
+            got = build_rects(zones)
+            return expect(got == [{"x": 10, "y": 50, "width": 100, "height": 30},
+                                  {"x": 10, "y": 100, "width": 100, "height": 40}],
+                          "得到 %s" % (got,))
+        case("DC7 build_rects：左下角 -> 左上角（y + height）", _dc7)
+
+        case("DC8 build_rects：缺 rect 的区块跳过", lambda: expect(
+            build_rects({"a": {"rect": {"x": 1, "y": 2, "width": 3, "height": 4}},
+                         "b": {"bbox": [0, 0, 1, 1]}}) == [{"x": 1, "y": 6, "width": 3, "height": 4}],
+            "得到 %s" % (build_rects({"a": {"rect": {"x": 1, "y": 2, "width": 3, "height": 4}},
+                                      "b": {"bbox": [0, 0, 1, 1]}}),)))
+
+        case("DC9 build_rects：全部缺 rect -> 空（调用方须判空并报错）", lambda: expect(
+            build_rects({"a": {"bbox": [0, 0, 1, 1]}}) == [], ""))
+
+        n_ok = 0
+        for name, fn in cases:
+            try:
+                ok, msg = fn()
+            except Exception as exc:                  # noqa: BLE001
+                ok, msg = False, "异常 %s: %s" % (type(exc).__name__, exc)
+            n_ok += bool(ok)
+            print("  [%s] %s%s" % ("PASS" if ok else "FAIL", name, ("  <- " + msg) if not ok else ""))
+    finally:
+        pass
+    print("decorate_sch selftest2 %d/%d" % (n_ok, len(cases)))
+    return 0 if n_ok == len(cases) else 1
 
 
 # ---------------------------------------------------------------------------
