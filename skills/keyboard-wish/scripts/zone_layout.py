@@ -219,6 +219,41 @@ def check_text_overlaps(items, geometry, comps, attr_offsets, labels_by_ref):
                 hits.append((a[4], a[5], b[4], b[5]))
     return hits
 
+def build_labels_by_page(items, comps_all, geo, nets):
+    """按页跑 wire_sch.build，返回 (labels_by_ref, problems)。
+
+    第 44 个缺陷（2026-12-11，#49 重放 G3-12 挖出）：旧实现把【两页】器件合并成一份喂给
+    wire_sch.build，于是它的两条断言都把跨页引线当成同页比对：
+      ① 「引线穿过它网络引脚的连接点」——SW02.1(COL2，P2) 的竖引线恰好压在 C6.1(P1，VBUS)
+         的连接点 (450,630) 上，报「两网络会被并网短接」。而 EDA 里 P1/P2 是两张独立图，
+         跨页引线根本不共存，纯粹是脚本口径造成的假阳性。
+      ② 引线长度按「同轴最近邻间距」算，合并后邻居可能来自另一页。
+
+    实测（_probe_d44.py）：本工程合并跑 problems=1，按页跑 problems=0；标签坐标 187/187 相同。
+    所以这是【假阳性】，文字框检查结论不受影响，不需要重放、不需要改已画好的图。
+
+    修法：与实际画法同源——真实流程是 sch_pages.split_nets 把网表按页拆开、wire_sch 逐页喂
+    本页引脚（wire_sch 的文档注释自己写明「跨网络引线共线重叠断言天然只比同页」）。
+    这里复用同一个 split_nets，不另写一份拆分逻辑。
+
+    返回的 problems 已带页名前缀，便于定位。分页与 sch_pages 产物逐字节一致已另行核对。
+    """
+    from wire_sch import build as _build_wires
+    from sch_pages import split_nets, page_of
+
+    page_of_map = page_of(items)
+    nets_by_page = split_nets(nets, page_of_map)
+    labels_by_ref, problems = {}, []
+    for pg in sorted(nets_by_page):
+        comps_pg = {d: c for d, c in comps_all.items() if page_of_map.get(d) == pg}
+        wires, labels, wprob = _build_wires(comps_pg, geo, nets_by_page[pg])
+        # 引线长度由 build() 决定；wires[i] 与 labels[i] 同一循环产出、一一对应，用 wires[i].ref 关联到引脚
+        for w_, l_ in zip(wires, labels):
+            labels_by_ref[w_["ref"]] = (l_["net"], l_["x"], l_["y"], l_["rotation"])
+        problems += ["[%s] %s" % (pg, x) for x in wprob]
+    return labels_by_ref, problems
+
+
 # ---- BEGIN matrix_feasibility ----
 def matrix_feasibility(col_pitch, row_pitch, sw_d_off, sw_value_shown=True, rows=4, cols=6):
     """矩阵区（rows×cols 键，每键 SW + 正下方 sw_d_off 处的 D）在文字框模型下的叠字数与占位。
@@ -730,6 +765,130 @@ def _selftest() -> int:
         return expect(j1[0]["y"] == 705 and j1[0]["x"] == 90,
                       "J1 应保持在 (90,705)，实际 (%s,%s)" % (j1[0]["x"], j1[0]["y"]))
     case("T19 J1 锚点保持 (90,705)（引脚 rel_y 为 5 奇数倍，实测不触发 DRC）", _t19)
+    # ---- 第 44 个缺陷（2026-12-11）：build 必须按页跑，跨页引线不得当同页比对 ----
+    # 夹具刻意照抄事故现场：P1 有一颗 C（引脚 1 在 (450,630)，属 VBUS），P2 有 SW（引脚 1 在
+    # (450,640)，属 COL2、朝下拉线）。合并跑时 SW.1 的竖引线正好压在 C.1 的连接点上 → 假阳性。
+    def _d44_fixture(same_page=False):
+        g = {"C": geo["R"], "SW": geo["SW"]}
+        c = {"C": {"x": 470, "y": 630, "pins": [{"pinNumber": "1", "x": 450, "y": 630},
+                                                 {"pinNumber": "2", "x": 490, "y": 630}]},
+             "SW": {"x": 460, "y": 660, "pins": [{"pinNumber": "1", "x": 450, "y": 640},
+                                                  {"pinNumber": "2", "x": 470, "y": 640}]}}
+        nets = [{"net": "VBUS", "pins": ["C.1", "C.2"]}, {"net": "COL2", "pins": ["SW.1"]},
+                {"net": "K02", "pins": ["SW.2"]}]
+        pg = "P1" if same_page else "P2"
+        items = [{"designator": "C", "x": 470, "y": 630, "page": "P1"},
+                 {"designator": "SW", "x": 460, "y": 660, "page": pg}]
+        return g, c, nets, items
+
+    def _t20():
+        from wire_sch import build as _wb
+        g, c, nets, items = _d44_fixture()
+        # 前置：合并跑【确实】会报（否则这条用例的夹具没有判别力，变成恒真）
+        _, _, merged_prob = _wb(c, g, nets)
+        if not merged_prob:
+            return False, "夹具失效：合并跑未报跨页冲突，这条用例无法区分修没修"
+        lab, prob = build_labels_by_page(items, c, g, nets)
+        return expect(not prob, "按页跑仍报：%s" % (prob,))
+
+    case("T20 跨页引线穿过它页连接点：按页跑不报（合并跑会报，第 44 个缺陷）", _t20)
+
+    def _t21():
+        g, c, nets, items = _d44_fixture()
+        lab, prob = build_labels_by_page(items, c, g, nets)
+        want = {"C.1", "C.2", "SW.1", "SW.2"}
+        return expect(set(lab) == want, "标签 ref 应为 %s，实际 %s" % (sorted(want), sorted(lab)))
+
+    case("T21 按页跑的标签覆盖两页全部引脚（不因分页漏掉任何一颗）", _t21)
+
+    def _t22():
+        # 同页冲突必须【照报】——修掉跨页假阳性的同时不能把真阳性也一起放走。
+        g, c, nets, items = _d44_fixture(same_page=True)
+        _, prob = build_labels_by_page(items, c, g, nets)
+        return expect(any("穿过" in p for p in prob), "同页冲突应照报，实际：%s" % (prob,))
+
+    case("T22 同样坐标放同页：冲突照报（防「按页」把真阳性一起放过）", _t22)
+
+    def _t23():
+        # main() 端到端：纯函数用例测不到 main() 里的调用（MD8 教训）。
+        # 真实事故是 main() 合并跑；这里把跨页冲突喂进 main()，必须不因假阳性 rc=1。
+        import tempfile
+        g, c, nets, items = _d44_fixture()
+        fake_plan = {"items": [{"designator": it["designator"], "x": it["x"], "y": it["y"],
+                                "zone": "z1" if it["page"] == "P1" else "z2", "page": it["page"]} for it in items],
+                     "zones": {"z1": {"page": "P1", "title": "区一", "note": "n1",
+                                      "bbox": [400, 600, 600, 700], "rect": {"x": 395, "y": 595, "width": 210, "height": 110}},
+                               "z2": {"page": "P2", "title": "区二", "note": "n2",
+                                      "bbox": [400, 600, 600, 700], "rect": {"x": 395, "y": 595, "width": 210, "height": 110}}}}
+        meta = {"projectId": "x", "schematicName": "S", "pageName": "P1",
+                "items": [{"designator": d, "libraryUuid": "L", "name": "N", "symbolUuid": "U"} for d in g]}
+        attr = {"items": {"C": {"Designator": [-10, 5], "Name": [-10, -15, "100nF"]},
+                          "SW": {"Designator": [15, -5], "Name": [15, -15, "MX1A-11NW"]}}}
+        real_zone_plan = globals()["zone_plan"]
+        globals()["zone_plan"] = lambda: fake_plan
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                gp, mp, cp, ap, np_ = (os.path.join(td, n) for n in ("g.json", "m.json", "c.json", "a.json", "n.json"))
+                open(gp, "w", encoding="utf-8").write(json.dumps(g))
+                open(mp, "w", encoding="utf-8").write(json.dumps(meta))
+                open(cp, "w", encoding="utf-8").write(json.dumps(c))
+                open(ap, "w", encoding="utf-8").write(json.dumps(attr))
+                open(np_, "w", encoding="utf-8").write(json.dumps({"nets": nets}))
+                rc = main(["--geometry", gp, "--placement-meta", mp, "--out", os.path.join(td, "p1.json"),
+                           "--titles-out", os.path.join(td, "t1.json"), "--pages-out-dir", os.path.join(td, "pages"),
+                           "--comps", cp, "--attr-offsets", ap, "--netlist", np_])
+        finally:
+            globals()["zone_plan"] = real_zone_plan
+        return expect(rc == 0, "main rc=%d（跨页假阳性会让 rc=1 并报「穿过」）" % rc)
+
+    case("T23 main() 端到端：跨页冲突喂入 main 不再因假阳性 rc=1", _t23)
+
+    def _t24():
+        # MD44-4 挖出的缺口：main() 的 wprob 阻断没有端到端覆盖。
+        # T23 只验「跨页假阳性不 rc=1」，没验反方向 —— 同页真冲突必须被 wprob 阻断。
+        #
+        # ⚠ 断言不能只看 rc==1：rc 是【聚合】信号。实测摘掉 `if wprob: return 1`（MD44-4）后
+        #   本夹具仍 rc=1 —— 来自另一条判据「文字重叠：位号「C」 与 网标「K02」」。
+        #   也就是说 `rc == 1` 分不清「wprob 阻断生效」和「别的判据碰巧也 rc=1」，是恒真式弱断言。
+        #   所以这里断言 wprob 阻断的【唯一可观测特征】：stderr 里出现它的报文。
+        import contextlib
+        import io
+        import tempfile
+        g, c, nets, items = _d44_fixture(same_page=True)
+        fake_plan = {"items": [{"designator": it["designator"], "x": it["x"], "y": it["y"],
+                                "zone": "z1", "page": it["page"]} for it in items],
+                     "zones": {"z1": {"page": "P1", "title": "区一", "note": "n1",
+                                      "bbox": [400, 600, 600, 700], "rect": {"x": 395, "y": 595, "width": 210, "height": 110}}}}
+        meta = {"projectId": "x", "schematicName": "S", "pageName": "P1",
+                "items": [{"designator": d, "libraryUuid": "L", "name": "N", "symbolUuid": "U"} for d in g]}
+        attr = {"items": {"C": {"Designator": [-10, 5], "Name": [-10, -15, "100nF"]},
+                          "SW": {"Designator": [15, -5], "Name": [15, -15, "MX1A-11NW"]}}}
+        real_zone_plan = globals()["zone_plan"]
+        globals()["zone_plan"] = lambda: fake_plan
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                gp, mp, cp, ap, np_ = (os.path.join(td, n) for n in ("g.json", "m.json", "c.json", "a.json", "n.json"))
+                open(gp, "w", encoding="utf-8").write(json.dumps(g))
+                open(mp, "w", encoding="utf-8").write(json.dumps(meta))
+                open(cp, "w", encoding="utf-8").write(json.dumps(c))
+                open(ap, "w", encoding="utf-8").write(json.dumps(attr))
+                open(np_, "w", encoding="utf-8").write(json.dumps({"nets": nets}))
+                so, se = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(so), contextlib.redirect_stderr(se):
+                    rc = main(["--geometry", gp, "--placement-meta", mp, "--out", os.path.join(td, "p1.json"),
+                               "--titles-out", os.path.join(td, "t1.json"), "--pages-out-dir", os.path.join(td, "pages"),
+                               "--comps", cp, "--attr-offsets", ap, "--netlist", np_])
+        finally:
+            globals()["zone_plan"] = real_zone_plan
+        err = se.getvalue()
+        if "wire_sch.build 自检" not in err:
+            return False, "stderr 里没有 wprob 阻断报文（rc=%d）——阻断未生效；实际 stderr：%r" % (rc, err[:200])
+        if "穿过" not in err:
+            return False, "报文里没有「穿过」（同页真冲突应被点名）：%r" % (err[:200],)
+        return expect(rc == 1, "main rc=%d（wprob 阻断应返回 1）" % rc)
+
+    case("T24 main() 端到端：同页真冲突必须被 wprob 阻断（断言报文，非只 rc）", _t24)
+
     for name, fn in cases:
         run(name, fn)
     print(f"zone_layout selftest: {len(cases) - len(fails)}/{len(cases)}" + (f"，失败：{fails}" if fails else ""))
@@ -913,17 +1072,12 @@ def main(argv=None) -> int:
         comps_all = comps if ns.comps else None
         labels_by_ref = None
         if comps_all and ns.netlist:
-            from wire_sch import build as _build_wires
             nl = json.loads(Path(ns.netlist).read_text(encoding="utf-8"))
-            _, labels, wprob = _build_wires(comps_all, geo, nl["nets"])
+            # 第 44 个缺陷：必须按页跑 build，跨页引线不得当同页比对（详见 build_labels_by_page）。
+            labels_by_ref, wprob = build_labels_by_page(plan["items"], comps_all, geo, nl["nets"])
             if wprob:
                 print(f"wire_sch.build 自检 {len(wprob)} 个问题（先修布线）：{wprob[:3]}", file=sys.stderr)
                 return 1
-            # 引线长度由 build() 决定；wires[i] 与 labels[i] 同一循环产出、一一对应，用 wires[i].ref 关联到引脚
-            wires, labels, _ = _build_wires(comps_all, geo, nl["nets"])
-            labels_by_ref = {}
-            for w_, l_ in zip(wires, labels):
-                labels_by_ref[w_["ref"]] = (l_["net"], l_["x"], l_["y"], l_["rotation"])
         th = check_text_overlaps(plan["items"], geo, comps_all, attr_off, labels_by_ref)
         for a, at, b, bt in th:
             problems.append(f"文字重叠：{a}「{at}」 与 {b}「{bt}」（纵向堆叠的无源件间距需 ≥ 36，或拉开 x）")

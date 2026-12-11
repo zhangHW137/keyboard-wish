@@ -256,6 +256,7 @@ python $S/check_netlist.py examples/keyboard/网表_P1_v1.json --geometry 符号
 #      ⚠ 第 43 个缺陷：0805 阻容引脚 rel_y=0，锚点 y 必须在 10 栅格，否则 DRC 报 NETOBJECTONGRID。
 #        zone_plan() 里手调的 y（间距 36、706/712/666…）是根因；同列间距统一 40（>=36 文字框下限）。
 #        J1 保持 (90,705)：引脚 rel_y 是 5 的奇数倍，实测不报。改 y 后必须实跑文字框断言。
+#      ⚠ 第 44 个缺陷：G3-12 的网标文字框检查按页跑 build，跨页引线不当同页比对（§13.11）。
 python $S/zone_layout.py --geometry 符号几何_P1.json --placement-meta 放置清单_P1.json --out 放置清单_P1.json --titles-out 区块标题_P1.json
 python $S/rebuild_sch.py --session $S --placement 放置清单_P1.json --out examples/keyboard/evidence/重建_P1_返回.json
 #   3) 读回器件与引脚绝对坐标；导出符号几何（side 是拉线方向的权威依据）
@@ -283,6 +284,12 @@ python $S/render_sch.py --netlist examples/keyboard/网表_P1_v1.json --session 
 #      但别的页的引线全画到本页（实测 48 颗矩阵件 96 根引线画到 P1）→ 用 --page-of 守卫拦；
 #   ③ 跨页网络靠【同名网标自动并网】，所以两页都有同一 net 名是正常的，不是重复。
 #   拆分集中在一处（sch_pages.py），八个脚本只调用，不各自重写。
+#   ⚠ 第 44 个缺陷：zone_layout 的 wire_sch.build 自检【必须按页跑】。旧实现把两页 comps
+#     合并成一份喂 build，于是「引线穿过它网络引脚连接点」把跨页引线当同页比对 → 假阳性
+#     （实测 SW02.1(P2) 压在 C6.1(P1) 上报短路，按页跑 0 问题；标签坐标 187/187 相同，
+#     属纯假阳性，不需要重放）。修法 build_labels_by_page 复用 sch_pages.split_nets。
+#   ⚠ 变异构造第三条：rc 是【聚合】信号，`rc == 1` 分不清哪条判据生效，是恒真式弱断言。
+#     断言某条判据生效必须核它自己的报文（详见 schematic-rules §13.11）。
 python $S/sch_pages.py --selftest                      # 37 条 + 反向变异 MP1–MP17
 python $S/create_sch_page.py --session $S --schematic Schematic1 --name P2    # 幂等：目标原理图内已有同名页则不建不改，只回读 uuid
 python $S/create_sch_page.py --selftest                 # 10 条 + MC1–MC2
@@ -327,6 +334,11 @@ python $S/render_sch.py --selftest                     # 8 条 + MRN1–MRN3（�
 #   9) 文字锚点：多份 comps 按位号合并（同位号内容冲突 rc 2）
 python $S/attr_text_offsets.py --session $S --page P1 P2 --comps 器件读回_P1.json 器件读回_P2.json --out 位号锚点.json
 python $S/attr_text_offsets.py --selftest               # 15 条 + MAT6–MAT7（含 M-21 份数核对）
+python $S/zone_layout.py --selftest                  # 33 条 + MZ1–MZ5 / MD44-1～5（第 43/44 个缺陷）
+#   ⚠ check_sch_identity --comps 只收一份：多页须先用 read_sch --designators-from（多份清单）
+#     产出【合并读回】再喂；单喂 P1 会误报「缺 48 颗」（矩阵在 P2）。
+#   ⚠ getNetlist('Protel2') 是文本（网络段 + 位号-脚号），getNetlist('JLCEDA') 是 JSON
+#     （components[].pins，无顶层 nets）——字段集合不同，不能当同一份数据解析。
 # 完成标准：sch_pages 自检 0 问题 + 两页 verify_sch / sch_drc 都 exit 0
 #           + getNetlist('Protel2') 里跨页网络引脚数 = 两页之和（同名网标确实并网）
 
