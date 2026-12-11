@@ -37,6 +37,8 @@ python {skill}/scripts/gate_check.py --gate G3 --project examples/<项目> --out
 
 **证据新鲜度（第 45 个缺陷）**：`assert` 类只看「字段值对不对」，不看「这份证据是不是对当前输入跑的」。12-11 事故：G3-02/G3-03 读 12-05 的证据（单页 176 引脚），而网表 12-09 已换两页版（91+96=187），门禁仍报通过。清单里可声明 `freshness.sources`，证据须带 `source_fingerprint`（`{文件名: md5}`）且与当前输入一致，否则判失败（缺字段、源文件不存在、`sources` 为空也都判失败——不恒真）。指纹算法只有一份实现 `scripts/evidence_fingerprint.py`，门禁比对与证据脚本写入都 import 它。判据区分：报「指纹不符 / 缺 source_fingerprint」= 证据过期，重跑该脚本；报「字段值不符」= 计划与图不一致，是设计问题。细则见 `references/hw-workflow.md` §3b。
 
+**核实工具自己会错（第 46–49 个缺陷，2026-12-11）**：门禁的结论可信，前提是它的每个环节都可信——证据在哪跑、产物是不是新的、夹具读结果的方式对不对。四条硬规则：① 原理图证据在**固定路径副本**上跑并生成配套网表（EDA 按 projectId 存同步状态，工作副本本体再开会 `notLoaded`；第 46 个缺陷）；② 产物检查核 **mtime ≥ 本步开始**，步前把旧产物挪走而不是删（上一次的旧图曾冒充本步产物）；③ **探针必须带阳性对照**——「返回里没有 Y」先问「Y 有没有东西可报」（第 42 个缺陷的结论就是这样被自己骗过的，第 48 个缺陷证伪）；④ 变异全存活 / 全绿都先怀疑**夹具**（归一化、解包、docstring 命中），再怀疑被测代码。细则 `references/schematic-rules.md` §13.10、§13.12。
+
 **文档规范**：产出的每份文档按 `references/doc-templates.md`——文档头（编号/版本/日期/状态）、签署（编制 Agent、审核/批准 用户）、修订记录（新版在上）。Agent 产出的文档从「评审中」开始，用户确认后才标「已发布」。
 
 ## 1. 工作流程
@@ -324,12 +326,15 @@ python $S/decorate_sch.py --selftest2                  # 20 条 + MDC1–MDC16 /
 python $S/verify_sch.py 网表_按页/网表_P1.json 网表_按页/网表_P2.json --session $S --out examples/keyboard/布线校验.json
 python $S/verify_sch.py --selftest                     # 22 条 + MV1–MV10
 #   7) DRC：逐页跑后汇总；豁免语义不变（整条违规全部目标都在清单内才放行）
-#      ⚠ 第 42 个缺陷（2026-12-11 四路探针）：sch_Drc.check【恒查第一页】，与激活页/标签页/页顺序都无关。
-#        脚本按返回里 primitives[].sheet 过滤本页违规，并把没被查到的页登记进 drc_uncovered_pages
-#        （未覆盖 -> 总结果不通过 rc 1）。门禁 G3-15 核该字段为空。P2 的缺口是 EDA 接口限制，如实留档。
+#      ⚠ 第 48 个缺陷：sch_Drc.check 查的是【全工程】（原第 42 个缺陷「恒查第一页」已证伪——探针没在 P2 上造违规，无区分力）。
+#        覆盖判据 = DRC 执行前本页在会话里读回的 part 数 == --expect-parts 显式预期（预期来自读回，不抄网表）；
+#        多页不给预期 / 读回 0 -> drc_uncovered_pages 非空 -> rc 1。门禁 G3-15 核该字段为空 + 两页 drc_covered/pass。
+#      ⚠ 第 49 个缺陷：布尔门禁是全工程值，按页过滤后不得否决干净页（只有过滤前原始数组为空且 gate False 才否决）。
+#        --expect-parts 的预期值取 ensure_sch_active 刚返回的 parts（驱动里已断言过），不手抄 21/48。
 python $S/sch_drc.py --netlist 网表_按页/网表_P1.json 网表_按页/网表_P2.json --session $S \
-    --allow-float-from examples/keyboard/悬空豁免_P1.json --out examples/keyboard/evidence/DRC.json
-python $S/sch_drc.py --selftest                        # 44 条 + MD1–MD11（第 42 个缺陷）
+    --allow-float-from examples/keyboard/悬空豁免_P1.json \
+    --expect-parts P1=21 --expect-parts P2=48 --out examples/keyboard/evidence/DRC_多页.json
+python $S/sch_drc.py --selftest                        # 57 条（含 D69 main() 端到端：门禁 False + 他页已豁免 warn）
 #   8) 渲染：多页时输出名自动插 _<页名>（原理图_P1.png / 原理图_P2.png），页名重复直接 rc 2
 python $S/render_sch.py --netlist 网表_按页/网表_P1.json 网表_按页/网表_P2.json --session $S --out examples/keyboard/evidence/原理图.png
 python $S/render_sch.py --selftest                     # 8 条 + MRN1–MRN3（未受本轮影响）
