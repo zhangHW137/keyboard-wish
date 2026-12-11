@@ -235,6 +235,17 @@
      "cmd": "python {skill}/scripts/check_sch_identity.py --comps {project}/器件读回_P1.json --plan {project}/bom_v1.json --allow-deviation {project}/放置偏差_P1.json --out {project}/身份核对_P1.json",
      "ecr": "ECR-003",
      "note": "2026-12-09 新增，登记时【不通过】，且原因全在 ECR-003 范围内（计划已改、图未重放）：U2 图 C82942≠计划 C6186；U3 图 C152631≠计划 C2678522；R4 图 C25270≠计划 C17507；缺 C6/Q1/R7/TP1/TP2。R2/R3 走偏差豁免（不带豁免则多 2 处不一致，证明豁免起作用）。重放工作副本后复评。什么错误会让它失败：放错料（返回 ok 但料号不对）、位号冲突被编辑器静默改名（多一颗 + 少一颗，报「疑似改名」）、多放/漏放、测试盘 Add into BOM≠no。"
+    },
+    {
+     "id": "G3-15",
+     "type": "assert",
+     "title": "DRC 页覆盖：每一页都被官方 DRC 实际查到（drc_uncovered_pages 为空）",
+     "file": "project://evidence/DRC_多页.json",
+     "empty_list": [
+      "drc_uncovered_pages"
+     ],
+     "ecr": "ECR-003",
+     "note": "2026-12-11 新增。第 42 个缺陷：sch_Drc.check 恒查第一页，与激活页/标签页/页顺序都无关（四路探针实证），所以多页工程里 P2 的 DRC 结论被 P1 完全遮蔽。本项防的是「报告说通过、其实有一页没验」。字段缺失也算失败：旧版 sch_drc.py 不写 drc_uncovered_pages，不能当覆盖了。P2 的实际 DRC 缺口是 EDA 接口能力限制，如实登记在 reviews/ 而非掩盖。"
     }
    ]
   },

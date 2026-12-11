@@ -253,6 +253,9 @@ python $S/mx5pin_check.py --selftest
 python $S/check_netlist.py examples/keyboard/网表_P1_v1.json --geometry 符号几何_P1.json \
     --allow-float-from examples/keyboard/悬空豁免_P1.json --io-map examples/keyboard/引脚分配表.json
 #   2) 分区规划（包围盒 / 标题带 / 区块间距 三条断言）→ 重建（清导线+器件，按清单重放）
+#      ⚠ 第 43 个缺陷：0805 阻容引脚 rel_y=0，锚点 y 必须在 10 栅格，否则 DRC 报 NETOBJECTONGRID。
+#        zone_plan() 里手调的 y（间距 36、706/712/666…）是根因；同列间距统一 40（>=36 文字框下限）。
+#        J1 保持 (90,705)：引脚 rel_y 是 5 的奇数倍，实测不报。改 y 后必须实跑文字框断言。
 python $S/zone_layout.py --geometry 符号几何_P1.json --placement-meta 放置清单_P1.json --out 放置清单_P1.json --titles-out 区块标题_P1.json
 python $S/rebuild_sch.py --session $S --placement 放置清单_P1.json --out examples/keyboard/evidence/重建_P1_返回.json
 #   3) 读回器件与引脚绝对坐标；导出符号几何（side 是拉线方向的权威依据）
@@ -312,9 +315,12 @@ python $S/decorate_sch.py --selftest2                  # 20 条 + MDC1–MDC16 /
 python $S/verify_sch.py 网表_按页/网表_P1.json 网表_按页/网表_P2.json --session $S --out examples/keyboard/布线校验.json
 python $S/verify_sch.py --selftest                     # 22 条 + MV1–MV10
 #   7) DRC：逐页跑后汇总；豁免语义不变（整条违规全部目标都在清单内才放行）
+#      ⚠ 第 42 个缺陷（2026-12-11 四路探针）：sch_Drc.check【恒查第一页】，与激活页/标签页/页顺序都无关。
+#        脚本按返回里 primitives[].sheet 过滤本页违规，并把没被查到的页登记进 drc_uncovered_pages
+#        （未覆盖 -> 总结果不通过 rc 1）。门禁 G3-15 核该字段为空。P2 的缺口是 EDA 接口限制，如实留档。
 python $S/sch_drc.py --netlist 网表_按页/网表_P1.json 网表_按页/网表_P2.json --session $S \
     --allow-float-from examples/keyboard/悬空豁免_P1.json --out examples/keyboard/evidence/DRC.json
-python $S/sch_drc.py --selftest                        # 30 条 + MD1–MD11
+python $S/sch_drc.py --selftest                        # 44 条 + MD1–MD11（第 42 个缺陷）
 #   8) 渲染：多页时输出名自动插 _<页名>（原理图_P1.png / 原理图_P2.png），页名重复直接 rc 2
 python $S/render_sch.py --netlist 网表_按页/网表_P1.json 网表_按页/网表_P2.json --session $S --out examples/keyboard/evidence/原理图.png
 python $S/render_sch.py --selftest                     # 8 条 + MRN1–MRN3（未受本轮影响）
