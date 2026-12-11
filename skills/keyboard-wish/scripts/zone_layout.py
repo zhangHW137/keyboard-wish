@@ -72,17 +72,24 @@ def zone_plan() -> dict:
     def put(d, x, y, zone, page="P1"):
         items.append({"designator": d, "x": x, "y": y, "zone": zone, "page": page})
 
+    # ⚠ 栅格硬约束（2026-12-11，第 43 个缺陷的教训）：
+    #   阻容（0805）符号的引脚 rel_y = 0，所以【锚点 y 必须落在 10 栅格】，否则引脚不在栅格，
+    #   DRC 会报 NETOBJECTONGRID。#49 重放后 P1 冒出 21 条（12-05 的记录里 0 条），根因就是
+    #   这里的 y 按符号高度手调（间距 36、y=706/712/666/676/698/734/662）。
+    #   修法：同列纵向间距统一 40（>= 36 是无源件纵向堆叠的文字框下限），y 全部取 10 的倍数。
+    #   J1 例外：它的引脚 rel_y 是 5 的奇数倍，705+5=710 落栅格，实测 DRC 不报，不要动它。
+    #   改这里的 y 之后必须重跑 zone_layout 的文字框断言（曾试 C1=720，VBUS/GND 网标立刻相撞）。
     # ① USB-C 接口（左上）。J1 符号高 130（引脚间距 10 × 16 脚）。y=705：顶 770，给标题带（26）让位；底 640 贴区块下沿
     put("J1", 90, 705, "usb")
-    put("R5", 230, 770, "usb"); put("R6", 230, 734, "usb")      # CC1/CC2 下拉
-    put("R2", 230, 698, "usb"); put("R3", 230, 662, "usb")      # D+/D- 串阻
+    put("R5", 230, 770, "usb"); put("R6", 230, 730, "usb")      # CC1/CC2 下拉
+    put("R2", 230, 700, "usb"); put("R3", 230, 660, "usb")      # D+/D- 串阻
 
     # ② 电源（右上）
     put("U2", 560, 730, "power")                                 # LDO AMS1117-3.3（ECR-003 换料；符号 70×40，1/2/3 脚在左、4=TAB 在右）
-    put("C1", 470, 712, "power"); put("C2", 470, 676, "power")  # VBUS 去耦 / 3V3 去耦
-    put("C6", 470, 640, "power")                                 # VBUS 10µF：AMS1117 输入电容（拓锋手册 p1 / AMS 原厂 p5；用户 2026-12-09 批准）
-    put("C3", 650, 706, "power"); put("C5", 650, 670, "power")  # LDO 输出 / 3V3 储能
-    put("R1", 770, 666, "power"); put("C4", 770, 630, "power")  # ESP32 EN 上拉 / EN RC（属主控，不是 LDO 的 EN）
+    put("C1", 470, 710, "power"); put("C2", 470, 670, "power")  # VBUS 去耦 / 3V3 去耦
+    put("C6", 470, 630, "power")                                 # VBUS 10µF：AMS1117 输入电容（拓锋手册 p1 / AMS 原厂 p5；用户 2026-12-09 批准）
+    put("C3", 650, 700, "power"); put("C5", 650, 660, "power")  # LDO 输出 / 3V3 储能
+    put("R1", 770, 680, "power"); put("C4", 770, 630, "power")  # ESP32 EN 上拉 / EN RC（属主控，不是 LDO 的 EN）
 
     # ③ 主控（左中）。U1 符号高 275、宽 170
     put("U1", 220, 440, "mcu")
@@ -679,6 +686,50 @@ def _selftest() -> int:
         return expect(rc_ab == 0 and rc_a == 1 and rc_ac == 2 and rc_ad == 2,
                       "A+B 应 0 得 %s；仅 A 应 1 得 %s；元数据冲突应 2 得 %s；顶层冲突应 2 得 %s" % (rc_ab, rc_a, rc_ac, rc_ad))
     case("T16 --placement-meta 多份合并；同位号元数据冲突 / 顶层冲突 → 退出码 2", _t16)
+    def _t17():
+        # 第 43 个缺陷防回归：阻容引脚 rel_y=0，锚点 y 必须在 10 栅格，否则 DRC 报 NETOBJECTONGRID。
+        # 判据用 zone_plan() 真实输出，不手抄坐标表。
+        plan = zone_plan()
+        bad = []
+        for it in plan["items"]:
+            d = it["designator"]
+            if not d.startswith(("R", "C")):
+                continue                      # 只管阻容：SW/D/J/U/LCD/Q/TP 的引脚 rel_y 不是 0
+            if it["x"] % 10 != 0 or it["y"] % 10 != 0:
+                bad.append("%s(%s,%s)" % (d, it["x"], it["y"]))
+        return expect(not bad, "以下阻容锚点不在 10 栅格（会触发 DRC NETOBJECTONGRID）：%s" % (bad,))
+    case("T17 阻容锚点全在 10 栅格（第 43 个缺陷防回归）", _t17)
+
+    def _t18():
+        # 电源区同列纵向间距 >= 36：无源件纵向堆叠的文字框下限。
+        # 2026-12-11 试 C1=720（与 C2 间距 40）时 VBUS/GND 网标相撞；间距 30 时 C1 值撞 C2 位号。
+        plan = zone_plan()
+        by_col = {}
+        for it in plan["items"]:
+            if it.get("zone") != "power":
+                continue
+            by_col.setdefault(it["x"], []).append((it["y"], it["designator"]))
+        bad = []
+        for x, rows in by_col.items():
+            rows.sort(reverse=True)
+            for i in range(len(rows) - 1):
+                gap = rows[i][0] - rows[i + 1][0]
+                if gap < 36:
+                    bad.append("x=%s %s(%s)-%s(%s) 间距 %s" % (x, rows[i][1], rows[i][0],
+                                                               rows[i + 1][1], rows[i + 1][0], gap))
+        return expect(not bad, "电源区同列间距 < 36：%s" % (bad,))
+    case("T18 电源区同列纵向间距 >= 36（无源件堆叠文字框下限）", _t18)
+
+    def _t19():
+        # J1 的 y=705 是【有意】保留的：它的引脚 rel_y 是 5 的奇数倍，705+5=710 落栅格，
+        # 实测 DRC 不报。这条钉住它，防止有人「顺手栅格化」把 705 改成 710/700 反而出问题。
+        plan = zone_plan()
+        j1 = [it for it in plan["items"] if it["designator"] == "J1"]
+        if len(j1) != 1:
+            return (False, "J1 应恰好 1 颗，实际 %d" % len(j1))
+        return expect(j1[0]["y"] == 705 and j1[0]["x"] == 90,
+                      "J1 应保持在 (90,705)，实际 (%s,%s)" % (j1[0]["x"], j1[0]["y"]))
+    case("T19 J1 锚点保持 (90,705)（引脚 rel_y 为 5 奇数倍，实测不触发 DRC）", _t19)
     for name, fn in cases:
         run(name, fn)
     print(f"zone_layout selftest: {len(cases) - len(fails)}/{len(cases)}" + (f"，失败：{fails}" if fails else ""))
