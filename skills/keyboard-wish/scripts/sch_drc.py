@@ -11,6 +11,12 @@
      （strict=true 时 warn 也计为不通过）。
   4) 「只有 warn 却返回 false」是预期行为，不是缺陷。
 
+第 42 个缺陷（2026-12-11，四路探针实证）：sch_Drc.check 【恒查第一页】，与当前激活页、
+标签页开关、页清单顺序都无关。官方文档写「作用于当前激活的原理图」与实测不符。
+所以本脚本按返回里 primitives[].sheet 过滤出本页违规，并把没被 DRC 查到的页
+【显式登记为未覆盖】（drc_uncovered_pages），未覆盖一律让总结果不通过 ——
+没验过的页不能算通过。详见 references/schematic-rules.md §13.10。
+
 DRC 是网表完备性的唯一自动把关：几何校验只证明「网表里有的引脚接对了」，
 查不出「器件漏进网表」（C5/R2/R3 整颗悬空、BCR401U 的 VS 脚漏接都是 DRC CHECKFLOATPIN 抓出来的）。
 
@@ -50,6 +56,12 @@ try {
   out.violations = Array.isArray(v) ? v : {__notArray: JSON.stringify(v).slice(0,300)};
 } catch (e) { out.drcErr = String(e && e.message || e).slice(0,300); }
 try { out.passed = await eda.sch_Drc.check(true, false, false); } catch (e) { out.passedErr = String(e.message).slice(0,200); }
+// 第 42 个缺陷：DRC 恒查第一页，与激活页/标签页/页顺序都无关（2026-12-11 四路探针实证）。
+// 必须把页清单带回来，Python 侧才能按页名反查本页 uuid，进而判「本页是否真被覆盖」。
+try {
+  const ps = (await eda.dmt_Schematic.getAllSchematicPagesInfo()) || [];
+  out.pages = ps.map(p => ({uuid: p.uuid, name: p.name || p.title}));
+} catch (e) { out.pagesErr = String(e && e.message || e).slice(0,200); }
 return out;
 """
 
@@ -121,9 +133,14 @@ def main(argv=None) -> int:
     if probs:
         return 2
     pages, all_pass = {}, True
+    # ---- 阶段一：逐页激活并收集原始 DRC 返回（不判定，先把证据凑齐）----
+    # 覆盖判定必须等所有页都跑完：DRC 恒查第一页，某页是否被查到要靠【本次全部返回】
+    # 里的 sheet 反推，边跑边判会把「P1 有违规」误当成「P2 也验过了」。
+    raw_by_page, page_uuid_by_name, page_list = {}, {}, None
     for path, nl in docs:
         page = nl.get("pageName") or "(未给)"
-        # sch_Drc.check 作用于【当前激活的原理图】-> 每页必须先激活
+        # 激活仍然要做：它顺带确认图页能打开就绪，且写操作类脚本都依赖它。
+        # 但【不要】以为激活就能让 DRC 查到本页 —— 第 42 个缺陷实证激活无效。
         try:
             ensure_sch_active(cli, ns.session, page_name=page)
         except CliError as exc:
@@ -147,11 +164,42 @@ def main(argv=None) -> int:
             # 这时不能当「门禁通过」，必须 rc 2（少一道把关不能装作有）。
             print(f"页 {page} 布尔门禁调用失败：{r['passedErr']}", file=sys.stderr)
             return 2
+        if r.get("pagesErr"):
+            # 页清单拿不到 -> 无法反查本页 uuid -> 覆盖判定无依据，不能装作覆盖了
+            print(f"页 {page} 页清单读取失败：{r['pagesErr']}", file=sys.stderr)
+            return 2
+        if page_list is None:
+            page_list = r.get("pages") if isinstance(r.get("pages"), list) else None
+        raw_by_page[page] = r
 
-        report = judge_drc_page(r["violations"], r.get("passed"), allowed, page)
+    # 页名 -> uuid。页清单各次返回应一致；取第一份非空的。
+    for p in (page_list or []):
+        if isinstance(p, dict) and p.get("name") and p.get("uuid"):
+            page_uuid_by_name.setdefault(p["name"], p["uuid"])
+    uuid_by_page = {pg: page_uuid_by_name.get(pg) for pg in raw_by_page}
+    seen = collect_seen_sheets(list(raw_by_page.values()))
+    seen_names = [p.get("name") for p in (page_list or [])
+                  if isinstance(p, dict) and p.get("uuid") in seen]
+
+    # ---- 阶段二：按 sheet 过滤 + 覆盖判定 + 报告 ----
+    uncovered = []
+    for page, r in raw_by_page.items():
+        puuid = uuid_by_page.get(page)
+        mine, other, unknown = split_by_page(r["violations"], puuid)
+        # 归属未知的违规算本页（从严）：宁可多报一条，不可漏掉一条。
+        mine_strict = mine + unknown
+        covered, reason = judge_coverage(puuid, page_list, seen, seen_names)
+        report = judge_drc_page(mine_strict, r.get("passed"), allowed, page)
+        report["drc_covered"] = covered
+        report["drc_coverage_reason"] = reason
+        report["other_page_violations"] = len(other)
+        report["unknown_sheet_violations"] = len(unknown)
+        if not covered:
+            uncovered.append({"pageName": page, "pageUuid": puuid, "reason": reason})
         pages[page] = report
         print(f"=== 页 {page} ===")
-        print(f"违规 {report['total']} 条：{report['by_type']}；规则分布 {report['by_rule']}")
+        print(f"违规 {report['total']} 条（另有 {len(other)} 条属他页、已排除）："
+              f"{report['by_type']}；规则分布 {report['by_rule']}")
         print(f"  error/fatalError {report['hard_errors']} 条，未豁免 warn {report['unallowed_warnings']} 条，"
               f"已豁免 {report['allowed_warnings']} 条"
               + (f"（其中部分豁免 {report['partially_allowed']} 条：整条算未豁免）"
@@ -167,15 +215,25 @@ def main(argv=None) -> int:
             un = [t for t in x["targets"] if t not in x["allowed"]] if not x["fully_allowed"] else []
             tail = f"  未豁免：{', '.join(un[:10])}{' …' if len(un) > 10 else ''}" if un else ""
             print(f"{flag} {str(x['type']):10s} {str(x['rule']):18s} {len(x['targets'])} 个目标{tail}")
+        print("  DRC 覆盖：", "已覆盖 ✅" if covered else "未覆盖 ❌", f"（{reason}）")
         print("  DRC 结果：", "通过 ✅" if report["pass"] else "未通过 ❌",
               "（布尔门禁 %s）" % report["gate_boolean"])
         if not report["pass"]:
             all_pass = False
 
+    # 未覆盖的页一律让总结果不通过：没验过的页不能算通过（方案 A 的核心）。
+    if uncovered:
+        all_pass = False
+        print("⚠ 以下页未被 DRC 覆盖（DRC 恒查第一页，多页工程无法逐页验）：")
+        for u in uncovered:
+            print(f"  ❌ {u['pageName']}（uuid {u['pageUuid']}）：{u['reason']}")
+
     if ns.out:
         try:
-            Path(ns.out).write_text(json.dumps({"pass": all_pass, "pages": pages}, ensure_ascii=False, indent=1),
-                                    encoding="utf-8")
+            Path(ns.out).write_text(json.dumps(
+                {"pass": all_pass, "pages": pages, "drc_uncovered_pages": uncovered,
+                 "drc_covered_sheets": sorted(seen), "drc_page_list": page_list},
+                ensure_ascii=False, indent=1), encoding="utf-8")
         except OSError as exc:
             print("报告写不出（--out %s）：%s" % (ns.out, exc), file=sys.stderr)
             return 2
@@ -195,6 +253,108 @@ def load_netlist_doc(path: str) -> dict:
     return nl
 
 
+# ---------------------------------------------------------------------------
+# 第 42 个缺陷：sch_Drc.check 恒查第一页，与「当前激活页」无关
+# ---------------------------------------------------------------------------
+# 2026-12-11 四路探针（全部失败，DRC 返回的 primitives[].sheet 恒为 P1 的 uuid）：
+#   ① 交替 ensure_sch_active P1/P2          -> sheet 恒 P1
+#   ② reorderSchematicPages 把 P2 排第一     -> sheet 恒 P1（reorder 本身 ok=true 且回读生效）
+#   ③ 只开 P2 的标签页、关掉 P1              -> sheet 恒 P1（splitTree 确认 P1 已不在标签页）
+#   ④ P2 排第一 + 激活 P1 / 激活 P2          -> sheet 恒 P1
+# 官方文档写「DRC 作用于当前激活的原理图」，实测只覆盖第一页 —— 文档与行为不符。
+# sch_Drc 只有 check 一个方法、无页参数；check(false,false,true) 返回 None。
+#
+# 因此【记忆里「sch_Drc.check 取当前激活页」这条是错的】，按它实现的逐页激活没有生效：
+# 多页工程里 P2 的 DRC 结论被 P1 的违规完全遮蔽（本次 P1 与 P2 的 violations 逐字节相同，
+# 22 条目标全是 R1/R2/R3/C1/C2/C3/GND/U1.*/J1.*，无一条 SW/D —— P2 的 48 颗器件一条没查）。
+#
+# 推论（决定了覆盖怎么判）：DRC 查哪一页【不能】从页清单顺序推 —— 探针 ② 里页清单已经
+# 是 P2,P1，DRC 仍然查 P1。唯一可用的证据是返回里的 primitives[].sheet。
+
+
+def _sheets_of(v):
+    """一条违规里出现的 sheet uuid 集合；判不出来时返回 None（归属未知）。
+
+    任一图元缺 sheet 就返回 None —— 不能因为「有图元带 sheet」而认定归属已知，
+    也不能因为缺字段就把它丢掉（漏报比误报危险）。
+    """
+    prims = v.get("primitives")
+    if not isinstance(prims, list):
+        return None
+    out = set()
+    for p in prims:
+        if not isinstance(p, dict) or not p.get("sheet"):
+            return None
+        out.add(p["sheet"])
+    return out or None            # primitives 为空列表：没有图元可判，归属未知
+
+
+def split_by_page(violations, page_uuid):
+    """按 primitives[].sheet 把违规拆成 (本页, 他页, 归属未知)。从严：未知由调用方算进本页。
+
+    判据：
+      · 违规不是对象 / page_uuid 没拿到        -> 未知
+      · 任一图元缺 sheet 或 primitives 非列表   -> 未知
+      · sheet 集合含 page_uuid（含本页+他页混合）-> 本页（混合算本页，不漏报）
+      · sheet 集合全是别的页                    -> 他页
+    """
+    mine, other, unknown = [], [], []
+    for v in violations:
+        if page_uuid is None or not isinstance(v, dict):
+            unknown.append(v)
+            continue
+        sh = _sheets_of(v)
+        if sh is None:
+            unknown.append(v)
+            continue
+        (mine if page_uuid in sh else other).append(v)
+    return mine, other, unknown
+
+
+def collect_seen_sheets(results):
+    """本次 DRC 实际查到哪些 sheet（并集）。results 是各页 invoke 的返回 dict 列表。
+
+    只收「确实带 sheet 的图元」；缺字段的图元不贡献证据（它不能证明任何页被查过）。
+    """
+    seen = set()
+    for r in results:
+        if not isinstance(r, dict):
+            continue
+        vs = r.get("violations")
+        if not isinstance(vs, list):
+            continue
+        for v in vs:
+            if not isinstance(v, dict):
+                continue
+            prims = v.get("primitives")
+            if not isinstance(prims, list):
+                continue
+            for p in prims:
+                if isinstance(p, dict) and p.get("sheet"):
+                    seen.add(p["sheet"])
+    return seen
+
+
+def judge_coverage(page_uuid, all_pages, seen_sheets, target_names=None):
+    """(covered, reason)。DRC 恒查同一页，只能靠本次返回里的 sheet 反推本页是否被查过。
+
+    · 工程只有一页：DRC 查第一页 = 查本页，必然覆盖（这条让干净的单页工程不误报）
+    · 本页 uuid 出现在本次返回的 sheet 里：本页确被覆盖
+    · 本次有违规但 sheet 全是别的页：本页未覆盖
+    · 本次无任何违规：无法反推 DRC 查的是哪一页 -> 记未覆盖（多页工程）
+    """
+    pages = all_pages if isinstance(all_pages, list) else None
+    if pages is not None and len(pages) == 1:
+        return True, "工程只有一页：DRC 恒查第一页，即本页"
+    if not page_uuid:
+        return False, "页清单里找不到本页 uuid，无法判定是否被 DRC 覆盖"
+    seen = seen_sheets if isinstance(seen_sheets, (set, frozenset, list, tuple)) else set()
+    if page_uuid in seen:
+        return True, "本次 DRC 返回的违规里带本页 sheet"
+    if seen:
+        return False, ("本次 DRC 查到的是 %s，本页不在其中（DRC 恒查第一页，与激活页/页顺序无关）"
+                       % (list(target_names) if target_names else sorted(seen)[:3],))
+    return False, "本次 DRC 无任何违规，无法反推它查的是哪一页；多页工程按未覆盖处理"
 HARD_TYPES = ("error", "fatalError")
 WARN_TYPE = "warn"
 
@@ -265,6 +425,24 @@ def _selftest() -> int:
 
     def expect(cond, msg=""):
         return (True, "") if cond else (False, msg or "条件为假")
+
+    P1U, P2U = "u-p1", "u-p2"
+
+    def pages_info():
+        """JS 里 getAllSchematicPagesInfo 的真实形态（只带 uuid/name）。"""
+        return [{"uuid": P1U, "name": "P1"}, {"uuid": P2U, "name": "P2"}]
+
+    def vio_sheet(t, rule, targets, sheet):
+        """带 primitives[].sheet 的违规 —— DRC 真实返回形态。"""
+        v = vio(t, rule, targets)
+        for p in v["primitives"]:
+            p["sheet"] = sheet
+        return v
+
+    def ret(violations, passed=True, pages=None):
+        """invoke 的完整返回形态：违规数组 + 布尔门禁 + 页清单。"""
+        return {"violations": violations, "passed": passed,
+                "pages": pages_info() if pages is None else pages}
 
     def vio(t, rule, targets):
         """targets = ["U1.9", "R7", ...] -> primitives 形态（designator + 可选 name）。
@@ -443,9 +621,11 @@ def _selftest() -> int:
         def _d21():
             p = dump("nl.json", nl_ok)
             outp = str(td / "rep.json")
+            # 单页工程：DRC 恒查第一页即本页 -> 覆盖成立 -> rc=0
             rc, out, err, calls, exc = e2e_stub.run_main(
                 mod, ["--netlist", p, "--session", "S", "--out", outp],
-                invoke_ret={"violations": [], "passed": True})
+                invoke_ret={"violations": [], "passed": True,
+                            "pages": [{"uuid": P1U, "name": "P1"}]})
             if exc is not None:
                 return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
             if not Path(outp).exists():
@@ -506,8 +686,10 @@ def _selftest() -> int:
             fa = dump("fa.json", {"items": [{"ref": "U1", "pins": "9,10"}]})
             rc, out, err, calls, exc = e2e_stub.run_main(
                 mod, ["--netlist", p, "--session", "S", "--allow-float-from", fa],
-                invoke_ret={"violations": [vio("warn", "CHECKFLOATPIN", ["U1.9", "U1.10"])],
-                            "passed": False})
+                invoke_ret={"violations": [vio_sheet("warn", "CHECKFLOATPIN",
+                                                     ["U1.9", "U1.10"], P1U)],
+                            "passed": False,
+                            "pages": [{"uuid": P1U, "name": "P1"}]})
             if exc is not None:
                 return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
             return expect(rc == 0 and "已豁免 1 条" in out and "通过" in out,
@@ -536,6 +718,167 @@ def _selftest() -> int:
             return (True, "")
         case("D28 main() 网表不存在/顶层是数组：rc=2 不冒泡（M-17）", _d28)
 
+        # ---- 第 42 个缺陷：DRC 恒查第一页，按 sheet 过滤 + 登记未覆盖 ----
+        def _d31():
+            # 核心：P2 的返回里全是 P1 的违规（本次实测 P1/P2 violations 逐字节相同）
+            # -> 过滤后本页 0 条，且判未覆盖
+            vs = [vio_sheet("warn", "NETOBJECTONGRID", ["R6"], P1U),
+                  vio_sheet("warn", "CHECKFLOATPIN", ["U1.9"], P1U)]
+            mine, other, unknown = split_by_page(vs, P2U)
+            cov, why = judge_coverage(P2U, pages_info(), collect_seen_sheets([{"violations": vs}]), ["P1"])
+            return expect(mine == [] and len(other) == 2 and unknown == []
+                          and not cov and "P1" in why,
+                          "mine=%s other=%d cov=%s why=%s" % (mine, len(other), cov, why))
+        case("D31 P2 的返回全是 P1 违规：过滤后本页 0 条且判未覆盖（第 42 个缺陷核心）", _d31)
+
+        def _d32():
+            # P1 本页：违规带本页 sheet -> 认本页且覆盖
+            vs = [vio_sheet("warn", "NETOBJECTONGRID", ["R6"], P1U)]
+            mine, other, unknown = split_by_page(vs, P1U)
+            cov, why = judge_coverage(P1U, pages_info(), collect_seen_sheets([{"violations": vs}]), ["P1"])
+            return expect(len(mine) == 1 and other == [] and cov, "mine=%d cov=%s" % (len(mine), cov))
+        case("D32 本页违规带本页 sheet：认本页且判已覆盖", _d32)
+
+        def _d33():
+            # 混合 sheet（一条违规同时含两页图元）：算本页，不漏报
+            vs = [vio("warn", "X", ["U1.9", "SW00.1"])]
+            for p in vs[0]["primitives"]:
+                p["sheet"] = P1U
+            vs[0]["primitives"][1]["sheet"] = P2U
+            mine, other, unknown = split_by_page(vs, P2U)
+            return expect(len(mine) == 1 and other == [], "mine=%d other=%d" % (len(mine), len(other)))
+        case("D33 一条违规跨两页（混合 sheet）：算本页，不漏报", _d33)
+
+        def _d34():
+            # 图元缺 sheet -> 归属未知 -> 由调用方算进本页（从严）
+            vs = [vio("warn", "X", ["U1.9"])]          # 无 sheet 字段
+            mine, other, unknown = split_by_page(vs, P1U)
+            return expect(mine == [] and len(unknown) == 1 and other == [],
+                          "mine=%d unknown=%d other=%d" % (len(mine), len(unknown), len(other)))
+        case("D34 图元缺 sheet：归属未知（调用方算本页，从严）", _d34)
+
+        def _d35():
+            # page_uuid 为 None（页清单里找不到本页）-> 全部未知 + 未覆盖
+            vs = [vio_sheet("warn", "X", ["U1.9"], P1U)]
+            mine, other, unknown = split_by_page(vs, None)
+            cov, why = judge_coverage(None, pages_info(), collect_seen_sheets([{"violations": vs}]), ["P1"])
+            return expect(mine == [] and other == [] and len(unknown) == 1 and not cov,
+                          "unknown=%d cov=%s" % (len(unknown), cov))
+        case("D35 页清单里找不到本页 uuid：全部未知且判未覆盖", _d35)
+
+        def _d36():
+            # 单页工程：DRC 恒查第一页即本页 -> 必然覆盖（干净单页工程不误报）
+            cov, why = judge_coverage(P1U, [{"uuid": P1U, "name": "P1"}], set(), [])
+            return expect(cov, "cov=%s why=%s" % (cov, why))
+        case("D36 单页工程：判已覆盖（干净单页工程不误报）", _d36)
+
+        def _d37():
+            # 多页工程 + DRC 零违规：无法反推查的是哪一页 -> 未覆盖（不能当通过）
+            cov, why = judge_coverage(P2U, pages_info(), set(), [])
+            return expect(not cov, "cov=%s why=%s" % (cov, why))
+        case("D37 多页工程且 DRC 零违规：无法反推，判未覆盖", _d37)
+
+        def _d38():
+            # collect_seen_sheets：只收确实带 sheet 的图元；缺字段不贡献证据
+            vs = [vio_sheet("warn", "A", ["U1.9"], P1U), vio("warn", "B", ["U1.10"])]
+            seen = collect_seen_sheets([{"violations": vs}, {"violations": "不是数组"},
+                                        "不是对象", {"violations": [None, 42]}])
+            return expect(seen == {P1U}, "seen=%s" % (seen,))
+        case("D38 collect_seen_sheets：只认带 sheet 的图元，畸形输入不贡献证据", _d38)
+
+        def _d39():
+            # _sheets_of：primitives 非列表 / 空列表 / 任一图元缺 sheet -> None
+            bad = []
+            for v in ({"primitives": "x"}, {"primitives": []},
+                      {"primitives": [{"sheet": P1U}, {"designator": "R1"}]},
+                      {"primitives": [{"designator": "R1"}]}):
+                if _sheets_of(v) is not None:
+                    bad.append(v)
+            return expect(not bad and _sheets_of({"primitives": [{"sheet": P1U}]}) == {P1U},
+                          "误判为已知：%s" % (bad,))
+        case("D39 _sheets_of：非列表/空/任一缺 sheet -> 归属未知（None）", _d39)
+
+        # ---- main() 层：未覆盖必须让总结果不通过 ----
+        def _d40():
+            # 两页都跑，DRC 只查 P1 -> P2 未覆盖 -> rc=1，且报告里登记了未覆盖页
+            p1 = dump("nl40a.json", dict(nl_ok, pageName="P1"))
+            p2 = dump("nl40b.json", dict(nl_ok, pageName="P2"))
+            outp = str(td / "rep40.json")
+            same = [vio_sheet("warn", "NETOBJECTONGRID", ["R6"], P1U)]
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, ["--netlist", p1, p2, "--session", "S", "--out", outp],
+                invoke_ret=ret(same))
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            if not Path(outp).exists():
+                return (False, "rc=%s 但 --out 没写出" % rc)
+            doc = _json.loads(Path(outp).read_text(encoding="utf-8"))
+            names = [u["pageName"] for u in doc.get("drc_uncovered_pages", [])]
+            return expect(rc == 1 and doc["pass"] is False and names == ["P2"]
+                          and doc["pages"]["P2"]["drc_covered"] is False
+                          and doc["pages"]["P2"]["total"] == 0
+                          and doc["pages"]["P1"]["total"] == 1,
+                          "rc=%s pass=%s uncovered=%s P2total=%s P1total=%s"
+                          % (rc, doc.get("pass"), names,
+                             doc["pages"].get("P2", {}).get("total"),
+                             doc["pages"].get("P1", {}).get("total")))
+        case("D40 main() 两页而 DRC 只查 P1：P2 登记未覆盖且 rc=1（第 42 个缺陷端到端）", _d40)
+
+        def _d41():
+            # 两页都干净但 DRC 查不到任何违规：仍判未覆盖 -> rc=1（不能当通过）
+            p1 = dump("nl41a.json", dict(nl_ok, pageName="P1"))
+            p2 = dump("nl41b.json", dict(nl_ok, pageName="P2"))
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, ["--netlist", p1, p2, "--session", "S"], invoke_ret=ret([]))
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            return expect(rc == 1 and "未被 DRC 覆盖" in out, "rc=%s out=%s" % (rc, out[-300:]))
+        case("D41 main() 两页零违规：无法反推查了哪页，rc=1", _d41)
+
+        def _d42():
+            # 页清单读取失败（pagesErr）-> rc=2（少一道证据不能装作有）
+            p1 = dump("nl42.json", dict(nl_ok, pageName="P1"))
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, ["--netlist", p1, "--session", "S"],
+                invoke_ret={"violations": [], "passed": True, "pagesErr": "boom"})
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            return expect(rc == 2 and "页清单读取失败" in err, "rc=%s err=%s" % (rc, err[-300:]))
+        case("D42 main() 页清单读取失败：rc=2（覆盖判定无依据）", _d42)
+
+        def _d43():
+            # 单页工程干净：覆盖成立 -> rc=0（正向，确认新逻辑没误伤单页）
+            p1 = dump("nl43.json", dict(nl_ok, pageName="P1"))
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, ["--netlist", p1, "--session", "S"],
+                invoke_ret={"violations": [], "passed": True,
+                            "pages": [{"uuid": P1U, "name": "P1"}]})
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            return expect(rc == 0 and "已覆盖" in out, "rc=%s out=%s" % (rc, out[-300:]))
+        case("D43 main() 单页工程干净：已覆盖 -> rc=0（新逻辑不误伤单页）", _d43)
+        def _d44():
+            # 归属未知的违规必须在 main() 层被算进本页（MD8 挖出：D34 只测纯函数，
+            # 测不到 main() 里 mine_strict = mine + unknown 这一行被删掉）
+            p1 = dump("nl44.json", dict(nl_ok, pageName="P1"))
+            outp = str(td / "rep44.json")
+            # 图元没有 sheet 字段 -> 归属未知 -> 必须算进本页并让 rc=1
+            vs = [vio("warn", "NETOBJECTONGRID", ["R6"])]
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, ["--netlist", p1, "--session", "S", "--out", outp],
+                invoke_ret={"violations": vs, "passed": False, "pages": pages_info()})
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            if not Path(outp).exists():
+                return (False, "rc=%s 但 --out 没写出" % rc)
+            doc = _json.loads(Path(outp).read_text(encoding="utf-8"))
+            rep = doc["pages"]["P1"]
+            return expect(rc == 1 and rep["total"] == 1 and rep["unknown_sheet_violations"] == 1
+                          and rep["unallowed_warnings"] == 1,
+                          "rc=%s total=%s unknown=%s unallowed=%s"
+                          % (rc, rep.get("total"), rep.get("unknown_sheet_violations"),
+                             rep.get("unallowed_warnings")))
+        case("D44 main() 归属未知的违规：必须算进本页并 rc=1（MD8 挖出，纯函数层测不到）", _d44)
         n_ok = 0
         for name, fn in cases:
             try:
