@@ -131,25 +131,31 @@
      "id": "G3-01",
      "type": "cmd",
      "title": "网表自检（唯一性/完备性/CC 下拉/IO 名核对）",
-     "cmd": "python {skill}/scripts/check_netlist.py {project}/网表_P1_v1.json --geometry {project}/符号几何_P1.json --allow-float-from {project}/悬空豁免_P1.json --io-map {project}/引脚分配表.json"
+     "cmd": "python {skill}/scripts/check_netlist.py {project}/网表_P1_v1.json --geometry {project}/符号几何_全.json --allow-float-from {project}/悬空豁免_P1.json --io-map {project}/引脚分配表.json",
+     "note": "2026-12-11 #65：多页后几何须覆盖全工程（P1 21 颗 + P2 48 颗 = 69）。只给 P1 时矩阵 48 颗报「器件不在符号几何中」——那是清单没跟上分页，不是设计缺陷。check_netlist 的 --geometry 与 zone_layout 的一样是【单值】参数（无 nargs），所以喂 符号几何_全.json（两页位号无交集求并，见第 47 个缺陷）。本项没有 selftest：逻辑全在 main() 里，不可测。"
     },
     {
      "id": "G3-02",
      "type": "assert",
      "title": "原理图几何校验 0 差异",
-     "file": "project://布线校验_P1.json",
+     "file": "project://布线校验.json",
      "equals": {
       "pass": true,
-      "refs_expected": 187
+      "pages.P1.refs_expected": 91,
+      "pages.P2.refs_expected": 96
      },
      "empty_list": [
-      "pin_net_mismatches",
-      "refs_without_pin",
-      "nets_missing_in_schematic"
+      "pages.P1.pin_net_mismatches",
+      "pages.P1.refs_without_pin",
+      "pages.P1.nets_missing_in_schematic",
+      "pages.P2.pin_net_mismatches",
+      "pages.P2.refs_without_pin",
+      "pages.P2.nets_missing_in_schematic"
      ],
      "freshness": {
       "sources": [
-       "网表_P1_v1.json"
+       "网表_按页/网表_P1.json",
+       "网表_按页/网表_P2.json"
       ]
      },
      "note": "2026-12-11 第 45 个缺陷：assert 类只看「字段值对不对」，不看「这份证据是不是对当前输入跑的」。本项证据曾停留在 12-05（单页 176 引脚），而它检查的网表 12-09 已换两页版（91+96=187），门禁仍报 pass——假绿。freshness.sources 声明本证据的输入；证据里的 source_fingerprint 由 verify_sch.py/sch_drc.py 写（共享 evidence_fingerprint，不各写一份 md5 实现）。指纹不符 = 证据过期须重跑；缺 source_fingerprint 也判失败（不恒真）。未声明 freshness 的 assert 项不查——人工维护的清单（问题清单/变更登记）不是脚本产物。"
@@ -158,20 +164,26 @@
      "id": "G3-03",
      "type": "assert",
      "title": "原理图官方 DRC：error 0、未豁免 warn 0",
-     "file": "project://evidence/DRC_P1_边框后.json",
+     "file": "project://evidence/DRC_多页.json",
      "equals": {
+      "pages.P1.hard_errors": 0,
+      "pages.P1.unallowed_warnings": 0,
+      "pages.P1.partially_allowed": 0,
+      "pages.P2.hard_errors": 0,
+      "pages.P2.unallowed_warnings": 0,
+      "pages.P2.partially_allowed": 0,
       "pass": true,
-      "hard_errors": 0,
-      "unallowed_warnings": 0,
-      "partially_allowed": 0
+      "pages.P1.gate_veto": false,
+      "pages.P2.gate_veto": false
      },
      "freshness": {
       "sources": [
-       "网表_P1_v1.json",
+       "网表_按页/网表_P1.json",
+       "网表_按页/网表_P2.json",
        "悬空豁免_P1.json"
       ]
      },
-     "note": "2026-12-11 第 45 个缺陷：assert 类只看「字段值对不对」，不看「这份证据是不是对当前输入跑的」。本项证据曾停留在 12-05（单页 176 引脚），而它检查的网表 12-09 已换两页版（91+96=187），门禁仍报 pass——假绿。freshness.sources 声明本证据的输入；证据里的 source_fingerprint 由 verify_sch.py/sch_drc.py 写（共享 evidence_fingerprint，不各写一份 md5 实现）。指纹不符 = 证据过期须重跑；缺 source_fingerprint 也判失败（不恒真）。未声明 freshness 的 assert 项不查——人工维护的清单（问题清单/变更登记）不是脚本产物。"
+     "note": "2026-12-11 第 45 个缺陷：assert 类只看「字段值对不对」，不看「这份证据是不是对当前输入跑的」。本项证据曾停留在 12-05（单页 176 引脚），而它检查的网表 12-09 已换两页版（91+96=187），门禁仍报 pass——假绿。freshness.sources 声明本证据的输入；证据里的 source_fingerprint 由 verify_sch.py/sch_drc.py 写（共享 evidence_fingerprint，不各写一份 md5 实现）。指纹不符 = 证据过期须重跑；缺 source_fingerprint 也判失败（不恒真）。未声明 freshness 的 assert 项不查——人工维护的清单（问题清单/变更登记）不是脚本产物。 2026-12-11 第 49 个缺陷：追加 pass / gate_veto 断言。只数违规条数会漏掉「0 违规却被布尔门禁否决」（门禁是全工程值，按页过滤后曾否决干净页），也会放过「有违规却 pass=true」的不自洽报告。"
     },
     {
      "id": "G3-04",
@@ -189,13 +201,13 @@
      "id": "G3-06",
      "type": "manual",
      "title": "原理图渲染图已看（分区、标号可读、无遮挡）",
-     "how": "看 evidence/原理图_P1_分区边框.png"
+     "how": "看 evidence/原理图_P1_两页版.png 与 evidence/原理图_P2_两页版.png（分区、标号可读、无遮挡）"
     },
     {
      "id": "G3-07",
      "type": "cmd",
      "title": "原理图器件读回的标称值与计划 role 一致（R4 教训：料号对、数量对，但值差 10 倍）",
-     "cmd": "python {skill}/scripts/bom_check.py --plan {project}/bom_v1.json --readback {project}/器件读回_P1.json --check-nominal"
+     "cmd": "python {skill}/scripts/bom_check.py --plan {project}/bom_v1.json --readback {project}/器件读回_全.json --check-nominal"
     },
     {
      "id": "G3-08",
@@ -230,7 +242,7 @@
      "id": "G3-12",
      "type": "cmd",
      "title": "图面文字框不重叠：位号/值/网标两两不相交（锚点 = EDA 读回，字宽 6/6 标定；多页按页读回后合并）",
-     "cmd": "python {skill}/scripts/zone_layout.py --geometry {project}/符号几何_P1.json --placement-meta {project}/放置清单_P1.json {project}/放置清单_P2.json --out {project}/regen/放置清单_P1.regen.json --titles-out {project}/regen/区块标题_P1.regen.json --pages-out-dir {project}/regen/pages --comps {project}/器件读回_P1.json {project}/器件读回_P2.json --attr-offsets {project}/位号锚点_P1.json {project}/位号锚点_P2.json --netlist {project}/网表_P1_v1.json",
+     "cmd": "python {skill}/scripts/zone_layout.py --geometry {project}/符号几何_全.json --placement-meta {project}/放置清单_P1.json {project}/放置清单_P2.json --out {project}/regen/放置清单_P1.regen.json --titles-out {project}/regen/区块标题_P1.regen.json --pages-out-dir {project}/regen/pages --comps {project}/器件读回_P1.json {project}/器件读回_P2.json --attr-offsets {project}/位号锚点_P1.json {project}/位号锚点_P2.json --netlist {project}/网表_P1_v1.json",
      "ecr": "ECR-003",
      "note": "2026-12-09 新增，登记时【不通过】：矩阵区 84 处 + U3 值×BL_SW 1 处（单页布局）。同日用户决议矩阵单独一页（ECR-003 v1.4）：矩阵 48 颗迁 P2，列距 110 × 行高 80 × 偏移 50。位号锚点_P1/P2.json 由 attr_text_offsets.py --session 按页读回产生；器件读回_P1/P2.json 由 read_sch.py --page 产生（重放工作副本时落盘）；【缺口】--lib-devices（料号→库 Device 名核对）暂不接入：仓库里没有生成这份名单的脚本（帮助文本提到的 lookup_devices.py 不存在），现有名单是 12-09 临时探针产出、未入库。接入前须先补脚本并入 examples/keyboard/。--placement-meta / --comps / --attr-offsets 均接受多份，按位号合并，同位号内容冲突 → 退出码 2。退出码 1=设计不通过、2=输入错误（library-rules §18）。重放前 P2 的三个输入文件尚不存在 → 本项如实记「输入错误」。对应 schematic-rules §13｜2026-12-11 #49 重放后复评：第 44 个缺陷（zone_layout 把两页 comps 合并喂 wire_sch.build，跨页引线被当同页比对 → 假阳性 SW02.1(P2)×C6.1(P1)）已修（build_labels_by_page 复用 sch_pages.split_nets；selftest 28→33，反向变异 MD44-1～5 全命中）。修后真实读回锚点下【仍不通过】，剩 2 处真实叠字：位号「TP1」×网标「EN」、值「U3=BCR401UW6-7」×网标「BL_SW」。改法候选已实算（TP1 位号 [25,-10]→[25,+5]；U3 值 [-25,-40]→[-25,-50]；两处都改 → 0 处）。⚠ 属性文字位置属设计信息可见性，须用户批准后才动图面。对应 schematic-rules §13.11。"
     },
@@ -246,20 +258,40 @@
      "id": "G3-14",
      "type": "cmd",
      "title": "原理图上每颗器件的料号 ↔ BOM 计划逐颗一致；位号不多不少、未被静默改名（G3-04 核的是 PCB 侧，本项核原理图侧）",
-     "cmd": "python {skill}/scripts/check_sch_identity.py --comps {project}/器件读回_P1.json --plan {project}/bom_v1.json --allow-deviation {project}/放置偏差_P1.json --out {project}/身份核对_P1.json",
+     "cmd": "python {skill}/scripts/check_sch_identity.py --comps {project}/器件读回_全.json --plan {project}/bom_v1.json --allow-deviation {project}/放置偏差_P1.json --out {project}/身份核对_全.json",
      "ecr": "ECR-003",
      "note": "2026-12-09 新增，登记时【不通过】，且原因全在 ECR-003 范围内（计划已改、图未重放）：U2 图 C82942≠计划 C6186；U3 图 C152631≠计划 C2678522；R4 图 C25270≠计划 C17507；缺 C6/Q1/R7/TP1/TP2。R2/R3 走偏差豁免（不带豁免则多 2 处不一致，证明豁免起作用）。重放工作副本后复评。什么错误会让它失败：放错料（返回 ok 但料号不对）、位号冲突被编辑器静默改名（多一颗 + 少一颗，报「疑似改名」）、多放/漏放、测试盘 Add into BOM≠no。｜2026-12-11 #49 重放 + set_bom_flag（TP1/TP2 Add into BOM→no）后复评：【通过】料号不一致 0 / BOM 标志问题 0 / 多 0 / 缺 0。⚠ --comps 只收一份文件：多页工程须先用 read_sch --designators-from（多份放置清单）产出【合并读回】再喂；单喂 P1 会误报「缺 48 颗」（矩阵在 P2）——那是用法问题不是设计缺陷。"
     },
     {
      "id": "G3-15",
      "type": "assert",
-     "title": "DRC 页覆盖：每一页都被官方 DRC 实际查到（drc_uncovered_pages 为空）",
+     "title": "DRC 页覆盖：每一页都有「DRC 执行前本页在会话里读回 == 预期」的正面证据，且两页 DRC 结论都为通过",
      "file": "project://evidence/DRC_多页.json",
+     "equals": {
+      "pass": true,
+      "pages.P1.drc_covered": true,
+      "pages.P1.pass": true,
+      "pages.P1.gate_veto": false,
+      "pages.P1.parts_read_before_drc": 21,
+      "pages.P1.parts_expected": 21,
+      "pages.P2.drc_covered": true,
+      "pages.P2.pass": true,
+      "pages.P2.gate_veto": false,
+      "pages.P2.parts_read_before_drc": 48,
+      "pages.P2.parts_expected": 48
+     },
      "empty_list": [
       "drc_uncovered_pages"
      ],
      "ecr": "ECR-003",
-     "note": "2026-12-11 新增。第 42 个缺陷：sch_Drc.check 恒查第一页，与激活页/标签页/页顺序都无关（四路探针实证），所以多页工程里 P2 的 DRC 结论被 P1 完全遮蔽。本项防的是「报告说通过、其实有一页没验」。字段缺失也算失败：旧版 sch_drc.py 不写 drc_uncovered_pages，不能当覆盖了。P2 的实际 DRC 缺口是 EDA 接口能力限制，如实登记在 reviews/ 而非掩盖。"
+     "note": "2026-12-11 新增；同日经第 48、49 两个缺陷重写判据。【第 48 个缺陷】本项最初依据「sch_Drc.check 恒查第一页」（原第 42 个缺陷）。该结论已被证伪：官方 DRC 查的是全工程，P2 以前不出现在返回里只因为 P2 没有违规。原四路探针操纵激活页/页序/标签页，却从未在 P2 上制造任何违规——在「查全工程」与「恒查 P1」两个假设下观测完全相同，无区分力。探针必须带阳性对照。现行覆盖判据（sch_drc.py）：DRC 执行前本页在会话里读回的 part 数 == 显式预期（--expect-parts，预期值须来自读回、不抄网表）；不给预期、读回为 0 或类型畸形，一律判未覆盖。返回里的 sheet 只作旁证（sheet_seen_in_violations）。【第 49 个缺陷】覆盖转绿后暴露：布尔门禁 sch_Drc.check(strict) 是全工程值，旧判据「gate False 且本页 0 行」会否决干净的那一页（全工程唯一违规是 P1 一条已豁免 warn 时，P1 通过而 P2 被否决）。现行判据：只有【过滤前的原始数组】为空且 gate False 才否决。本项断言 pass / drc_covered / gate_veto 与两页读回数，旧报告（P2 未覆盖、gate_veto=True、无读回字段）在这些断言下必红。证据由 Temp/…/s52/rerun_g3_evidence.py 对固定路径副本重跑后经 sync_into_examples.py 同步（第 46 个缺陷：EDA 按 projectId 存同步状态，工作副本本体再开会 notLoaded，须在副本上跑并生成配套网表）。",
+     "freshness": {
+      "sources": [
+       "网表_按页/网表_P1.json",
+       "网表_按页/网表_P2.json",
+       "悬空豁免_P1.json"
+      ]
+     }
     }
    ]
   },

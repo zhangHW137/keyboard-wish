@@ -1,0 +1,10 @@
+{
+ "checked": 43,
+ "weak_no_lcsc": 26,
+ "mismatches": [],
+ "refs_not_in_plan": [],
+ "renamed": [],
+ "plan_refs_not_on_sheet": [],
+ "bom_flag_issues": [],
+ "pass": true
+}

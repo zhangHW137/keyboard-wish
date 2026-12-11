@@ -1,0 +1,39 @@
+{
+ "pass": true,
+ "pages": {
+  "P1": {
+   "pageName": "P1",
+   "wires_in_schematic": 91,
+   "parts_read": 21,
+   "refs_expected": 91,
+   "structure_problems": [],
+   "dup_refs": [],
+   "dup_nets": [],
+   "pin_net_mismatches": [],
+   "refs_without_pin": [],
+   "wire_count_per_net_diff": {},
+   "nets_missing_in_schematic": [],
+   "wires_without_net": 0,
+   "pass": true
+  },
+  "P2": {
+   "pageName": "P2",
+   "wires_in_schematic": 96,
+   "parts_read": 48,
+   "refs_expected": 96,
+   "structure_problems": [],
+   "dup_refs": [],
+   "dup_nets": [],
+   "pin_net_mismatches": [],
+   "refs_without_pin": [],
+   "wire_count_per_net_diff": {},
+   "nets_missing_in_schematic": [],
+   "wires_without_net": 0,
+   "pass": true
+  }
+ },
+ "source_fingerprint": {
+  "网表_P1.json": "4ebc8853ad4ae17245439176ed690f6c",
+  "网表_P2.json": "778f143169a4801893bdbf0f1a890c24"
+ }
+}

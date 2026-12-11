@@ -1,0 +1,122 @@
+{
+ "pass": true,
+ "pages": {
+  "P1": {
+   "pageName": "P1",
+   "gate_boolean": false,
+   "gate_veto": false,
+   "raw_total": 1,
+   "total": 1,
+   "by_type": {
+    "warn": 1
+   },
+   "by_rule": {
+    "CHECKFLOATPIN": 1
+   },
+   "hard_errors": 0,
+   "unallowed_warnings": 0,
+   "unknown_type": 0,
+   "allowed_warnings": 1,
+   "partially_allowed": 0,
+   "pass": true,
+   "violations": [
+    {
+     "type": "warn",
+     "rule": "CHECKFLOATPIN",
+     "targets": [
+      "J1.B8",
+      "J1.A8",
+      "U1.11",
+      "U1.12",
+      "U1.15",
+      "U1.16",
+      "U1.17",
+      "U1.18",
+      "U1.19",
+      "U1.20",
+      "U1.21",
+      "U1.22",
+      "U1.23",
+      "U1.28",
+      "U1.29",
+      "U1.30",
+      "U1.31",
+      "U1.36",
+      "U1.37"
+     ],
+     "allowed": [
+      "J1.B8",
+      "J1.A8",
+      "U1.11",
+      "U1.12",
+      "U1.15",
+      "U1.16",
+      "U1.17",
+      "U1.18",
+      "U1.19",
+      "U1.20",
+      "U1.21",
+      "U1.22",
+      "U1.23",
+      "U1.28",
+      "U1.29",
+      "U1.30",
+      "U1.31",
+      "U1.36",
+      "U1.37"
+     ],
+     "fully_allowed": true
+    }
+   ],
+   "drc_covered": true,
+   "drc_coverage_reason": "DRC 查全工程；执行前本页读回 part 21 == 预期 21",
+   "parts_read_before_drc": 21,
+   "parts_expected": 21,
+   "sheet_seen_in_violations": true,
+   "other_page_violations": 0,
+   "unknown_sheet_violations": 0
+  },
+  "P2": {
+   "pageName": "P2",
+   "gate_boolean": false,
+   "gate_veto": false,
+   "raw_total": 1,
+   "total": 0,
+   "by_type": {},
+   "by_rule": {},
+   "hard_errors": 0,
+   "unallowed_warnings": 0,
+   "unknown_type": 0,
+   "allowed_warnings": 0,
+   "partially_allowed": 0,
+   "pass": true,
+   "violations": [],
+   "drc_covered": true,
+   "drc_coverage_reason": "DRC 查全工程；执行前本页读回 part 48 == 预期 48",
+   "parts_read_before_drc": 48,
+   "parts_expected": 48,
+   "sheet_seen_in_violations": false,
+   "other_page_violations": 1,
+   "unknown_sheet_violations": 0
+  }
+ },
+ "drc_uncovered_pages": [],
+ "drc_covered_sheets": [
+  "9a483117dc9ea61f"
+ ],
+ "drc_page_list": [
+  {
+   "uuid": "9a483117dc9ea61f",
+   "name": "P1"
+  },
+  {
+   "uuid": "bd5336bc696ee29a",
+   "name": "P2"
+  }
+ ],
+ "source_fingerprint": {
+  "网表_P1.json": "4ebc8853ad4ae17245439176ed690f6c",
+  "网表_P2.json": "778f143169a4801893bdbf0f1a890c24",
+  "悬空豁免_P1.json": "56395ad7eaede1d6e0311768aeb5e709"
+ }
+}

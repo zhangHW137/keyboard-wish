@@ -1,8 +1,8 @@
 {
- "projectId": "71897cb2bc3cba783ef6c0b086e2d03abb4be470c4255b4c7fb2c72a66560454",
+ "projectId": "a800324e8e28aea74a884bb746db74bb2cd5ec4f624cd3c8cc8764bd2edaa2ee",
  "schematicName": "Schematic1",
  "pageName": "P2",
- "_note": "zone_layout.py 生成：按功能分区，坐标已过包围盒断言；按页拆分（2026-12-09 矩阵单独一页）｜注意（2026-12-09）：本清单由 zone_layout.py 按分页计划生成，坐标与 zone_plan() 逐颗一致；生成时文字框检查用的位号锚点为探针版（U3 Name 临时挪到不撞位置）→ 0 处。重放前的真实读回锚点下仍有 1 处「值 U3 × 网标 BL_SW」，属重放步的 U3 Name 上移动作，未消前 G3-12 如实不通过。",
+ "_note": "zone_layout.py 生成：按功能分区，坐标已过包围盒断言；按页拆分（2026-12-09 矩阵单独一页）",
  "items": [
   {
    "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",

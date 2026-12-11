@@ -1,0 +1,134 @@
+{
+ "gate": "G3",
+ "title": "原理图评审",
+ "stage": "S3",
+ "results": [
+  {
+   "id": "G3-01",
+   "title": "网表自检（唯一性/完备性/CC 下拉/IO 名核对）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "网络 54 个，引脚引用 187 个，允许悬空 19 个\n网表自检通过：无重复、无漏接、CC 下拉正确 ✅",
+   "exit": 0
+  },
+  {
+   "id": "G3-02",
+   "title": "原理图几何校验 0 差异",
+   "type": "assert",
+   "result": "pass",
+   "detail": "网表_P1.json 指纹相符 4ebc8853ad4a; 网表_P2.json 指纹相符 778f143169a4; pass = True; pages.P1.refs_expected = 91; pages.P2.refs_expected = 96; pages.P1.pin_net_mismatches = []; pages.P1.refs_without_pin = []; pages.P1.nets_missing_in_schematic = []; pages.P2.pin_net_mismatches = []; pages.P2.refs_without_pin = []; pages.P2.nets_missing_in_schematic = []",
+   "file": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard\\布线校验.json"
+  },
+  {
+   "id": "G3-03",
+   "title": "原理图官方 DRC：error 0、未豁免 warn 0",
+   "type": "assert",
+   "result": "pass",
+   "detail": "网表_P1.json 指纹相符 4ebc8853ad4a; 网表_P2.json 指纹相符 778f143169a4; 悬空豁免_P1.json 指纹相符 56395ad7eaed; pages.P1.hard_errors = 0; pages.P1.unallowed_warnings = 0; pages.P1.partially_allowed = 0; pages.P2.hard_errors = 0; pages.P2.unallowed_warnings = 0; pages.P2.partially_allowed = 0",
+   "file": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard\\evidence\\DRC_多页.json"
+  },
+  {
+   "id": "G3-04",
+   "title": "板上料号与 BOM 计划逐颗一致（R2/R3 教训）",
+   "type": "cmd",
+   "result": "fail",
+   "detail": "  ✗ missing - 计划要 1 颗，板上 0 颗\n  ✗ missing - 计划要 1 颗，板上 0 颗\n  ✗ missing - 计划要 1 颗，板上 0 颗\n  ✗ qty - 计划 2 颗，板上 3 颗: ['R1', 'R2', 'R3']\n  ✗ qty - 计划 3 颗，板上 2 颗: ['C3', 'C4']\n  ✗ missing - 计划要 2 颗，板上 0 颗",
+   "exit": 1
+  },
+  {
+   "id": "G3-05",
+   "title": "BOM 核对脚本自身变异测试通过",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "  ✓ 读回为空（恒真陷阱，应判不通过）: ok=False n_checked=0 hit=[]\n  ✓ 读回料号全对不上（恒真陷阱，应判不通过）: ok=False n_checked=0 hit=[]\n  ✓ role 写电阻、料号是电容（种类不同）: ok=False n_checked=3 hit=['C_OK18']\n  ✓ 10kΩ 料号被写成 1kΩ: ok=False n_checked=3 hit=['C17414']\n  ✓ 解析器 8 条（不误判 V/mA；Ω/kΩ/nF/uF 正确）\n7/7 通过",
+   "exit": 0
+  },
+  {
+   "id": "G3-06",
+   "title": "原理图渲染图已看（分区、标号可读、无遮挡）",
+   "type": "manual",
+   "result": "unverified",
+   "detail": "看 evidence/原理图_P1_两页版.png 与 evidence/原理图_P2_两页版.png（分区、标号可读、无遮挡）"
+  },
+  {
+   "id": "G3-07",
+   "title": "原理图器件读回的标称值与计划 role 一致（R4 教训：料号对、数量对，但值差 10 倍）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "标称值对账：比对 6 对 ✅\n  （未解析出数值、未比对：C2913202, C165948, C6186, C2678522, C20917, C2892570, C3316924, C9900183751）",
+   "exit": 0
+  },
+  {
+   "id": "G3-08",
+   "title": "悬空豁免表 ↔ 网表反查：写「悬空」的脚不得接信号网（ECR-003 S-09：J1 B7/B6 写悬空实际接 USB）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "[PASS] floating: 检查 19 项",
+   "exit": 0
+  },
+  {
+   "id": "G3-09",
+   "title": "二极管电流方向 ↔ 引脚分配表 _scan 声明相容（ECR-003 §1.2：区块标题写 ROW 扫描而阴极在行线侧 → 24 键失效）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "[PASS] scan: 检查 24 项",
+   "exit": 0
+  },
+  {
+   "id": "G3-10",
+   "title": "矩阵一致性检查脚本自身变异测试通过",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "  ✅ scan 缺声明判不通过\n  ✅ scan 无 Dxx 判不通过\n  ✅ scan 开关断链被抓\n  ✅ scan 24 键真实形态 + COL 驱动 放行\n  ✅ scan 24 键真实形态 + ROW 驱动 24 条全抓\nselftest 12/12",
+   "exit": 0
+  },
+  {
+   "id": "G3-11",
+   "title": "图面文字框断言脚本自身变异测试通过（位号/值/网标两两不相交；竖标方向、可行窗口、分页、多文件合并、输入结构校验）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "[warn] 未给 --lib-devices，放置清单 name 未与库核对（12-09 事故：型号名 ≠ 库 Device 名）\n[warn] 计划含 2 页但未给 --pages-out-dir：只写了 P1，其余页 ['P2'] 未落盘\n旧清单里没有这些器件： ['D10', 'SW11', 'D11', 'SW12', 'D12', 'SW13', 'D13', 'SW14', 'D14', 'SW15', 'D15', 'SW20', 'D20', 'SW21', 'D21', 'SW22', 'D22', 'SW23', 'D23', 'SW24', 'D24', 'SW25', 'D25', 'SW30', 'D30', 'SW31', 'D31', 'SW32', 'D32', 'SW33', 'D33', 'SW34', 'D34', 'SW35', 'D35']\n输入错误：--placement-meta 多份清单里 J1 的元数据不一致：{'designator': 'J1', 'libraryUuid': 'L', 'name': 'N', 'symbolUuid': 'U'} ≠ {'designator': 'J1', 'libraryUuid': 'L', 'name': 'OTHER', 'symbolUuid': 'U'}\n输入错误：--placement-meta 多份清单的顶层 schematicName 不一致：['OTHER', 'S']\n[warn] 未给 --lib-devices，放置清单 name 未与库核对（12-09 事故：型号名 ≠ 库 Device 名）",
+   "exit": 0
+  },
+  {
+   "id": "G3-12",
+   "title": "图面文字框不重叠：位号/值/网标两两不相交（锚点 = EDA 读回，字宽 6/6 标定；多页按页读回后合并）",
+   "type": "cmd",
+   "result": "fail",
+   "detail": "标题带按真实占位核：69 颗（其中 2 颗有朝上引脚）\n文字框检查（位号/值/网标）：1 处重叠\n分区检查发现 1 个问题：\n  - 文字重叠：值「U3=BCR401UW6-7」 与 网标「BL_SW」（纵向堆叠的无源件间距需 ≥ 36，或拉开 x）",
+   "exit": 1
+  },
+  {
+   "id": "G3-13",
+   "title": "原理图器件身份核对脚本自身变异测试通过（放错料 / 静默改名 / 多放漏放 / BOM 标志）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "check_sch_identity selftest: 15/15",
+   "exit": 0
+  },
+  {
+   "id": "G3-14",
+   "title": "原理图上每颗器件的料号 ↔ BOM 计划逐颗一致；位号不多不少、未被静默改名（G3-04 核的是 PCB 侧，本项核原理图侧）",
+   "type": "cmd",
+   "result": "pass",
+   "detail": "身份核对 43 颗（另 26 颗无料号仅核 BOM 标志）：料号不一致 0，BOM 标志问题 0，多 0，缺 0  PASS",
+   "exit": 0
+  },
+  {
+   "id": "G3-15",
+   "title": "DRC 页覆盖：每一页都被官方 DRC 实际查到（drc_uncovered_pages 为空）",
+   "type": "assert",
+   "result": "fail",
+   "detail": "drc_uncovered_pages 应为空，实际 1 项: [{'pageName': 'P2', 'pageUuid': 'bd5336bc696ee29a', 'reason': \"本次 DRC 查到的是 ['P1']，本页不在其中（DRC 恒查第一页，与激活页/页顺序无关）\"}]"
+  }
+ ],
+ "summary": {
+  "pass": 11,
+  "fail": 3,
+  "input_error": 0,
+  "unverified": 1,
+  "skipped": 0
+ },
+ "verdict": "不通过",
+ "project": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard"
+}

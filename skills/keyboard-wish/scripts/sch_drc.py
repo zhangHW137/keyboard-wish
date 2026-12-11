@@ -11,6 +11,10 @@
      （strict=true 时 warn 也计为不通过）。
   4) 「只有 warn 却返回 false」是预期行为，不是缺陷。
 
+【第 48 个缺陷更正（2026-12-11）】下面这段「恒查第一页」的结论【已被证伪】，保留原文只作教训：
+sch_Drc.check 查的是【全工程】。当时四路探针都没在 P2 上制造违规，对两个假设没有区分力。
+现在的覆盖判据见 judge_coverage：靠「DRC 执行前本页在会话里读回的器件数 == 显式预期」。
+
 第 42 个缺陷（2026-12-11，四路探针实证）：sch_Drc.check 【恒查第一页】，与当前激活页、
 标签页开关、页清单顺序都无关。官方文档写「作用于当前激活的原理图」与实测不符。
 所以本脚本按返回里 primitives[].sheet 过滤出本页违规，并把没被 DRC 查到的页
@@ -57,8 +61,8 @@ try {
   out.violations = Array.isArray(v) ? v : {__notArray: JSON.stringify(v).slice(0,300)};
 } catch (e) { out.drcErr = String(e && e.message || e).slice(0,300); }
 try { out.passed = await eda.sch_Drc.check(true, false, false); } catch (e) { out.passedErr = String(e.message).slice(0,200); }
-// 第 42 个缺陷：DRC 恒查第一页，与激活页/标签页/页顺序都无关（2026-12-11 四路探针实证）。
-// 必须把页清单带回来，Python 侧才能按页名反查本页 uuid，进而判「本页是否真被覆盖」。
+// 第 48 个缺陷：DRC 查全工程（第 42 个缺陷的「恒查第一页」已证伪）。
+// 把页清单带回来：Python 侧按页名反查本页 uuid，用来把违规按 primitives[].sheet 归到各页。
 try {
   const ps = (await eda.dmt_Schematic.getAllSchematicPagesInfo()) || [];
   out.pages = ps.map(p => ({uuid: p.uuid, name: p.name || p.title}));
@@ -86,8 +90,20 @@ def main(argv=None) -> int:
                     help="（兼容）允许的悬空引脚，形如 CHECKFLOATPIN:U1.9,U1.10。整条违规全部目标都在豁免内才放行")
     ap.add_argument("--allow-float-from", default=None,
                     help="悬空豁免清单 JSON（与 check_netlist.py 同一份），CHECKFLOATPIN 的豁免对象从这里来")
+    ap.add_argument("--expect-parts", action="append", default=[],
+                    help="页名=器件数，可多次。覆盖判据的预期值：DRC 执行前本页在会话里读回的 part 数须等于它。"
+                         "必须来自读回（器件读回_P*.json 的颗数），不要抄网表。多页工程不给 -> 全部判未覆盖")
     ap.add_argument("--cli", default=None)
     ns = ap.parse_args(argv)
+
+    expect_parts = {}
+    for spec in ns.expect_parts:
+        page, sep, num = spec.partition("=")
+        if not sep or not page.strip() or not num.strip().isdigit() or int(num) < 1:
+            # 写错格式不能静默当成「没给预期」然后判未覆盖 —— 那会把输入错误伪装成设计结论
+            print("输入错误：--expect-parts %r 格式应为 页名=正整数（如 P2=48）" % spec, file=sys.stderr)
+            return 2
+        expect_parts[page.strip()] = int(num)
 
     allowed = set()
     for spec in ns.allow:
@@ -137,16 +153,19 @@ def main(argv=None) -> int:
     # ---- 阶段一：逐页激活并收集原始 DRC 返回（不判定，先把证据凑齐）----
     # 覆盖判定必须等所有页都跑完：DRC 恒查第一页，某页是否被查到要靠【本次全部返回】
     # 里的 sheet 反推，边跑边判会把「P1 有违规」误当成「P2 也验过了」。
-    raw_by_page, page_uuid_by_name, page_list = {}, {}, None
+    raw_by_page, page_uuid_by_name, page_list, parts_seen = {}, {}, None, {}
     for path, nl in docs:
         page = nl.get("pageName") or "(未给)"
         # 激活仍然要做：它顺带确认图页能打开就绪，且写操作类脚本都依赖它。
         # 但【不要】以为激活就能让 DRC 查到本页 —— 第 42 个缺陷实证激活无效。
         try:
-            ensure_sch_active(cli, ns.session, page_name=page)
+            act = ensure_sch_active(cli, ns.session, page_name=page)
         except CliError as exc:
             print(f"页 {page} 未激活：{exc}", file=sys.stderr)
             return 2
+        # 第 48 个缺陷：这个读回是「本页在会话里真有东西」的唯一正面证据，以前被丢掉。
+        # 只认 part（componentType=="part"），图框不算。
+        parts_seen[page] = act.get("parts")
         args = {k: nl[k] for k in ("projectId", "schematicName", "pageName") if k in nl}
         try:
             r = invoke(cli, ns.session, JS, args=args, timeout_ms=180000)
@@ -189,10 +208,16 @@ def main(argv=None) -> int:
         mine, other, unknown = split_by_page(r["violations"], puuid)
         # 归属未知的违规算本页（从严）：宁可多报一条，不可漏掉一条。
         mine_strict = mine + unknown
-        covered, reason = judge_coverage(puuid, page_list, seen, seen_names)
-        report = judge_drc_page(mine_strict, r.get("passed"), allowed, page)
+        covered, reason = judge_coverage(puuid, page_list, parts_seen.get(page), expect_parts.get(page))
+        # 第 49 个缺陷：门禁是否决要看【整个工程】的原始数组，不是本页过滤后的
+        report = judge_drc_page(mine_strict, r.get("passed"), allowed, page,
+                                raw_total=len(mine) + len(other) + len(unknown))
         report["drc_covered"] = covered
         report["drc_coverage_reason"] = reason
+        report["parts_read_before_drc"] = parts_seen.get(page)       # 第 48 个缺陷：覆盖的正面证据
+        report["parts_expected"] = expect_parts.get(page)
+        # 旁证（不是依据）：本页 sheet 出现在违规里 -> 它一定被查了；没出现不说明任何问题
+        report["sheet_seen_in_violations"] = bool(puuid and puuid in seen)
         report["other_page_violations"] = len(other)
         report["unknown_sheet_violations"] = len(unknown)
         if not covered:
@@ -216,7 +241,8 @@ def main(argv=None) -> int:
             un = [t for t in x["targets"] if t not in x["allowed"]] if not x["fully_allowed"] else []
             tail = f"  未豁免：{', '.join(un[:10])}{' …' if len(un) > 10 else ''}" if un else ""
             print(f"{flag} {str(x['type']):10s} {str(x['rule']):18s} {len(x['targets'])} 个目标{tail}")
-        print("  DRC 覆盖：", "已覆盖 ✅" if covered else "未覆盖 ❌", f"（{reason}）")
+        print("  DRC 覆盖：", "已覆盖 ✅" if covered else "未覆盖 ❌", f"（{reason}）",
+              f"| DRC 前读回 part {parts_seen.get(page)} / 预期 {expect_parts.get(page, '未给')}")
         print("  DRC 结果：", "通过 ✅" if report["pass"] else "未通过 ❌",
               "（布尔门禁 %s）" % report["gate_boolean"])
         if not report["pass"]:
@@ -225,7 +251,7 @@ def main(argv=None) -> int:
     # 未覆盖的页一律让总结果不通过：没验过的页不能算通过（方案 A 的核心）。
     if uncovered:
         all_pass = False
-        print("⚠ 以下页未被 DRC 覆盖（DRC 恒查第一页，多页工程无法逐页验）：")
+        print("⚠ 以下页未被 DRC 覆盖（缺「DRC 执行前本页在会话里读回一致」的证据）：")
         for u in uncovered:
             print(f"  ❌ {u['pageName']}（uuid {u['pageUuid']}）：{u['reason']}")
 
@@ -264,9 +290,15 @@ def load_netlist_doc(path: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# 第 42 个缺陷：sch_Drc.check 恒查第一页，与「当前激活页」无关
+# 第 42 个缺陷（【结论已被第 48 个缺陷证伪】，2026-12-11）：sch_Drc.check 恒查第一页
 # ---------------------------------------------------------------------------
-# 2026-12-11 四路探针（全部失败，DRC 返回的 primitives[].sheet 恒为 P1 的 uuid）：
+# ⚠ 下面这段是当时的记录，【结论是错的】，保留是因为「错在哪」比结论更有用：
+#   四路探针操纵的都是激活页 / 页序 / 标签页，观测的都是「返回里出现了谁的 sheet」，
+#   而 P2 上【没有被制造任何违规】。在「查全工程」和「恒查 P1」两个假设下，观测结果完全相同。
+#   实验对假设没有区分力 —— 这是「恒真断言」在实验设计层面的同类错误。
+#   正确做法：要证伪「DRC 不查 P2」，必须在 P2 上放一个【已知应该违规】的对象做阳性对照。
+#
+# 当时的四路探针（返回的 primitives[].sheet 恒为 P1 的 uuid —— 因为只有 P1 有违规）：
 #   ① 交替 ensure_sch_active P1/P2          -> sheet 恒 P1
 #   ② reorderSchematicPages 把 P2 排第一     -> sheet 恒 P1（reorder 本身 ok=true 且回读生效）
 #   ③ 只开 P2 的标签页、关掉 P1              -> sheet 恒 P1（splitTree 确认 P1 已不在标签页）
@@ -278,8 +310,8 @@ def load_netlist_doc(path: str) -> dict:
 # 多页工程里 P2 的 DRC 结论被 P1 的违规完全遮蔽（本次 P1 与 P2 的 violations 逐字节相同，
 # 22 条目标全是 R1/R2/R3/C1/C2/C3/GND/U1.*/J1.*，无一条 SW/D —— P2 的 48 颗器件一条没查）。
 #
-# 推论（决定了覆盖怎么判）：DRC 查哪一页【不能】从页清单顺序推 —— 探针 ② 里页清单已经
-# 是 P2,P1，DRC 仍然查 P1。唯一可用的证据是返回里的 primitives[].sheet。
+# 当时据此定的覆盖判据（「本页 sheet 不在返回里 = 未覆盖」）把干净页一律判成假红，
+# 已被 judge_coverage 的新语义取代（靠会话读回 + 显式预期）。
 
 
 def _sheets_of(v):
@@ -345,32 +377,49 @@ def collect_seen_sheets(results):
     return seen
 
 
-def judge_coverage(page_uuid, all_pages, seen_sheets, target_names=None):
-    """(covered, reason)。DRC 恒查同一页，只能靠本次返回里的 sheet 反推本页是否被查过。
+def judge_coverage(page_uuid, all_pages, parts_seen=None, parts_expected=None):
+    """(covered, reason)。第 48 个缺陷：DRC 查全工程，返回里只有【违规】——
+    对一页没有违规的图纸，它永远给不出「这页被查过」的正面证据（页是空的 / 没加载，返回一模一样）。
+    所以覆盖不能从返回值反推，必须另找正面证据：
 
-    · 工程只有一页：DRC 查第一页 = 查本页，必然覆盖（这条让干净的单页工程不误报）
-    · 本页 uuid 出现在本次返回的 sheet 里：本页确被覆盖
-    · 本次有违规但 sheet 全是别的页：本页未覆盖
-    · 本次无任何违规：无法反推 DRC 查的是哪一页 -> 记未覆盖（多页工程）
+      covered = 页 uuid 拿到 ∧ 本页在会话里读回的 part 数 == 显式预期
+
+    · 工程只有一页：DRC 查全工程 = 查本页，必然覆盖（干净的单页工程不误报）
+    · 页 uuid 没拿到（页清单里找不到）：未覆盖
+    · 没给预期（parts_expected is None）：未覆盖。不设默认值——无从判断就不能装作覆盖了
+    · 读回不是非负整数（None/畸形）：未覆盖
+    · 读回 != 预期：未覆盖。读回 0 = 页是空的或没加载；偏多偏少都说明会话里的图不是要验的那张
+    · 读回 == 预期 且 > 0：覆盖
+
+    【不再使用】返回里的 sheet 集合：本页 sheet 出现在违规里只证明「有违规时它被查了」，
+    没出现不说明任何问题。旧版据此判「未覆盖」，把干净页一律判成假红（第 42 个缺陷的错误根源）。
     """
     pages = all_pages if isinstance(all_pages, list) else None
     if pages is not None and len(pages) == 1:
-        return True, "工程只有一页：DRC 恒查第一页，即本页"
+        return True, "工程只有一页：DRC 查全工程，即本页"
     if not page_uuid:
         return False, "页清单里找不到本页 uuid，无法判定是否被 DRC 覆盖"
-    seen = seen_sheets if isinstance(seen_sheets, (set, frozenset, list, tuple)) else set()
-    if page_uuid in seen:
-        return True, "本次 DRC 返回的违规里带本页 sheet"
-    if seen:
-        return False, ("本次 DRC 查到的是 %s，本页不在其中（DRC 恒查第一页，与激活页/页顺序无关）"
-                       % (list(target_names) if target_names else sorted(seen)[:3],))
-    return False, "本次 DRC 无任何违规，无法反推它查的是哪一页；多页工程按未覆盖处理"
+    if parts_expected is None:
+        return False, "未给 --expect-parts 预期：无从判断本页在会话里是否有内容（多页工程不给即判未覆盖）"
+    if not isinstance(parts_seen, int) or isinstance(parts_seen, bool) or parts_seen < 0:
+        return False, "DRC 执行前未读回本页器件数（%r）" % (parts_seen,)
+    if parts_seen != parts_expected:
+        return False, ("DRC 执行前本页读回 part %d，预期 %d：页是空的 / 没加载，或会话里的图不是要验的那张"
+                       % (parts_seen, parts_expected))
+    return True, "DRC 查全工程；执行前本页读回 part %d == 预期 %d" % (parts_seen, parts_expected)
+
+
 HARD_TYPES = ("error", "fatalError")
 WARN_TYPE = "warn"
 
 
-def judge_drc_page(violations, gate, allowed, page) -> dict:
+def judge_drc_page(violations, gate, allowed, page, raw_total=None) -> dict:
     """由「本页违规数组 + 布尔门禁 + 豁免集合」判定本页，返回报告 dict。
+
+    raw_total（第 49 个缺陷）：DRC 返回的【过滤前】原始违规条数。门禁 gate 是全工程布尔值，
+    「本页 0 行 + gate False」不再足以否决——gate False 可能完全由他页一条已豁免的 warn 解释。
+    否决只在 gate False 且【整个工程的原始数组为空】时成立（门禁说没过，数组却给不出任何解释）。
+    raw_total=None 表示调用方没有过滤（单页工程 / 旧调用），此时原始数组就是本页数组，行为不变。
 
     豁免语义（2026-12-05 纠正，多页未改）：
       DRC 把同类违规打包成一条（22 个悬空引脚只在一条 CHECKFLOATPIN 里）。
@@ -412,11 +461,16 @@ def judge_drc_page(violations, gate, allowed, page) -> dict:
     partially = [x for x in rows if x["allowed"] and not x["fully_allowed"]]
     by_type = Counter(str(x["type"]) for x in rows)
     by_rule = Counter(str(x["rule"]) for x in rows)
-    # 门禁独立否决只在数组给不出解释时生效（见 docstring）
-    gate_veto = (gate is False) and not rows
+    # 门禁独立否决只在【整个工程的原始数组】给不出解释时生效（见 docstring；第 49 个缺陷）
+    # raw_total 只认非 bool 的非负整数；None / 畸形值回落到本页行数（= 没过滤，单页语义，从严）
+    if isinstance(raw_total, int) and not isinstance(raw_total, bool) and raw_total >= 0:
+        unexplained_total = raw_total
+    else:
+        unexplained_total = len(rows)
+    gate_veto = (gate is False) and not unexplained_total
     passed = (len(hard) == 0 and len(warn_unallowed) == 0 and len(unknown) == 0
               and not gate_veto)
-    return {"pageName": page, "gate_boolean": gate, "gate_veto": gate_veto, "total": len(rows),
+    return {"pageName": page, "gate_boolean": gate, "gate_veto": gate_veto, "raw_total": unexplained_total, "total": len(rows),
             "by_type": dict(by_type), "by_rule": dict(by_rule),
             "hard_errors": len(hard), "unallowed_warnings": len(warn_unallowed),
             "unknown_type": len(unknown),
@@ -754,24 +808,26 @@ def _selftest() -> int:
             return (True, "")
         case("D28 main() 网表不存在/顶层是数组：rc=2 不冒泡（M-17）", _d28)
 
-        # ---- 第 42 个缺陷：DRC 恒查第一页，按 sheet 过滤 + 登记未覆盖 ----
+        # ---- 第 48 个缺陷：DRC 查全工程；覆盖 = 会话读回 == 显式预期 ----
+        # 拆分（split_by_page）照旧：返回的是全工程违规，按 sheet 归到各页是对的。
+        # 变的只是「覆盖」：不再看本页 sheet 有没有出现，改看 DRC 执行前的读回。
         def _d31():
             # 核心：P2 的返回里全是 P1 的违规（本次实测 P1/P2 violations 逐字节相同）
             # -> 过滤后本页 0 条，且判未覆盖
             vs = [vio_sheet("warn", "NETOBJECTONGRID", ["R6"], P1U),
                   vio_sheet("warn", "CHECKFLOATPIN", ["U1.9"], P1U)]
             mine, other, unknown = split_by_page(vs, P2U)
-            cov, why = judge_coverage(P2U, pages_info(), collect_seen_sheets([{"violations": vs}]), ["P1"])
-            return expect(mine == [] and len(other) == 2 and unknown == []
-                          and not cov and "P1" in why,
+            # P2 干净：拆分后本页 0 条。覆盖【不再】因此判未覆盖 —— P2 读回 48 == 预期 48 就是覆盖
+            cov, why = judge_coverage(P2U, pages_info(), parts_seen=48, parts_expected=48)
+            return expect(mine == [] and len(other) == 2 and unknown == [] and cov,
                           "mine=%s other=%d cov=%s why=%s" % (mine, len(other), cov, why))
-        case("D31 P2 的返回全是 P1 违规：过滤后本页 0 条且判未覆盖（第 42 个缺陷核心）", _d31)
+        case("D31 P2 干净（返回全是 P1 违规）：拆分后本页 0 条，读回一致则判已覆盖（第 48 个缺陷）", _d31)
 
         def _d32():
             # P1 本页：违规带本页 sheet -> 认本页且覆盖
             vs = [vio_sheet("warn", "NETOBJECTONGRID", ["R6"], P1U)]
             mine, other, unknown = split_by_page(vs, P1U)
-            cov, why = judge_coverage(P1U, pages_info(), collect_seen_sheets([{"violations": vs}]), ["P1"])
+            cov, why = judge_coverage(P1U, pages_info(), parts_seen=21, parts_expected=21)
             return expect(len(mine) == 1 and other == [] and cov, "mine=%d cov=%s" % (len(mine), cov))
         case("D32 本页违规带本页 sheet：认本页且判已覆盖", _d32)
 
@@ -797,22 +853,49 @@ def _selftest() -> int:
             # page_uuid 为 None（页清单里找不到本页）-> 全部未知 + 未覆盖
             vs = [vio_sheet("warn", "X", ["U1.9"], P1U)]
             mine, other, unknown = split_by_page(vs, None)
-            cov, why = judge_coverage(None, pages_info(), collect_seen_sheets([{"violations": vs}]), ["P1"])
+            cov, why = judge_coverage(None, pages_info(), parts_seen=21, parts_expected=21)
             return expect(mine == [] and other == [] and len(unknown) == 1 and not cov,
                           "unknown=%d cov=%s" % (len(unknown), cov))
         case("D35 页清单里找不到本页 uuid：全部未知且判未覆盖", _d35)
 
         def _d36():
             # 单页工程：DRC 恒查第一页即本页 -> 必然覆盖（干净单页工程不误报）
-            cov, why = judge_coverage(P1U, [{"uuid": P1U, "name": "P1"}], set(), [])
+            cov, why = judge_coverage(P1U, [{"uuid": P1U, "name": "P1"}])
             return expect(cov, "cov=%s why=%s" % (cov, why))
         case("D36 单页工程：判已覆盖（干净单页工程不误报）", _d36)
 
         def _d37():
-            # 多页工程 + DRC 零违规：无法反推查的是哪一页 -> 未覆盖（不能当通过）
-            cov, why = judge_coverage(P2U, pages_info(), set(), [])
-            return expect(not cov, "cov=%s why=%s" % (cov, why))
-        case("D37 多页工程且 DRC 零违规：无法反推，判未覆盖", _d37)
+            # 多页工程：读回 == 预期 -> 覆盖（旧版在这里因「零违规无法反推」判未覆盖 —— 假红）
+            cov, why = judge_coverage(P2U, pages_info(), parts_seen=48, parts_expected=48)
+            return expect(cov and "48" in why, "cov=%s why=%s" % (cov, why))
+        case("D37 多页工程读回==预期：判已覆盖（旧版因零违规判未覆盖 = 假红）", _d37)
+
+        def _d58():
+            # 没给预期：无从判断 -> 未覆盖。不设默认值（恒真防线：删掉这条判断就会全绿）
+            cov, why = judge_coverage(P2U, pages_info(), parts_seen=48)
+            return expect(not cov and "--expect-parts" in why, "cov=%s why=%s" % (cov, why))
+        case("D58 没给 --expect-parts 预期：判未覆盖（不设默认值）", _d58)
+
+        def _d59():
+            # 读回 0：页是空的 / 没加载。旧版与「干净页」分不开；新版必须判未覆盖
+            cov, why = judge_coverage(P2U, pages_info(), parts_seen=0, parts_expected=48)
+            # 读回 != 预期（偏多）：会话里的图不是要验的那张
+            cov2, why2 = judge_coverage(P2U, pages_info(), parts_seen=49, parts_expected=48)
+            return expect(not cov and not cov2, "cov=%s cov2=%s" % (cov, why2))
+        case("D59 读回 0 / 读回≠预期：判未覆盖（空页、没加载、图不对）", _d59)
+
+        def _d60():
+            # 读回缺失或畸形（stub 没给 / True / "48" / 负数）：一律未覆盖。
+            # bool 是 int 的子类 —— True == 1 会被当「读回 1 颗」，必须单独挡
+            # 预期值要【等于读回值】再测，否则「读回 != 预期」那条会先挡下，类型检查根本没被考到
+            # （M5 变异漏网的根因：删掉 bool 检查后 True 配预期 1 被判覆盖，而旧用例全用预期 48）
+            bad = [(None, None), (True, 1), (False, 0), ("48", 48), (48.0, 48), ([48], 48)]
+            wrongly = [v for v in bad if judge_coverage(P2U, pages_info(), parts_seen=v[0], parts_expected=v[1])[0]]
+            # 负数没有「相等且合法」的预期（--expect-parts 不接受 <1），单列
+            if judge_coverage(P2U, pages_info(), parts_seen=-1, parts_expected=-1)[0]:
+                wrongly.append(-1)
+            return expect(not wrongly, "这些畸形读回被判成覆盖了：%r" % (wrongly,))
+        case("D60 读回缺失/畸形（None、bool、字符串、浮点、列表、负数；预期取相等值）：判未覆盖", _d60)
 
         def _d38():
             # collect_seen_sheets：只收确实带 sheet 的图元；缺字段不贡献证据
@@ -835,41 +918,141 @@ def _selftest() -> int:
         case("D39 _sheets_of：非列表/空/任一缺 sheet -> 归属未知（None）", _d39)
 
         # ---- main() 层：未覆盖必须让总结果不通过 ----
+        TWO = ["--netlist", dump("nl40a.json", dict(nl_ok, pageName="P1")),
+               dump("nl40b.json", dict(nl_ok, pageName="P2")), "--session", "S"]
+        BOTH = {"P1": 21, "P2": 48}
+        EXP = ["--expect-parts", "P1=21", "--expect-parts", "P2=48"]
+
         def _d40():
-            # 两页都跑，DRC 只查 P1 -> P2 未覆盖 -> rc=1，且报告里登记了未覆盖页
-            p1 = dump("nl40a.json", dict(nl_ok, pageName="P1"))
-            p2 = dump("nl40b.json", dict(nl_ok, pageName="P2"))
+            # 今天的真实形态：P2 干净、读回 48==48 -> P2 已覆盖。rc 由违规决定（这里 P1 有 1 条未豁免 warn -> rc=1）
             outp = str(td / "rep40.json")
             same = [vio_sheet("warn", "NETOBJECTONGRID", ["R6"], P1U)]
             rc, out, err, calls, exc = e2e_stub.run_main(
-                mod, ["--netlist", p1, p2, "--session", "S", "--out", outp],
-                invoke_ret=ret(same))
+                mod, TWO + EXP + ["--out", outp], invoke_ret=ret(same), ensure_parts=BOTH)
             if exc is not None:
                 return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
-            if not Path(outp).exists():
-                return (False, "rc=%s 但 --out 没写出" % rc)
+            doc = _json.loads(Path(outp).read_text(encoding="utf-8"))
+            p2 = doc["pages"]["P2"]
+            return expect(doc.get("drc_uncovered_pages") == [] and p2["drc_covered"] is True
+                          and p2["parts_read_before_drc"] == 48 and p2["parts_expected"] == 48
+                          and p2["sheet_seen_in_violations"] is False        # 旁证：没出现，但照样覆盖
+                          and p2["total"] == 0 and doc["pages"]["P1"]["total"] == 1
+                          and doc["pages"]["P1"]["sheet_seen_in_violations"] is True,
+                          "uncovered=%s P2=%s" % (doc.get("drc_uncovered_pages"), p2))
+        case("D40 main() 两页、P2 干净且读回一致：P2 已覆盖（旧版在此假红，第 48 个缺陷端到端）", _d40)
+
+        def _d61():
+            # 读回不符（P2 只读回 0 颗 = 空页/没加载）：即使 DRC 零违规也必须未覆盖 + rc=1
+            outp = str(td / "rep49.json")
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, TWO + EXP + ["--out", outp], invoke_ret=ret([]),
+                ensure_parts={"P1": 21, "P2": 0})
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
             doc = _json.loads(Path(outp).read_text(encoding="utf-8"))
             names = [u["pageName"] for u in doc.get("drc_uncovered_pages", [])]
-            return expect(rc == 1 and doc["pass"] is False and names == ["P2"]
-                          and doc["pages"]["P2"]["drc_covered"] is False
-                          and doc["pages"]["P2"]["total"] == 0
-                          and doc["pages"]["P1"]["total"] == 1,
-                          "rc=%s pass=%s uncovered=%s P2total=%s P1total=%s"
-                          % (rc, doc.get("pass"), names,
-                             doc["pages"].get("P2", {}).get("total"),
-                             doc["pages"].get("P1", {}).get("total")))
-        case("D40 main() 两页而 DRC 只查 P1：P2 登记未覆盖且 rc=1（第 42 个缺陷端到端）", _d40)
+            return expect(rc == 1 and doc["pass"] is False and names == ["P2"], "rc=%s names=%s" % (rc, names))
+        case("D61 main() P2 读回 0 颗（空页/没加载）：未覆盖且 rc=1（新判据真正要防的）", _d61)
 
-        def _d41():
-            # 两页都干净但 DRC 查不到任何违规：仍判未覆盖 -> rc=1（不能当通过）
-            p1 = dump("nl41a.json", dict(nl_ok, pageName="P1"))
-            p2 = dump("nl41b.json", dict(nl_ok, pageName="P2"))
+        def _d62():
+            # 多页工程不给 --expect-parts：全部未覆盖 + rc=1（显式要求，不给不许过）
             rc, out, err, calls, exc = e2e_stub.run_main(
-                mod, ["--netlist", p1, p2, "--session", "S"], invoke_ret=ret([]))
+                mod, TWO, invoke_ret=ret([]), ensure_parts=BOTH)
             if exc is not None:
                 return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
-            return expect(rc == 1 and "未被 DRC 覆盖" in out, "rc=%s out=%s" % (rc, out[-300:]))
-        case("D41 main() 两页零违规：无法反推查了哪页，rc=1", _d41)
+            return expect(rc == 1 and out.count("未覆盖") >= 2 and "--expect-parts" in out,
+                          "rc=%s out=%s" % (rc, out[-300:]))
+        case("D62 main() 多页工程不给 --expect-parts：全部未覆盖，rc=1", _d62)
+
+        def _d63():
+            # --expect-parts 格式错：rc=2（输入错误），不能静默当成「没给」
+            bad = []
+            for spec in ("P2", "P2=0", "P2=x", "=48", "P2=-1", "P2="):
+                rc, out, err, calls, exc = e2e_stub.run_main(mod, TWO + ["--expect-parts", spec])
+                if exc is not None or rc != 2 or "输入错误" not in err:
+                    bad.append((spec, rc, exc))
+            return expect(not bad, "bad=%r" % (bad,))
+        case("D63 main() --expect-parts 格式错（缺=、0、非整数、空）：rc=2", _d63)
+
+        # ================= 第 49 个缺陷：布尔门禁是全工程值，按页过滤后不得否决干净页 =================
+        def _d64():
+            # 真实复现（2026-12-11 17:25）：全工程唯一违规是 P1 一条已豁免 warn，P2 过滤后 0 行
+            vs = [vio("warn", "CHECKFLOATPIN", ["U1.9"])]
+            p1 = judge_drc_page(vs, False, allow([("CHECKFLOATPIN", "U1.9")]), "P1", raw_total=1)
+            p2 = judge_drc_page([], False, set(), "P2", raw_total=1)
+            return expect(p1["pass"] and not p1["gate_veto"] and p2["pass"] and not p2["gate_veto"]
+                          and p2["raw_total"] == 1 and p2["total"] == 0,
+                          "P1=%s P2=%s" % ({k: p1[k] for k in ("pass", "gate_veto")}, {k: p2[k] for k in ("pass", "gate_veto", "raw_total", "total")}))
+        case("D64 他页一条已豁免 warn：干净页 0 行不得被门禁否决（真实复现）", _d64)
+
+        def _d65():
+            # 门禁 false 且【整个工程】原始数组为空：仍必须否决（S-07 的本意不变）
+            rep = judge_drc_page([], False, set(), "P2", raw_total=0)
+            return expect((not rep["pass"]) and rep["gate_veto"] and rep["raw_total"] == 0, "得到 %s" % (rep,))
+        case("D65 原始数组也为空且门禁 false：仍否决（S-07 保留）", _d65)
+
+        def _d66():
+            # 他页有【未豁免】违规、本页干净：本页通过（他页的不通过由他页那份数组给出，不重复否决）
+            vs = [vio("error", "NETOBJECTONGRID", ["R1"])]
+            p2 = judge_drc_page([], False, set(), "P2", raw_total=len(vs))
+            p1 = judge_drc_page(vs, False, set(), "P1", raw_total=len(vs))
+            return expect(p2["pass"] and not p2["gate_veto"] and (not p1["pass"]) and p1["hard_errors"] == 1,
+                          "P1=%s P2=%s" % (p1["pass"], p2["pass"]))
+        case("D66 他页有未豁免 error、本页干净：本页通过，他页不通过", _d66)
+
+        def _d67():
+            # raw_total=None（调用方没过滤 / 单页）：与旧行为逐项一致——D16/D29/D30 的语义不变
+            a = judge_drc_page([], False, set(), "P1")
+            b = judge_drc_page([vio("warn", "CHECKFLOATPIN", ["U1.9"])], False, allow([("CHECKFLOATPIN", "U1.9")]), "P1")
+            c = judge_drc_page([vio("warn", "CHECKFLOATPIN", ["U1.9"])], False, set(), "P1")
+            return expect(a["gate_veto"] and (not b["gate_veto"]) and (not c["gate_veto"])
+                          and a["raw_total"] == 0 and b["raw_total"] == 1 and c["raw_total"] == 1,
+                          "a=%s b=%s c=%s" % (a["gate_veto"], b["gate_veto"], c["gate_veto"]))
+        case("D67 不传 raw_total：与旧行为一致（数组空才否决）", _d67)
+
+        def _d68():
+            # raw_total 畸形值不能把否决弄没：负数 / 非整数 / True 一律当作「解释不清」-> 仍否决
+            bad = []
+            for v in (-1, True, "1", 1.5, [1], {}):
+                rep = judge_drc_page([], False, set(), "P2", raw_total=v)
+                if not rep["gate_veto"]:
+                    bad.append(repr(v))
+            return expect(not bad, "这些 raw_total 让空页逃过了门禁否决：%s" % (bad,))
+        case("D68 raw_total 畸形（负数/bool/字符串/浮点/列表）：按解释不清处理，空页仍否决", _d68)
+
+        def _d69():
+            # 2026-12-11 17:25 真实形态端到端：全工程门禁 False，唯一违规是 P1 一条【已豁免】warn，P2 干净。
+            # 第 48 版在这里 rc=1（P2 被门禁否决）。杀 M5「main() 不传 raw_total」：那条变异在其余 68 条下都绿。
+            outp = str(td / "rep69.json")
+            vs = [vio_sheet("warn", "CHECKFLOATPIN", ["U1.9"], P1U)]
+            allowf = str(td / "allow69.json")
+            Path(allowf).write_text(_json.dumps({"items": [{"ref": "U1", "pins": "9"}]}), encoding="utf-8")
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, TWO + EXP + ["--allow-float-from", allowf, "--out", outp],
+                invoke_ret=ret(vs, passed=False), ensure_parts=BOTH)
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            if rc != 0:
+                return (False, "rc=%s（P2 被门禁否决 = 第 49 个缺陷）out=%s err=%s" % (rc, out[-400:], err[-200:]))
+            doc = _json.loads(Path(outp).read_text(encoding="utf-8"))
+            p1, p2 = doc["pages"]["P1"], doc["pages"]["P2"]
+            return expect(doc["pass"] is True and doc["drc_uncovered_pages"] == []
+                          and p1["pass"] is True and p1["gate_veto"] is False and p1["total"] == 1 and p1["allowed_warnings"] == 1
+                          and p2["pass"] is True and p2["gate_veto"] is False and p2["total"] == 0
+                          and p1["gate_boolean"] is False and p2["gate_boolean"] is False
+                          and p1["raw_total"] == 1 and p2["raw_total"] == 1,
+                          "rc=%s P1=%s P2=%s" % (rc, {k: p1.get(k) for k in ("pass", "gate_veto", "total", "raw_total")},
+                                                 {k: p2.get(k) for k in ("pass", "gate_veto", "total", "raw_total")}))
+        case("D69 main() 门禁 False、P1 一条已豁免 warn、P2 干净：两页都通过 rc=0（真实复现端到端，杀 M5）", _d69)
+
+        def _d41():
+            # 两页零违规 + 读回一致：两页都覆盖 -> rc=0（旧版判 rc=1：把干净当没查）
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, TWO + EXP, invoke_ret=ret([]), ensure_parts=BOTH)
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            return expect(rc == 0 and out.count("已覆盖") == 2, "rc=%s out=%s" % (rc, out[-300:]))
+        case("D41 main() 两页零违规且读回一致：两页已覆盖，rc=0（旧版 rc=1 = 假红）", _d41)
 
         def _d42():
             # 页清单读取失败（pagesErr）-> rc=2（少一道证据不能装作有）
@@ -892,7 +1075,7 @@ def _selftest() -> int:
             if exc is not None:
                 return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
             return expect(rc == 0 and "已覆盖" in out, "rc=%s out=%s" % (rc, out[-300:]))
-        case("D43 main() 单页工程干净：已覆盖 -> rc=0（新逻辑不误伤单页）", _d43)
+        case("D43 main() 单页工程干净：已覆盖 -> rc=0（单页不需要 --expect-parts）", _d43)
         def _d44():
             # 归属未知的违规必须在 main() 层被算进本页（MD8 挖出：D34 只测纯函数，
             # 测不到 main() 里 mine_strict = mine + unknown 这一行被删掉）

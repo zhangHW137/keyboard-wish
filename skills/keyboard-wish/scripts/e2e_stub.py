@@ -27,10 +27,12 @@ import io
 
 
 def run_main(mod, argv, invoke_ret=None, invoke_exc=None, ensure_exc=None,
-             find_cli_ret="STUB-CLI", invoke_rets=None, entry="main"):
+             find_cli_ret="STUB-CLI", invoke_rets=None, entry="main", ensure_parts=None):
     """打桩后调用 mod.<entry>(argv)。
 
     invoke_rets：可选的「按调用次序返回不同结果」列表；给了就优先于 invoke_ret。
+    ensure_parts：可选 {页名: part 数}。给了，ensure_sch_active 桩的返回里就带 parts=<数>（缺的页为 None）；
+      不给则【不带】parts 字段 —— 与真实接口「没读回」同形态（第 48 个缺陷：sch_drc 的覆盖判据靠它）。
     返回 (rc, out, err, calls, exc)：rc/exc 在 main 抛异常时分别为 None / 异常对象。
     """
     calls = []
@@ -51,7 +53,10 @@ def run_main(mod, argv, invoke_ret=None, invoke_exc=None, ensure_exc=None,
         calls.append({"ensure": page_name})
         if ensure_exc is not None:
             raise ensure_exc
-        return {"ok": True, "pageName": page_name}
+        r = {"ok": True, "pageName": page_name}
+        if ensure_parts is not None:
+            r["parts"] = ensure_parts.get(page_name)       # 没列的页 -> None：读不回器件数
+        return r
 
     saved = {}
     for name, fn in (("find_cli", fake_find_cli), ("invoke", fake_invoke),

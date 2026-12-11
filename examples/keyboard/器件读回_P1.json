@@ -1,9 +1,9 @@
 {
  "J1": {
-  "primitiveId": "2d1bc879538c8ed4",
+  "primitiveId": "defbc9638e3c0efb",
   "designator": "J1",
   "x": 90,
-  "y": 715,
+  "y": 705,
   "rotation": 0,
   "mirror": false,
   "subPartName": "TYPE-C-31-M-12.1",
@@ -38,131 +38,131 @@
    "Name": "={Manufacturer Part}",
    "Description": "连接器类型:Type-C;协议标准:-;公母:母;安装方式:卧贴;触点数量:16P;端口数量:1;额定电流 - 电源:5A;工作温度:-30℃~+80℃;",
    "Device": "24df0f8987f5b1e8",
-   "Unique ID": "gge65",
+   "Unique ID": "gge70",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "2d1bc879538c8ed4-e4",
+    "pinId": "defbc9638e3c0efb-e4",
     "pinNumber": "A1B12",
     "pinName": "GND",
-    "x": 55,
-    "y": 770
-   },
-   {
-    "pinId": "2d1bc879538c8ed4-e8",
-    "pinNumber": "A4B9",
-    "pinName": "VBUS",
     "x": 55,
     "y": 760
    },
    {
-    "pinId": "2d1bc879538c8ed4-e12",
-    "pinNumber": "B8",
-    "pinName": "SBU2",
+    "pinId": "defbc9638e3c0efb-e8",
+    "pinNumber": "A4B9",
+    "pinName": "VBUS",
     "x": 55,
     "y": 750
    },
    {
-    "pinId": "2d1bc879538c8ed4-e16",
-    "pinNumber": "A5",
-    "pinName": "CC1",
+    "pinId": "defbc9638e3c0efb-e12",
+    "pinNumber": "B8",
+    "pinName": "SBU2",
     "x": 55,
     "y": 740
    },
    {
-    "pinId": "2d1bc879538c8ed4-e20",
-    "pinNumber": "B7",
-    "pinName": "DN2",
+    "pinId": "defbc9638e3c0efb-e16",
+    "pinNumber": "A5",
+    "pinName": "CC1",
     "x": 55,
     "y": 730
    },
    {
-    "pinId": "2d1bc879538c8ed4-e24",
-    "pinNumber": "A6",
-    "pinName": "DP1",
+    "pinId": "defbc9638e3c0efb-e20",
+    "pinNumber": "B7",
+    "pinName": "DN2",
     "x": 55,
     "y": 720
    },
    {
-    "pinId": "2d1bc879538c8ed4-e28",
-    "pinNumber": "A7",
-    "pinName": "DN1",
+    "pinId": "defbc9638e3c0efb-e24",
+    "pinNumber": "A6",
+    "pinName": "DP1",
     "x": 55,
     "y": 710
    },
    {
-    "pinId": "2d1bc879538c8ed4-e32",
-    "pinNumber": "B6",
-    "pinName": "DP2",
+    "pinId": "defbc9638e3c0efb-e28",
+    "pinNumber": "A7",
+    "pinName": "DN1",
     "x": 55,
     "y": 700
    },
    {
-    "pinId": "2d1bc879538c8ed4-e36",
+    "pinId": "defbc9638e3c0efb-e32",
+    "pinNumber": "B6",
+    "pinName": "DP2",
+    "x": 55,
+    "y": 690
+   },
+   {
+    "pinId": "defbc9638e3c0efb-e36",
     "pinNumber": "A8",
     "pinName": "SBU1",
     "x": 55,
-    "y": 690
+    "y": 680
    },
    {
-    "pinId": "2d1bc879538c8ed4-e40",
+    "pinId": "defbc9638e3c0efb-e40",
     "pinNumber": "B5",
     "pinName": "CC2",
     "x": 55,
-    "y": 680
+    "y": 670
    },
    {
-    "pinId": "2d1bc879538c8ed4-e44",
+    "pinId": "defbc9638e3c0efb-e44",
     "pinNumber": "B4A9",
     "pinName": "VBUS",
     "x": 55,
-    "y": 670
-   },
-   {
-    "pinId": "2d1bc879538c8ed4-e48",
-    "pinNumber": "B1A12",
-    "pinName": "GND",
-    "x": 55,
     "y": 660
    },
    {
-    "pinId": "2d1bc879538c8ed4-e52",
-    "pinNumber": "4",
-    "pinName": "EH",
-    "x": 125,
-    "y": 690
+    "pinId": "defbc9638e3c0efb-e48",
+    "pinNumber": "B1A12",
+    "pinName": "GND",
+    "x": 55,
+    "y": 650
    },
    {
-    "pinId": "2d1bc879538c8ed4-e56",
-    "pinNumber": "3",
+    "pinId": "defbc9638e3c0efb-e52",
+    "pinNumber": "4",
     "pinName": "EH",
     "x": 125,
     "y": 680
    },
    {
-    "pinId": "2d1bc879538c8ed4-e60",
-    "pinNumber": "2",
+    "pinId": "defbc9638e3c0efb-e56",
+    "pinNumber": "3",
     "pinName": "EH",
     "x": 125,
     "y": 670
    },
    {
-    "pinId": "2d1bc879538c8ed4-e64",
-    "pinNumber": "1",
+    "pinId": "defbc9638e3c0efb-e60",
+    "pinNumber": "2",
     "pinName": "EH",
     "x": 125,
     "y": 660
+   },
+   {
+    "pinId": "defbc9638e3c0efb-e64",
+    "pinNumber": "1",
+    "pinName": "EH",
+    "x": 125,
+    "y": 650
    }
   ]
  },
  "R5": {
-  "primitiveId": "f37b12cb728da06c",
+  "primitiveId": "7b1ba71acbe2848e",
   "designator": "R5",
-  "x": 190,
-  "y": 765,
+  "x": 230,
+  "y": 770,
   "rotation": 0,
   "mirror": false,
   "subPartName": "0805W8F5101T5E.1",
@@ -193,33 +193,33 @@
    "Name": "={Value}",
    "Description": "电阻类型:厚膜电阻;阻值:5.1kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;",
    "Device": "15b1908292c35561",
-   "Unique ID": "gge66",
+   "Unique ID": "gge71",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "f37b12cb728da06c-e3",
+    "pinId": "7b1ba71acbe2848e-e3",
     "pinNumber": "2",
     "pinName": "2",
-    "x": 210,
-    "y": 765
+    "x": 250,
+    "y": 770
    },
    {
-    "pinId": "f37b12cb728da06c-e7",
+    "pinId": "7b1ba71acbe2848e-e7",
     "pinNumber": "1",
     "pinName": "1",
-    "x": 170,
-    "y": 765
+    "x": 210,
+    "y": 770
    }
   ]
  },
  "R6": {
-  "primitiveId": "fa71af157d9771b1",
+  "primitiveId": "4bb342409b477de6",
   "designator": "R6",
-  "x": 190,
-  "y": 745,
+  "x": 230,
+  "y": 730,
   "rotation": 0,
   "mirror": false,
   "subPartName": "0805W8F5101T5E.1",
@@ -250,33 +250,33 @@
    "Name": "={Value}",
    "Description": "电阻类型:厚膜电阻;阻值:5.1kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;",
    "Device": "15b1908292c35561",
-   "Unique ID": "gge67",
+   "Unique ID": "gge72",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "fa71af157d9771b1-e3",
+    "pinId": "4bb342409b477de6-e3",
     "pinNumber": "2",
     "pinName": "2",
-    "x": 210,
-    "y": 745
+    "x": 250,
+    "y": 730
    },
    {
-    "pinId": "fa71af157d9771b1-e7",
+    "pinId": "4bb342409b477de6-e7",
     "pinNumber": "1",
     "pinName": "1",
-    "x": 170,
-    "y": 745
+    "x": 210,
+    "y": 730
    }
   ]
  },
  "R2": {
-  "primitiveId": "91fc046fe4b67bb3",
+  "primitiveId": "8fb3819d67040d46",
   "designator": "R2",
-  "x": 190,
-  "y": 710,
+  "x": 230,
+  "y": 700,
   "rotation": 0,
   "mirror": false,
   "subPartName": "0805W8F1002T5E.1",
@@ -307,33 +307,33 @@
    "Name": "={Value}",
    "Description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;",
    "Device": "96625c9051d10f7c",
-   "Unique ID": "gge68",
+   "Unique ID": "gge73",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "91fc046fe4b67bb3-e3",
+    "pinId": "8fb3819d67040d46-e3",
     "pinNumber": "2",
     "pinName": "2",
-    "x": 210,
-    "y": 710
+    "x": 250,
+    "y": 700
    },
    {
-    "pinId": "91fc046fe4b67bb3-e7",
+    "pinId": "8fb3819d67040d46-e7",
     "pinNumber": "1",
     "pinName": "1",
-    "x": 170,
-    "y": 710
+    "x": 210,
+    "y": 700
    }
   ]
  },
  "R3": {
-  "primitiveId": "7b5a0495d59f00ae",
+  "primitiveId": "64bbefeea37a75ec",
   "designator": "R3",
-  "x": 190,
-  "y": 690,
+  "x": 230,
+  "y": 660,
   "rotation": 0,
   "mirror": false,
   "subPartName": "0805W8F1002T5E.1",
@@ -364,116 +364,109 @@
    "Name": "={Value}",
    "Description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;",
    "Device": "96625c9051d10f7c",
-   "Unique ID": "gge69",
+   "Unique ID": "gge74",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "7b5a0495d59f00ae-e3",
+    "pinId": "64bbefeea37a75ec-e3",
     "pinNumber": "2",
     "pinName": "2",
-    "x": 210,
-    "y": 690
+    "x": 250,
+    "y": 660
    },
    {
-    "pinId": "7b5a0495d59f00ae-e7",
+    "pinId": "64bbefeea37a75ec-e7",
     "pinNumber": "1",
     "pinName": "1",
-    "x": 170,
-    "y": 690
+    "x": 210,
+    "y": 660
    }
   ]
  },
  "U2": {
-  "primitiveId": "eeb9f8b98b44dfce",
+  "primitiveId": "141d05311a6eec96",
   "designator": "U2",
   "x": 560,
   "y": 730,
   "rotation": 0,
   "mirror": false,
-  "subPartName": "ME6211C33M5G-N.1",
+  "subPartName": "",
   "properties": {
-   "LCSC Part Name": "3.3V 500mA 6V",
-   "Supplier Part": "C82942",
-   "Manufacturer": "MICRONE(南京微盟)",
-   "Manufacturer Part": "ME6211C33M5G-N",
-   "Supplier Footprint": "SOT-23-5",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/ME6211C33M5G-N/84106.html",
+   "LCSC Part Name": "3.3V 1A 15V",
+   "Supplier Part": "C6186",
+   "Manufacturer": "Advanced Monolithic Systems",
+   "Manufacturer Part": "AMS1117-3.3",
+   "Supplier Footprint": "SOT-223",
+   "JLCPCB Part Class": "Basic Part",
+   "Datasheet": "https://item.szlcsc.com/datasheet/AMS1117-3.3/6652.html",
    "Supplier": "LCSC",
    "Add into BOM": "yes",
    "Convert to PCB": "yes",
-   "Symbol": "ba222add31498690",
+   "Symbol": "8501fc7a97e327fe",
    "Designator": "U2",
-   "Footprint": "298216be75d5b76b",
-   "3D Model": "0a2a1b8f50944f73965918ad6e5fe167",
-   "3D Model Title": "SOT-23-5_L2.9-W1.6-H1.1-LS2.8-P0.95",
-   "3D Model Transform": "118.60433,114.173,0,90,0,0,0.0005,0.0005,0",
+   "Footprint": "5c46c255a442c680",
+   "3D Model": "925194bf9823436183a3e0b978a8d076",
+   "3D Model Title": "SOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.30",
+   "3D Model Transform": "279.89794,255.905,0,180,0,0,-3.9385,-0.0005,0",
    "Output Configuration": "正极",
-   "Voltage - Supply": "6V",
+   "Voltage - Supply": "15V",
    "Output Voltage": "3.3V",
-   "Output Current": "500mA",
-   "Power Supply Rejection Ratio (PSRR)": "70dB@(1kHz)",
-   "Voltage Dropout": "120mV@(100mA)",
-   "standby current": "60uA",
-   "Noise": "50uVrms",
-   "Features": "使能控制；短路保护；过流保护",
-   "Operating Temperature": "-40℃~+150℃",
+   "Output Current": "1A",
+   "Power Supply Rejection Ratio (PSRR)": "72dB@(120Hz)",
+   "Voltage Dropout": "1.1V@(800mA)",
+   "standby current": "5mA",
+   "Noise": "0.003%Vout",
+   "Features": "短路保护；热关断；过流保护",
+   "Operating Temperature": "-40℃~+125℃",
    "Output Type": "固定",
    "Number of Outputs": "1",
-   "Name": "={Manufacturer Part}",
-   "Description": "输出极性:正极;工作电压:6V;输出电压:3.3V;输出电流:500mA;电源纹波抑制比(PSRR):70dB@(1kHz);输出类型:固定;",
-   "Device": "6c1b34cce7031e15",
-   "Unique ID": "gge70",
+   "Name": "AMS1117-3.3",
+   "Description": "输出极性:正极;工作电压:15V;输出电压:3.3V;输出电流:1A;电源纹波抑制比(PSRR):72dB@(120Hz);输出类型:固定;",
+   "Device": "a09e31e796807450",
+   "Unique ID": "gge75",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "eeb9f8b98b44dfce-e6",
+    "pinId": "141d05311a6eec96-e2",
     "pinNumber": "1",
-    "pinName": "VIN",
-    "x": 510,
+    "pinName": "GND",
+    "x": 515,
     "y": 740
    },
    {
-    "pinId": "eeb9f8b98b44dfce-e10",
+    "pinId": "141d05311a6eec96-e6",
     "pinNumber": "2",
-    "pinName": "VSS",
-    "x": 510,
+    "pinName": "VOUT",
+    "x": 515,
     "y": 730
    },
    {
-    "pinId": "eeb9f8b98b44dfce-e14",
+    "pinId": "141d05311a6eec96-e10",
     "pinNumber": "3",
-    "pinName": "CE",
-    "x": 510,
+    "pinName": "VIN",
+    "x": 515,
     "y": 720
    },
    {
-    "pinId": "eeb9f8b98b44dfce-e18",
+    "pinId": "141d05311a6eec96-e14",
     "pinNumber": "4",
-    "pinName": "NC",
-    "x": 610,
-    "y": 720
-   },
-   {
-    "pinId": "eeb9f8b98b44dfce-e22",
-    "pinNumber": "5",
     "pinName": "VOUT",
-    "x": 610,
-    "y": 740
+    "x": 605,
+    "y": 730
    }
   ]
  },
  "C1": {
-  "primitiveId": "11ffa6335b4937d7",
+  "primitiveId": "e8ee35ccec973e6f",
   "designator": "C1",
   "x": 470,
-  "y": 700,
+  "y": 710,
   "rotation": 0,
   "mirror": false,
   "subPartName": "CL21B104KBCNNNC.1",
@@ -501,33 +494,33 @@
    "Name": "={Value}",
    "Description": "容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;",
    "Device": "59869292cfc3a120",
-   "Unique ID": "gge71",
+   "Unique ID": "gge76",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "11ffa6335b4937d7-e4",
+    "pinId": "e8ee35ccec973e6f-e4",
     "pinNumber": "2",
     "pinName": "2",
     "x": 490,
-    "y": 700
+    "y": 710
    },
    {
-    "pinId": "11ffa6335b4937d7-e10",
+    "pinId": "e8ee35ccec973e6f-e10",
     "pinNumber": "1",
     "pinName": "1",
     "x": 450,
-    "y": 700
+    "y": 710
    }
   ]
  },
  "C2": {
-  "primitiveId": "6b3916673a997ef0",
+  "primitiveId": "149e7857795d4324",
   "designator": "C2",
   "x": 470,
-  "y": 680,
+  "y": 670,
   "rotation": 0,
   "mirror": false,
   "subPartName": "CL21B104KBCNNNC.1",
@@ -555,30 +548,84 @@
    "Name": "={Value}",
    "Description": "容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;",
    "Device": "59869292cfc3a120",
-   "Unique ID": "gge72",
+   "Unique ID": "gge77",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "6b3916673a997ef0-e4",
+    "pinId": "149e7857795d4324-e4",
     "pinNumber": "2",
     "pinName": "2",
     "x": 490,
-    "y": 680
+    "y": 670
    },
    {
-    "pinId": "6b3916673a997ef0-e10",
+    "pinId": "149e7857795d4324-e10",
     "pinNumber": "1",
     "pinName": "1",
     "x": 450,
-    "y": 680
+    "y": 670
+   }
+  ]
+ },
+ "C6": {
+  "primitiveId": "1f51c96c1074cb55",
+  "designator": "C6",
+  "x": 470,
+  "y": 630,
+  "rotation": 0,
+  "mirror": false,
+  "subPartName": "CL21A106KAYNNNE.1",
+  "properties": {
+   "LCSC Part Name": "10uF ±10% 25V",
+   "Supplier Part": "C15850",
+   "Manufacturer": "SAMSUNG(三星)",
+   "Manufacturer Part": "CL21A106KAYNNNE",
+   "Supplier Footprint": "0805",
+   "JLCPCB Part Class": "Basic Part",
+   "Datasheet": "https://item.szlcsc.com/datasheet/CL21A106KAYNNNE/16532.html",
+   "Supplier": "LCSC",
+   "Add into BOM": "yes",
+   "Convert to PCB": "yes",
+   "Symbol": "f85c833c9b477c6a",
+   "Designator": "C6",
+   "Footprint": "ab9c3c239d7f3931",
+   "3D Model": "1ba041120af144c991958decab20d241",
+   "3D Model Title": "C0805_L2.0-W1.3-H1.3",
+   "3D Model Transform": "78.74,51.181,0,0,0,0,0,0.0005,0",
+   "Value": "10uF",
+   "Tolerance": "±10%",
+   "Voltage Rating": "25V",
+   "Temperature Coefficient": "X5R",
+   "Name": "={Value}",
+   "Description": "容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;",
+   "Device": "ef655e9e431aacdf",
+   "Unique ID": "gge78",
+   "Reuse Block": "",
+   "Group ID": "",
+   "Channel ID": ""
+  },
+  "pins": [
+   {
+    "pinId": "1f51c96c1074cb55-e4",
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 490,
+    "y": 630
+   },
+   {
+    "pinId": "1f51c96c1074cb55-e10",
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 450,
+    "y": 630
    }
   ]
  },
  "C3": {
-  "primitiveId": "008d308fb449ec1d",
+  "primitiveId": "675ec3a1ec2ccf2f",
   "designator": "C3",
   "x": 650,
   "y": 700,
@@ -609,21 +656,21 @@
    "Name": "={Value}",
    "Description": "容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;",
    "Device": "ef655e9e431aacdf",
-   "Unique ID": "gge73",
+   "Unique ID": "gge79",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "008d308fb449ec1d-e4",
+    "pinId": "675ec3a1ec2ccf2f-e4",
     "pinNumber": "2",
     "pinName": "2",
     "x": 670,
     "y": 700
    },
    {
-    "pinId": "008d308fb449ec1d-e10",
+    "pinId": "675ec3a1ec2ccf2f-e10",
     "pinNumber": "1",
     "pinName": "1",
     "x": 630,
@@ -632,10 +679,10 @@
   ]
  },
  "C5": {
-  "primitiveId": "7332671f3f23d0c4",
+  "primitiveId": "16cf69fe199b7200",
   "designator": "C5",
   "x": 650,
-  "y": 680,
+  "y": 660,
   "rotation": 0,
   "mirror": false,
   "subPartName": "CL21B104KBCNNNC.1",
@@ -663,33 +710,33 @@
    "Name": "={Value}",
    "Description": "容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;",
    "Device": "59869292cfc3a120",
-   "Unique ID": "gge74",
+   "Unique ID": "gge80",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "7332671f3f23d0c4-e4",
+    "pinId": "16cf69fe199b7200-e4",
     "pinNumber": "2",
     "pinName": "2",
     "x": 670,
-    "y": 680
+    "y": 660
    },
    {
-    "pinId": "7332671f3f23d0c4-e10",
+    "pinId": "16cf69fe199b7200-e10",
     "pinNumber": "1",
     "pinName": "1",
     "x": 630,
-    "y": 680
+    "y": 660
    }
   ]
  },
  "R1": {
-  "primitiveId": "96a7ac9fb7ae4812",
+  "primitiveId": "cd4ecdee9eb5ae80",
   "designator": "R1",
-  "x": 470,
-  "y": 650,
+  "x": 770,
+  "y": 680,
   "rotation": 0,
   "mirror": false,
   "subPartName": "0805W8F1002T5E.1",
@@ -720,33 +767,33 @@
    "Name": "={Value}",
    "Description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;",
    "Device": "96625c9051d10f7c",
-   "Unique ID": "gge75",
+   "Unique ID": "gge81",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "96a7ac9fb7ae4812-e3",
+    "pinId": "cd4ecdee9eb5ae80-e3",
     "pinNumber": "2",
     "pinName": "2",
-    "x": 490,
-    "y": 650
+    "x": 790,
+    "y": 680
    },
    {
-    "pinId": "96a7ac9fb7ae4812-e7",
+    "pinId": "cd4ecdee9eb5ae80-e7",
     "pinNumber": "1",
     "pinName": "1",
-    "x": 450,
-    "y": 650
+    "x": 750,
+    "y": 680
    }
   ]
  },
  "C4": {
-  "primitiveId": "34fb8351d50f77d5",
+  "primitiveId": "733081910eca9b2b",
   "designator": "C4",
-  "x": 650,
-  "y": 650,
+  "x": 770,
+  "y": 630,
   "rotation": 0,
   "mirror": false,
   "subPartName": "CL21A106KAYNNNE.1",
@@ -774,30 +821,30 @@
    "Name": "={Value}",
    "Description": "容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;",
    "Device": "ef655e9e431aacdf",
-   "Unique ID": "gge76",
+   "Unique ID": "gge82",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "34fb8351d50f77d5-e4",
+    "pinId": "733081910eca9b2b-e4",
     "pinNumber": "2",
     "pinName": "2",
-    "x": 670,
-    "y": 650
+    "x": 790,
+    "y": 630
    },
    {
-    "pinId": "34fb8351d50f77d5-e10",
+    "pinId": "733081910eca9b2b-e10",
     "pinNumber": "1",
     "pinName": "1",
-    "x": 630,
-    "y": 650
+    "x": 750,
+    "y": 630
    }
   ]
  },
  "U1": {
-  "primitiveId": "32fab2494790d55a",
+  "primitiveId": "8986ce0c67a32d74",
   "designator": "U1",
   "x": 220,
   "y": 440,
@@ -834,294 +881,294 @@
    "Name": "={Value}",
    "Description": "核心芯片:ESP32-S3R8;频率:2.4GHz;天线形式:板载PCB天线;发射功率:20.5dBm;接收灵敏度:-103.5dBm;",
    "Device": "ec23af7f66fc3daa",
-   "Unique ID": "gge77",
+   "Unique ID": "gge83",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "32fab2494790d55a-e5",
+    "pinId": "8986ce0c67a32d74-e5",
     "pinNumber": "1",
     "pinName": "GND",
     "x": 135,
     "y": 485
    },
    {
-    "pinId": "32fab2494790d55a-e9",
+    "pinId": "8986ce0c67a32d74-e9",
     "pinNumber": "2",
     "pinName": "3V3",
     "x": 135,
     "y": 475
    },
    {
-    "pinId": "32fab2494790d55a-e13",
+    "pinId": "8986ce0c67a32d74-e13",
     "pinNumber": "3",
     "pinName": "EN",
     "x": 135,
     "y": 465
    },
    {
-    "pinId": "32fab2494790d55a-e17",
+    "pinId": "8986ce0c67a32d74-e17",
     "pinNumber": "4",
     "pinName": "IO4",
     "x": 135,
     "y": 455
    },
    {
-    "pinId": "32fab2494790d55a-e21",
+    "pinId": "8986ce0c67a32d74-e21",
     "pinNumber": "5",
     "pinName": "IO5",
     "x": 135,
     "y": 445
    },
    {
-    "pinId": "32fab2494790d55a-e25",
+    "pinId": "8986ce0c67a32d74-e25",
     "pinNumber": "6",
     "pinName": "IO6",
     "x": 135,
     "y": 435
    },
    {
-    "pinId": "32fab2494790d55a-e29",
+    "pinId": "8986ce0c67a32d74-e29",
     "pinNumber": "7",
     "pinName": "IO7",
     "x": 135,
     "y": 425
    },
    {
-    "pinId": "32fab2494790d55a-e33",
+    "pinId": "8986ce0c67a32d74-e33",
     "pinNumber": "8",
     "pinName": "IO15",
     "x": 135,
     "y": 415
    },
    {
-    "pinId": "32fab2494790d55a-e37",
+    "pinId": "8986ce0c67a32d74-e37",
     "pinNumber": "9",
     "pinName": "IO16",
     "x": 135,
     "y": 405
    },
    {
-    "pinId": "32fab2494790d55a-e41",
+    "pinId": "8986ce0c67a32d74-e41",
     "pinNumber": "10",
     "pinName": "IO17",
     "x": 135,
     "y": 395
    },
    {
-    "pinId": "32fab2494790d55a-e45",
+    "pinId": "8986ce0c67a32d74-e45",
     "pinNumber": "11",
     "pinName": "IO18",
     "x": 135,
     "y": 385
    },
    {
-    "pinId": "32fab2494790d55a-e49",
+    "pinId": "8986ce0c67a32d74-e49",
     "pinNumber": "12",
     "pinName": "IO8",
     "x": 135,
     "y": 375
    },
    {
-    "pinId": "32fab2494790d55a-e53",
+    "pinId": "8986ce0c67a32d74-e53",
     "pinNumber": "13",
     "pinName": "IO19",
     "x": 135,
     "y": 365
    },
    {
-    "pinId": "32fab2494790d55a-e57",
+    "pinId": "8986ce0c67a32d74-e57",
     "pinNumber": "14",
     "pinName": "IO20",
     "x": 135,
     "y": 355
    },
    {
-    "pinId": "32fab2494790d55a-e61",
+    "pinId": "8986ce0c67a32d74-e61",
     "pinNumber": "15",
     "pinName": "IO3",
     "x": 170,
     "y": 300
    },
    {
-    "pinId": "32fab2494790d55a-e65",
+    "pinId": "8986ce0c67a32d74-e65",
     "pinNumber": "16",
     "pinName": "IO46",
     "x": 180,
     "y": 300
    },
    {
-    "pinId": "32fab2494790d55a-e69",
+    "pinId": "8986ce0c67a32d74-e69",
     "pinNumber": "17",
     "pinName": "IO9",
     "x": 190,
     "y": 300
    },
    {
-    "pinId": "32fab2494790d55a-e73",
+    "pinId": "8986ce0c67a32d74-e73",
     "pinNumber": "18",
     "pinName": "IO10",
     "x": 200,
     "y": 300
    },
    {
-    "pinId": "32fab2494790d55a-e77",
+    "pinId": "8986ce0c67a32d74-e77",
     "pinNumber": "19",
     "pinName": "IO11",
     "x": 210,
     "y": 300
    },
    {
-    "pinId": "32fab2494790d55a-e81",
+    "pinId": "8986ce0c67a32d74-e81",
     "pinNumber": "20",
     "pinName": "IO12",
     "x": 220,
     "y": 300
    },
    {
-    "pinId": "32fab2494790d55a-e85",
+    "pinId": "8986ce0c67a32d74-e85",
     "pinNumber": "21",
     "pinName": "IO13",
     "x": 230,
     "y": 300
    },
    {
-    "pinId": "32fab2494790d55a-e89",
+    "pinId": "8986ce0c67a32d74-e89",
     "pinNumber": "22",
     "pinName": "IO14",
     "x": 240,
     "y": 300
    },
    {
-    "pinId": "32fab2494790d55a-e93",
+    "pinId": "8986ce0c67a32d74-e93",
     "pinNumber": "23",
     "pinName": "IO21",
     "x": 250,
     "y": 300
    },
    {
-    "pinId": "32fab2494790d55a-e97",
+    "pinId": "8986ce0c67a32d74-e97",
     "pinNumber": "24",
     "pinName": "IO47",
     "x": 260,
     "y": 300
    },
    {
-    "pinId": "32fab2494790d55a-e101",
+    "pinId": "8986ce0c67a32d74-e101",
     "pinNumber": "25",
     "pinName": "IO48",
     "x": 270,
     "y": 300
    },
    {
-    "pinId": "32fab2494790d55a-e105",
+    "pinId": "8986ce0c67a32d74-e105",
     "pinNumber": "26",
     "pinName": "IO45",
     "x": 280,
     "y": 300
    },
    {
-    "pinId": "32fab2494790d55a-e109",
+    "pinId": "8986ce0c67a32d74-e109",
     "pinNumber": "27",
     "pinName": "IO0",
     "x": 305,
     "y": 355
    },
    {
-    "pinId": "32fab2494790d55a-e113",
+    "pinId": "8986ce0c67a32d74-e113",
     "pinNumber": "28",
     "pinName": "IO35",
     "x": 305,
     "y": 365
    },
    {
-    "pinId": "32fab2494790d55a-e117",
+    "pinId": "8986ce0c67a32d74-e117",
     "pinNumber": "29",
     "pinName": "IO36",
     "x": 305,
     "y": 375
    },
    {
-    "pinId": "32fab2494790d55a-e121",
+    "pinId": "8986ce0c67a32d74-e121",
     "pinNumber": "30",
     "pinName": "IO37",
     "x": 305,
     "y": 385
    },
    {
-    "pinId": "32fab2494790d55a-e125",
+    "pinId": "8986ce0c67a32d74-e125",
     "pinNumber": "31",
     "pinName": "IO38",
     "x": 305,
     "y": 395
    },
    {
-    "pinId": "32fab2494790d55a-e129",
+    "pinId": "8986ce0c67a32d74-e129",
     "pinNumber": "32",
     "pinName": "IO39",
     "x": 305,
     "y": 405
    },
    {
-    "pinId": "32fab2494790d55a-e133",
+    "pinId": "8986ce0c67a32d74-e133",
     "pinNumber": "33",
     "pinName": "IO40",
     "x": 305,
     "y": 415
    },
    {
-    "pinId": "32fab2494790d55a-e137",
+    "pinId": "8986ce0c67a32d74-e137",
     "pinNumber": "34",
     "pinName": "IO41",
     "x": 305,
     "y": 425
    },
    {
-    "pinId": "32fab2494790d55a-e141",
+    "pinId": "8986ce0c67a32d74-e141",
     "pinNumber": "35",
     "pinName": "IO42",
     "x": 305,
     "y": 435
    },
    {
-    "pinId": "32fab2494790d55a-e145",
+    "pinId": "8986ce0c67a32d74-e145",
     "pinNumber": "36",
     "pinName": "RXD0",
     "x": 305,
     "y": 445
    },
    {
-    "pinId": "32fab2494790d55a-e149",
+    "pinId": "8986ce0c67a32d74-e149",
     "pinNumber": "37",
     "pinName": "TXD0",
     "x": 305,
     "y": 455
    },
    {
-    "pinId": "32fab2494790d55a-e153",
+    "pinId": "8986ce0c67a32d74-e153",
     "pinNumber": "38",
     "pinName": "IO2",
     "x": 305,
     "y": 465
    },
    {
-    "pinId": "32fab2494790d55a-e157",
+    "pinId": "8986ce0c67a32d74-e157",
     "pinNumber": "39",
     "pinName": "IO1",
     "x": 305,
     "y": 475
    },
    {
-    "pinId": "32fab2494790d55a-e161",
+    "pinId": "8986ce0c67a32d74-e161",
     "pinNumber": "40",
     "pinName": "GND",
     "x": 305,
     "y": 485
    },
    {
-    "pinId": "32fab2494790d55a-e165",
+    "pinId": "8986ce0c67a32d74-e165",
     "pinNumber": "41",
     "pinName": "GND",
     "x": 305,
@@ -1129,156 +1176,364 @@
    }
   ]
  },
- "U3": {
-  "primitiveId": "45631ba023600411",
-  "designator": "U3",
-  "x": 600,
-  "y": 470,
+ "TP1": {
+  "primitiveId": "46d2f4930039607c",
+  "designator": "TP1",
+  "x": 70,
+  "y": 330,
   "rotation": 0,
   "mirror": false,
-  "subPartName": "BCR401UE6327HTSA1.1",
+  "subPartName": "Test-Point.1",
   "properties": {
-   "LCSC Part Name": "输出65mA",
-   "Supplier Part": "C152631",
-   "Manufacturer": "Infineon(英飞凌)",
-   "Manufacturer Part": "BCR401UE6327",
-   "Supplier Footprint": "SC-74-6",
+   "Symbol": "816dad814317c00b",
+   "Device": "",
+   "Unique ID": "gge84",
+   "Footprint": "",
+   "Designator": "TP1",
+   "Name": "",
+   "3D Model": "",
+   "3D Model Title": "",
+   "3D Model Transform": "",
+   "Description": "Test Point 测试点",
+   "Reuse Block": "",
+   "Group ID": "",
+   "Channel ID": "",
+   "Add into BOM": "no",
+   "Convert to PCB": "yes",
+   "Manufacturer": "",
+   "Manufacturer Part": "",
+   "Supplier": "",
+   "Supplier Part": "",
+   "PCB Layer": "Default"
+  },
+  "pins": [
+   {
+    "pinId": "46d2f4930039607c-e24",
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 70,
+    "y": 330
+   }
+  ]
+ },
+ "TP2": {
+  "primitiveId": "19ea3105b417e507",
+  "designator": "TP2",
+  "x": 110,
+  "y": 330,
+  "rotation": 0,
+  "mirror": false,
+  "subPartName": "Test-Point.1",
+  "properties": {
+   "Symbol": "816dad814317c00b",
+   "Device": "",
+   "Unique ID": "gge85",
+   "Footprint": "",
+   "Designator": "TP2",
+   "Name": "",
+   "3D Model": "",
+   "3D Model Title": "",
+   "3D Model Transform": "",
+   "Description": "Test Point 测试点",
+   "Reuse Block": "",
+   "Group ID": "",
+   "Channel ID": "",
+   "Add into BOM": "no",
+   "Convert to PCB": "yes",
+   "Manufacturer": "",
+   "Manufacturer Part": "",
+   "Supplier": "",
+   "Supplier Part": "",
+   "PCB Layer": "Default"
+  },
+  "pins": [
+   {
+    "pinId": "19ea3105b417e507-e24",
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 110,
+    "y": 330
+   }
+  ]
+ },
+ "U3": {
+  "primitiveId": "7b6cf1c1ec92369b",
+  "designator": "U3",
+  "x": 600,
+  "y": 490,
+  "rotation": 0,
+  "mirror": false,
+  "subPartName": "BCR401UW6-7.1",
+  "properties": {
+   "LCSC Part Name": "10至100mA LED恒流调节器",
+   "Supplier Part": "C2678522",
+   "Manufacturer": "DIODES(美台)",
+   "Manufacturer Part": "BCR401UW6-7",
+   "Supplier Footprint": "SOT-26",
    "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/BCR401UE6327/163971.html",
+   "Datasheet": "https://item.szlcsc.com/datasheet/BCR401UW6-7/2770439.html",
    "Supplier": "LCSC",
    "Add into BOM": "yes",
    "Convert to PCB": "yes",
-   "Symbol": "7009b5b6de552508",
+   "Symbol": "bb454ca95168a4c1",
    "Designator": "U3",
-   "Footprint": "fd047e267cae6154",
-   "3D Model": "179ee2e61c054293bf7e750d5b2d7468",
-   "3D Model Title": "SC-74-6_L2.9-W1.6-P0.95-LS2.5-BR",
-   "3D Model Transform": "114.173,98.425,0,0,0,0,0,0,0",
+   "Footprint": "045380df2ecb9621",
+   "3D Model": "7ffc67f91d2541deb2e9c0350bf1424b",
+   "3D Model Title": "SOT-26_L3.0-W1.6-P0.95-LS2.8-BL",
+   "3D Model Transform": "118.11,110.236,0,0,0,0,0,0,0",
    "Type": "-",
    "Voltage - Input(DC)": "1.4V~40V",
-   "Frequency - Switching": "-",
+   "Frequency - Switching": "25kHz",
    "Number of Channels": "1",
    "Output Voltage": "40V",
-   "Output Current": "65mA",
+   "Output Current": "100mA",
    "Dimming": "PWM",
    "Features": "过温保护(OTP)",
    "Voltage - Input(AC)": "-",
    "Topology": "-",
-   "Operating temperature": "-65℃~+150℃",
+   "Operating temperature": "-55℃~+150℃",
    "Switch Tube (Built-In/External)": "内置",
-   "Constant Current Accuracy": "-",
+   "Constant Current Accuracy": "10%",
    "Name": "={Manufacturer Part}",
-   "Description": "类型:-;工作电压(DC):1.4V~40V;开关频率:-;通道数:1;输出电压:40V;输出电流:65mA;调光:PWM;拓扑结构:-;",
-   "Device": "770b925bba785a22",
-   "Unique ID": "gge78",
+   "Description": "类型:-;工作电压(DC):1.4V~40V;开关频率:25kHz;通道数:1;输出电压:40V;输出电流:100mA;调光:PWM;拓扑结构:-;",
+   "Device": "e85fbaa400a98b2e",
+   "Unique ID": "gge86",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "45631ba023600411-e5",
-    "pinNumber": "1",
-    "pinName": "GND",
-    "x": 550,
-    "y": 480
-   },
-   {
-    "pinId": "45631ba023600411-e9",
-    "pinNumber": "2",
-    "pinName": "OUT",
-    "x": 550,
-    "y": 470
-   },
-   {
-    "pinId": "45631ba023600411-e13",
-    "pinNumber": "3",
-    "pinName": "OUT",
-    "x": 550,
-    "y": 460
-   },
-   {
-    "pinId": "45631ba023600411-e17",
+    "pinId": "7b6cf1c1ec92369b-e3",
     "pinNumber": "4",
     "pinName": "VS",
-    "x": 650,
-    "y": 460
+    "x": 610,
+    "y": 530
    },
    {
-    "pinId": "45631ba023600411-e21",
-    "pinNumber": "5",
+    "pinId": "7b6cf1c1ec92369b-e7",
+    "pinNumber": "2",
     "pinName": "OUT",
-    "x": 650,
+    "x": 610,
     "y": 470
    },
    {
-    "pinId": "45631ba023600411-e25",
+    "pinId": "7b6cf1c1ec92369b-e25",
     "pinNumber": "6",
-    "pinName": "Rext",
-    "x": 650,
-    "y": 480
+    "pinName": "REXT",
+    "x": 630,
+    "y": 500
+   },
+   {
+    "pinId": "7b6cf1c1ec92369b-e29",
+    "pinNumber": "1",
+    "pinName": "GND",
+    "x": 580,
+    "y": 460
+   },
+   {
+    "pinId": "7b6cf1c1ec92369b-e33",
+    "pinNumber": "3",
+    "pinName": "OUT",
+    "x": 620,
+    "y": 470
+   },
+   {
+    "pinId": "7b6cf1c1ec92369b-e37",
+    "pinNumber": "5",
+    "pinName": "OUT",
+    "x": 630,
+    "y": 470
    }
   ]
  },
  "R4": {
-  "primitiveId": "7964c5891dd4e4ba",
+  "primitiveId": "b1457882bd43e8f7",
   "designator": "R4",
-  "x": 720,
-  "y": 460,
+  "x": 760,
+  "y": 520,
   "rotation": 0,
   "mirror": false,
-  "subPartName": "0805W8F1800T5E.1",
+  "subPartName": "0805W8F180JT5E.1",
   "properties": {
-   "LCSC Part Name": "厚膜电阻 180Ω ±1%",
-   "Supplier Part": "C25270",
+   "LCSC Part Name": "厚膜电阻 18Ω ±1%",
+   "Supplier Part": "C17507",
    "Manufacturer": "UNI-ROYAL(厚声)",
-   "Manufacturer Part": "0805W8F1800T5E",
+   "Manufacturer Part": "0805W8F180JT5E",
    "Supplier Footprint": "0805",
    "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/0805W8F1800T5E/26013.html",
+   "Datasheet": "https://item.szlcsc.com/datasheet/0805W8F180JT5E/18195.html",
    "Supplier": "LCSC",
    "Add into BOM": "yes",
    "Convert to PCB": "yes",
-   "Symbol": "457abde37c8d224d",
+   "Symbol": "2643431840682b90",
    "Designator": "R4",
    "Footprint": "687a63d4694bcaa5",
    "3D Model": "37a81e68749a4138bd2dfa6897b24b85",
    "3D Model Title": "R0805_L2.0-W1.3-H0.6",
    "3D Model Transform": "78.74,51.181,0,0,0,0,0,-0.0005,0",
    "Type": "厚膜电阻",
-   "Value": "180Ω",
+   "Value": "18Ω",
    "Tolerance": "±1%",
    "Power(Watts)": "125mW",
    "Voltage-Supply(Max)": "150V",
-   "Temperature Coefficient": "±100ppm/℃",
+   "Temperature Coefficient": "±200ppm/℃",
    "Operating Temperature": "-55℃~+155℃",
    "Name": "={Value}",
-   "Description": "电阻类型:厚膜电阻;阻值:180Ω;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;",
-   "Device": "b4b4e2cee4af6da7",
-   "Unique ID": "gge79",
+   "Description": "电阻类型:厚膜电阻;阻值:18Ω;精度:±1%;功率:125mW;工作电压:150V;温度系数:±200ppm/℃;",
+   "Device": "22e67fdb0613930c",
+   "Unique ID": "gge87",
    "Reuse Block": "",
    "Group ID": "",
    "Channel ID": ""
   },
   "pins": [
    {
-    "pinId": "7964c5891dd4e4ba-e3",
+    "pinId": "b1457882bd43e8f7-e3",
     "pinNumber": "2",
     "pinName": "2",
-    "x": 740,
-    "y": 460
+    "x": 780,
+    "y": 520
    },
    {
-    "pinId": "7964c5891dd4e4ba-e7",
+    "pinId": "b1457882bd43e8f7-e7",
     "pinNumber": "1",
     "pinName": "1",
-    "x": 700,
-    "y": 460
+    "x": 740,
+    "y": 520
+   }
+  ]
+ },
+ "Q1": {
+  "primitiveId": "b3b4523f96320f58",
+  "designator": "Q1",
+  "x": 640,
+  "y": 420,
+  "rotation": 0,
+  "mirror": false,
+  "subPartName": "AO3400A.1",
+  "properties": {
+   "LCSC Part Name": "N沟道 耐压:30V",
+   "Supplier Part": "C20917",
+   "Manufacturer": "AOS",
+   "Manufacturer Part": "AO3400A",
+   "Supplier Footprint": "SOT-23",
+   "JLCPCB Part Class": "Basic Part",
+   "Datasheet": "https://item.szlcsc.com/datasheet/AO3400A/21629.html",
+   "Supplier": "LCSC",
+   "Add into BOM": "yes",
+   "Convert to PCB": "yes",
+   "Symbol": "70408f3cc1295a4d",
+   "Designator": "Q1",
+   "Footprint": "4ed4cde8c2e06c22",
+   "3D Model": "c62791f0466c4ae2a892c056b845b0ca",
+   "3D Model Title": "SOT-23-3P_L2.9-W1.3-H1.0-LS2.4-P0.95",
+   "3D Model Transform": "98.425,114.173,0,180,0,0,0.0005,-0.0005,0",
+   "Number": "1个N沟道",
+   "Drain to Source Voltage": "30V",
+   "Current - Continuous Drain(Id)": "5.7A",
+   "RDS(on)": "48mΩ@2.5V",
+   "Pd - Power Dissipation": "1.4W",
+   "Gate Threshold Voltage (Vgs(th))": "1.45V",
+   "Gate Charge(Qg)": "7nC@10V",
+   "Input Capacitance(Ciss)": "630pF",
+   "Reverse Transfer Capacitance (Crss@Vds)": "50pF",
+   "Operating Temperature": "-55℃~+150℃",
+   "Configuration": "-",
+   "Type": "N沟道",
+   "Output Capacitance(Coss)": "75pF",
+   "Vgs": "±12V",
+   "Name": "={Manufacturer Part}",
+   "Description": "数量:1个N沟道;漏源电压(Vdss):30V;连续漏极电流(Id):5.7A;导通电阻(RDS(on)):48mΩ@2.5V;耗散功率(Pd):1.4W;阈值电压(Vgs(th)):1.45V;",
+   "Device": "209af8bcc0327d57",
+   "Unique ID": "gge88",
+   "Reuse Block": "",
+   "Group ID": "",
+   "Channel ID": ""
+  },
+  "pins": [
+   {
+    "pinId": "b3b4523f96320f58-e14",
+    "pinNumber": "3",
+    "pinName": "D",
+    "x": 650,
+    "y": 440
+   },
+   {
+    "pinId": "b3b4523f96320f58-e18",
+    "pinNumber": "1",
+    "pinName": "G",
+    "x": 620,
+    "y": 420
+   },
+   {
+    "pinId": "b3b4523f96320f58-e22",
+    "pinNumber": "2",
+    "pinName": "S",
+    "x": 650,
+    "y": 400
+   }
+  ]
+ },
+ "R7": {
+  "primitiveId": "1416e3f7b1f3352f",
+  "designator": "R7",
+  "x": 760,
+  "y": 420,
+  "rotation": 0,
+  "mirror": false,
+  "subPartName": "0805W8F1002T5E.1",
+  "properties": {
+   "LCSC Part Name": "厚膜电阻 10kΩ ±1%",
+   "Supplier Part": "C17414",
+   "Manufacturer": "UNI-ROYAL(厚声)",
+   "Manufacturer Part": "0805W8F1002T5E",
+   "Supplier Footprint": "0805",
+   "JLCPCB Part Class": "Basic Part",
+   "Datasheet": "https://item.szlcsc.com/datasheet/0805W8F1002T5E/18102.html",
+   "Supplier": "LCSC",
+   "Add into BOM": "yes",
+   "Convert to PCB": "yes",
+   "Symbol": "2e51ded23f43aa5c",
+   "Designator": "R7",
+   "Footprint": "687a63d4694bcaa5",
+   "3D Model": "37a81e68749a4138bd2dfa6897b24b85",
+   "3D Model Title": "R0805_L2.0-W1.3-H0.6",
+   "3D Model Transform": "78.74,51.181,0,0,0,0,0,-0.0005,0",
+   "Type": "厚膜电阻",
+   "Value": "10kΩ",
+   "Tolerance": "±1%",
+   "Power(Watts)": "125mW",
+   "Voltage-Supply(Max)": "150V",
+   "Temperature Coefficient": "±100ppm/℃",
+   "Operating Temperature": "-55℃~+155℃",
+   "Name": "={Value}",
+   "Description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;",
+   "Device": "96625c9051d10f7c",
+   "Unique ID": "gge89",
+   "Reuse Block": "",
+   "Group ID": "",
+   "Channel ID": ""
+  },
+  "pins": [
+   {
+    "pinId": "1416e3f7b1f3352f-e3",
+    "pinNumber": "2",
+    "pinName": "2",
+    "x": 780,
+    "y": 420
+   },
+   {
+    "pinId": "1416e3f7b1f3352f-e7",
+    "pinNumber": "1",
+    "pinName": "1",
+    "x": 740,
+    "y": 420
    }
   ]
  },
  "LCD1": {
-  "primitiveId": "0d764b09e2a7a511",
+  "primitiveId": "21c083daaae69350",
   "designator": "LCD1",
   "x": 110,
   "y": 160,
@@ -1302,621 +1557,6 @@
    "Name": "={Manufacturer Part}",
    "Description": "",
    "Device": "fc8445b6c4af9222",
-   "Unique ID": "gge80",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "0d764b09e2a7a511-e5",
-    "pinNumber": "1",
-    "pinName": "GND",
-    "x": 75,
-    "y": 215
-   },
-   {
-    "pinId": "0d764b09e2a7a511-e9",
-    "pinNumber": "2",
-    "pinName": "LEDK",
-    "x": 75,
-    "y": 205
-   },
-   {
-    "pinId": "0d764b09e2a7a511-e13",
-    "pinNumber": "3",
-    "pinName": "LEDA",
-    "x": 75,
-    "y": 195
-   },
-   {
-    "pinId": "0d764b09e2a7a511-e17",
-    "pinNumber": "4",
-    "pinName": "VDD",
-    "x": 75,
-    "y": 185
-   },
-   {
-    "pinId": "0d764b09e2a7a511-e21",
-    "pinNumber": "5",
-    "pinName": "GND",
-    "x": 75,
-    "y": 175
-   },
-   {
-    "pinId": "0d764b09e2a7a511-e25",
-    "pinNumber": "6",
-    "pinName": "GND",
-    "x": 75,
-    "y": 165
-   },
-   {
-    "pinId": "0d764b09e2a7a511-e29",
-    "pinNumber": "7",
-    "pinName": "D/C",
-    "x": 75,
-    "y": 155
-   },
-   {
-    "pinId": "0d764b09e2a7a511-e33",
-    "pinNumber": "8",
-    "pinName": "CS",
-    "x": 75,
-    "y": 145
-   },
-   {
-    "pinId": "0d764b09e2a7a511-e37",
-    "pinNumber": "9",
-    "pinName": "SCL",
-    "x": 75,
-    "y": 135
-   },
-   {
-    "pinId": "0d764b09e2a7a511-e41",
-    "pinNumber": "10",
-    "pinName": "SDA",
-    "x": 75,
-    "y": 125
-   },
-   {
-    "pinId": "0d764b09e2a7a511-e45",
-    "pinNumber": "11",
-    "pinName": "RESET",
-    "x": 75,
-    "y": 115
-   },
-   {
-    "pinId": "0d764b09e2a7a511-e49",
-    "pinNumber": "12",
-    "pinName": "GND",
-    "x": 75,
-    "y": 105
-   }
-  ]
- },
- "SW00": {
-  "primitiveId": "4aea7ef455b3cc0a",
-  "designator": "SW00",
-  "x": 620,
-  "y": 330,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW00",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge81",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "4aea7ef455b3cc0a-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 610,
-    "y": 310
-   },
-   {
-    "pinId": "4aea7ef455b3cc0a-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 630,
-    "y": 310
-   }
-  ]
- },
- "D00": {
-  "primitiveId": "f674a7e4411a4c1b",
-  "designator": "D00",
-  "x": 620,
-  "y": 300,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D00",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge82",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "f674a7e4411a4c1b-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 640,
-    "y": 300
-   },
-   {
-    "pinId": "f674a7e4411a4c1b-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 600,
-    "y": 300
-   }
-  ]
- },
- "SW01": {
-  "primitiveId": "007844c7015dd8a8",
-  "designator": "SW01",
-  "x": 690,
-  "y": 330,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW01",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge83",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "007844c7015dd8a8-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 680,
-    "y": 310
-   },
-   {
-    "pinId": "007844c7015dd8a8-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 700,
-    "y": 310
-   }
-  ]
- },
- "D01": {
-  "primitiveId": "879ac15ae1cdbc6b",
-  "designator": "D01",
-  "x": 690,
-  "y": 300,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D01",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge84",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "879ac15ae1cdbc6b-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 710,
-    "y": 300
-   },
-   {
-    "pinId": "879ac15ae1cdbc6b-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 670,
-    "y": 300
-   }
-  ]
- },
- "SW02": {
-  "primitiveId": "34418cc81c75e302",
-  "designator": "SW02",
-  "x": 760,
-  "y": 330,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW02",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge85",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "34418cc81c75e302-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 750,
-    "y": 310
-   },
-   {
-    "pinId": "34418cc81c75e302-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 770,
-    "y": 310
-   }
-  ]
- },
- "D02": {
-  "primitiveId": "9d234cc86758593f",
-  "designator": "D02",
-  "x": 760,
-  "y": 300,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D02",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge86",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "9d234cc86758593f-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 780,
-    "y": 300
-   },
-   {
-    "pinId": "9d234cc86758593f-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 740,
-    "y": 300
-   }
-  ]
- },
- "SW03": {
-  "primitiveId": "3501d87b86f2db48",
-  "designator": "SW03",
-  "x": 830,
-  "y": 330,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW03",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge87",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "3501d87b86f2db48-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 820,
-    "y": 310
-   },
-   {
-    "pinId": "3501d87b86f2db48-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 840,
-    "y": 310
-   }
-  ]
- },
- "D03": {
-  "primitiveId": "706a08b0831103ab",
-  "designator": "D03",
-  "x": 830,
-  "y": 300,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D03",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge88",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "706a08b0831103ab-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 850,
-    "y": 300
-   },
-   {
-    "pinId": "706a08b0831103ab-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 810,
-    "y": 300
-   }
-  ]
- },
- "SW04": {
-  "primitiveId": "f2bc0be425d58783",
-  "designator": "SW04",
-  "x": 900,
-  "y": 330,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW04",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge89",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "f2bc0be425d58783-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 890,
-    "y": 310
-   },
-   {
-    "pinId": "f2bc0be425d58783-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 910,
-    "y": 310
-   }
-  ]
- },
- "D04": {
-  "primitiveId": "eefd94cb5c155bcb",
-  "designator": "D04",
-  "x": 900,
-  "y": 300,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D04",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
    "Unique ID": "gge90",
    "Reuse Block": "",
    "Group ID": "",
@@ -1924,2089 +1564,88 @@
   },
   "pins": [
    {
-    "pinId": "eefd94cb5c155bcb-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 920,
-    "y": 300
+    "pinId": "21c083daaae69350-e5",
+    "pinNumber": "1",
+    "pinName": "GND",
+    "x": 75,
+    "y": 215
    },
    {
-    "pinId": "eefd94cb5c155bcb-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 880,
-    "y": 300
-   }
-  ]
- },
- "SW05": {
-  "primitiveId": "cc614a9df4753c6c",
-  "designator": "SW05",
-  "x": 970,
-  "y": 330,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW05",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge91",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "cc614a9df4753c6c-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 960,
-    "y": 310
+    "pinId": "21c083daaae69350-e9",
+    "pinNumber": "2",
+    "pinName": "LEDK",
+    "x": 75,
+    "y": 205
    },
    {
-    "pinId": "cc614a9df4753c6c-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 980,
-    "y": 310
-   }
-  ]
- },
- "D05": {
-  "primitiveId": "b85e67ae846f4b25",
-  "designator": "D05",
-  "x": 970,
-  "y": 300,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D05",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge92",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "b85e67ae846f4b25-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 990,
-    "y": 300
+    "pinId": "21c083daaae69350-e13",
+    "pinNumber": "3",
+    "pinName": "LEDA",
+    "x": 75,
+    "y": 195
    },
    {
-    "pinId": "b85e67ae846f4b25-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 950,
-    "y": 300
-   }
-  ]
- },
- "SW10": {
-  "primitiveId": "9d834cbf7b9db637",
-  "designator": "SW10",
-  "x": 620,
-  "y": 270,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW10",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge93",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "9d834cbf7b9db637-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 610,
-    "y": 250
+    "pinId": "21c083daaae69350-e17",
+    "pinNumber": "4",
+    "pinName": "VDD",
+    "x": 75,
+    "y": 185
    },
    {
-    "pinId": "9d834cbf7b9db637-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 630,
-    "y": 250
-   }
-  ]
- },
- "D10": {
-  "primitiveId": "c63f29453090d6d8",
-  "designator": "D10",
-  "x": 620,
-  "y": 240,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D10",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge94",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "c63f29453090d6d8-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 640,
-    "y": 240
+    "pinId": "21c083daaae69350-e21",
+    "pinNumber": "5",
+    "pinName": "GND",
+    "x": 75,
+    "y": 175
    },
    {
-    "pinId": "c63f29453090d6d8-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 600,
-    "y": 240
-   }
-  ]
- },
- "SW11": {
-  "primitiveId": "892aaf5ca4ad71fc",
-  "designator": "SW11",
-  "x": 690,
-  "y": 270,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW11",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge95",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "892aaf5ca4ad71fc-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 680,
-    "y": 250
+    "pinId": "21c083daaae69350-e25",
+    "pinNumber": "6",
+    "pinName": "GND",
+    "x": 75,
+    "y": 165
    },
    {
-    "pinId": "892aaf5ca4ad71fc-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 700,
-    "y": 250
-   }
-  ]
- },
- "D11": {
-  "primitiveId": "da036c67d45de33e",
-  "designator": "D11",
-  "x": 690,
-  "y": 240,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D11",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge96",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "da036c67d45de33e-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 710,
-    "y": 240
+    "pinId": "21c083daaae69350-e29",
+    "pinNumber": "7",
+    "pinName": "D/C",
+    "x": 75,
+    "y": 155
    },
    {
-    "pinId": "da036c67d45de33e-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 670,
-    "y": 240
-   }
-  ]
- },
- "SW12": {
-  "primitiveId": "9779ead32184a80e",
-  "designator": "SW12",
-  "x": 760,
-  "y": 270,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW12",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge97",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "9779ead32184a80e-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 750,
-    "y": 250
+    "pinId": "21c083daaae69350-e33",
+    "pinNumber": "8",
+    "pinName": "CS",
+    "x": 75,
+    "y": 145
    },
    {
-    "pinId": "9779ead32184a80e-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 770,
-    "y": 250
-   }
-  ]
- },
- "D12": {
-  "primitiveId": "0b9c29bc224cf18b",
-  "designator": "D12",
-  "x": 760,
-  "y": 240,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D12",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge98",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "0b9c29bc224cf18b-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 780,
-    "y": 240
+    "pinId": "21c083daaae69350-e37",
+    "pinNumber": "9",
+    "pinName": "SCL",
+    "x": 75,
+    "y": 135
    },
    {
-    "pinId": "0b9c29bc224cf18b-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 740,
-    "y": 240
-   }
-  ]
- },
- "SW13": {
-  "primitiveId": "6fe31a09972a996b",
-  "designator": "SW13",
-  "x": 830,
-  "y": 270,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW13",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge99",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "6fe31a09972a996b-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 820,
-    "y": 250
+    "pinId": "21c083daaae69350-e41",
+    "pinNumber": "10",
+    "pinName": "SDA",
+    "x": 75,
+    "y": 125
    },
    {
-    "pinId": "6fe31a09972a996b-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 840,
-    "y": 250
-   }
-  ]
- },
- "D13": {
-  "primitiveId": "5d0b935603bae336",
-  "designator": "D13",
-  "x": 830,
-  "y": 240,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D13",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge100",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "5d0b935603bae336-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 850,
-    "y": 240
+    "pinId": "21c083daaae69350-e45",
+    "pinNumber": "11",
+    "pinName": "RESET",
+    "x": 75,
+    "y": 115
    },
    {
-    "pinId": "5d0b935603bae336-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 810,
-    "y": 240
-   }
-  ]
- },
- "SW14": {
-  "primitiveId": "6e37c01d572e12ab",
-  "designator": "SW14",
-  "x": 900,
-  "y": 270,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW14",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge101",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "6e37c01d572e12ab-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 890,
-    "y": 250
-   },
-   {
-    "pinId": "6e37c01d572e12ab-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 910,
-    "y": 250
-   }
-  ]
- },
- "D14": {
-  "primitiveId": "7874f9afdb7db477",
-  "designator": "D14",
-  "x": 900,
-  "y": 240,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D14",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge102",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "7874f9afdb7db477-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 920,
-    "y": 240
-   },
-   {
-    "pinId": "7874f9afdb7db477-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 880,
-    "y": 240
-   }
-  ]
- },
- "SW15": {
-  "primitiveId": "abb04b54c3822313",
-  "designator": "SW15",
-  "x": 970,
-  "y": 270,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW15",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge103",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "abb04b54c3822313-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 960,
-    "y": 250
-   },
-   {
-    "pinId": "abb04b54c3822313-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 980,
-    "y": 250
-   }
-  ]
- },
- "D15": {
-  "primitiveId": "387318ac91ab208b",
-  "designator": "D15",
-  "x": 970,
-  "y": 240,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D15",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge104",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "387318ac91ab208b-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 990,
-    "y": 240
-   },
-   {
-    "pinId": "387318ac91ab208b-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 950,
-    "y": 240
-   }
-  ]
- },
- "SW20": {
-  "primitiveId": "079abeb59c4ce920",
-  "designator": "SW20",
-  "x": 620,
-  "y": 210,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW20",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge105",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "079abeb59c4ce920-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 610,
-    "y": 190
-   },
-   {
-    "pinId": "079abeb59c4ce920-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 630,
-    "y": 190
-   }
-  ]
- },
- "D20": {
-  "primitiveId": "8f2eeb0b513b1e79",
-  "designator": "D20",
-  "x": 620,
-  "y": 180,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D20",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge106",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "8f2eeb0b513b1e79-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 640,
-    "y": 180
-   },
-   {
-    "pinId": "8f2eeb0b513b1e79-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 600,
-    "y": 180
-   }
-  ]
- },
- "SW21": {
-  "primitiveId": "68f91539cfbef0e3",
-  "designator": "SW21",
-  "x": 690,
-  "y": 210,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW21",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge107",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "68f91539cfbef0e3-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 680,
-    "y": 190
-   },
-   {
-    "pinId": "68f91539cfbef0e3-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 700,
-    "y": 190
-   }
-  ]
- },
- "D21": {
-  "primitiveId": "5f2b809afff13746",
-  "designator": "D21",
-  "x": 690,
-  "y": 180,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D21",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge108",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "5f2b809afff13746-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 710,
-    "y": 180
-   },
-   {
-    "pinId": "5f2b809afff13746-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 670,
-    "y": 180
-   }
-  ]
- },
- "SW22": {
-  "primitiveId": "5bac15b17a862dd6",
-  "designator": "SW22",
-  "x": 760,
-  "y": 210,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW22",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge109",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "5bac15b17a862dd6-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 750,
-    "y": 190
-   },
-   {
-    "pinId": "5bac15b17a862dd6-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 770,
-    "y": 190
-   }
-  ]
- },
- "D22": {
-  "primitiveId": "198dc5563928a416",
-  "designator": "D22",
-  "x": 760,
-  "y": 180,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D22",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge110",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "198dc5563928a416-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 780,
-    "y": 180
-   },
-   {
-    "pinId": "198dc5563928a416-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 740,
-    "y": 180
-   }
-  ]
- },
- "SW23": {
-  "primitiveId": "9dc6fd9f87de7b56",
-  "designator": "SW23",
-  "x": 830,
-  "y": 210,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW23",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge111",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "9dc6fd9f87de7b56-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 820,
-    "y": 190
-   },
-   {
-    "pinId": "9dc6fd9f87de7b56-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 840,
-    "y": 190
-   }
-  ]
- },
- "D23": {
-  "primitiveId": "d11d9ebeca688288",
-  "designator": "D23",
-  "x": 830,
-  "y": 180,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D23",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge112",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "d11d9ebeca688288-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 850,
-    "y": 180
-   },
-   {
-    "pinId": "d11d9ebeca688288-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 810,
-    "y": 180
-   }
-  ]
- },
- "SW24": {
-  "primitiveId": "f0a079c7aaddbf95",
-  "designator": "SW24",
-  "x": 900,
-  "y": 210,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW24",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge113",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "f0a079c7aaddbf95-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 890,
-    "y": 190
-   },
-   {
-    "pinId": "f0a079c7aaddbf95-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 910,
-    "y": 190
-   }
-  ]
- },
- "D24": {
-  "primitiveId": "e0431df1e2a6bfae",
-  "designator": "D24",
-  "x": 900,
-  "y": 180,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D24",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge114",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "e0431df1e2a6bfae-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 920,
-    "y": 180
-   },
-   {
-    "pinId": "e0431df1e2a6bfae-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 880,
-    "y": 180
-   }
-  ]
- },
- "SW25": {
-  "primitiveId": "00b0711936c4a61b",
-  "designator": "SW25",
-  "x": 970,
-  "y": 210,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW25",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge115",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "00b0711936c4a61b-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 960,
-    "y": 190
-   },
-   {
-    "pinId": "00b0711936c4a61b-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 980,
-    "y": 190
-   }
-  ]
- },
- "D25": {
-  "primitiveId": "76d00c3e126a338f",
-  "designator": "D25",
-  "x": 970,
-  "y": 180,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D25",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge116",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "76d00c3e126a338f-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 990,
-    "y": 180
-   },
-   {
-    "pinId": "76d00c3e126a338f-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 950,
-    "y": 180
-   }
-  ]
- },
- "SW30": {
-  "primitiveId": "73af77f6bfb2bc1a",
-  "designator": "SW30",
-  "x": 620,
-  "y": 150,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW30",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge117",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "73af77f6bfb2bc1a-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 610,
-    "y": 130
-   },
-   {
-    "pinId": "73af77f6bfb2bc1a-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 630,
-    "y": 130
-   }
-  ]
- },
- "D30": {
-  "primitiveId": "5d838708ef016c14",
-  "designator": "D30",
-  "x": 620,
-  "y": 120,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D30",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge118",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "5d838708ef016c14-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 640,
-    "y": 120
-   },
-   {
-    "pinId": "5d838708ef016c14-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 600,
-    "y": 120
-   }
-  ]
- },
- "SW31": {
-  "primitiveId": "d22fbb0f5604a3c4",
-  "designator": "SW31",
-  "x": 690,
-  "y": 150,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW31",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge119",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "d22fbb0f5604a3c4-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 680,
-    "y": 130
-   },
-   {
-    "pinId": "d22fbb0f5604a3c4-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 700,
-    "y": 130
-   }
-  ]
- },
- "D31": {
-  "primitiveId": "d13b4a9b1f1ec147",
-  "designator": "D31",
-  "x": 690,
-  "y": 120,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D31",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge120",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "d13b4a9b1f1ec147-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 710,
-    "y": 120
-   },
-   {
-    "pinId": "d13b4a9b1f1ec147-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 670,
-    "y": 120
-   }
-  ]
- },
- "SW32": {
-  "primitiveId": "b97bffd93ddb0d5f",
-  "designator": "SW32",
-  "x": 760,
-  "y": 150,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW32",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge121",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "b97bffd93ddb0d5f-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 750,
-    "y": 130
-   },
-   {
-    "pinId": "b97bffd93ddb0d5f-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 770,
-    "y": 130
-   }
-  ]
- },
- "D32": {
-  "primitiveId": "e0b94d82e817ba19",
-  "designator": "D32",
-  "x": 760,
-  "y": 120,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D32",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge122",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "e0b94d82e817ba19-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 780,
-    "y": 120
-   },
-   {
-    "pinId": "e0b94d82e817ba19-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 740,
-    "y": 120
-   }
-  ]
- },
- "SW33": {
-  "primitiveId": "c3ba4bb3a939b744",
-  "designator": "SW33",
-  "x": 830,
-  "y": 150,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW33",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge123",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "c3ba4bb3a939b744-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 820,
-    "y": 130
-   },
-   {
-    "pinId": "c3ba4bb3a939b744-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 840,
-    "y": 130
-   }
-  ]
- },
- "D33": {
-  "primitiveId": "01371ad858f3285c",
-  "designator": "D33",
-  "x": 830,
-  "y": 120,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D33",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge124",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "01371ad858f3285c-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 850,
-    "y": 120
-   },
-   {
-    "pinId": "01371ad858f3285c-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 810,
-    "y": 120
-   }
-  ]
- },
- "SW34": {
-  "primitiveId": "7635e4ae68703f7b",
-  "designator": "SW34",
-  "x": 900,
-  "y": 150,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW34",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge125",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "7635e4ae68703f7b-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 890,
-    "y": 130
-   },
-   {
-    "pinId": "7635e4ae68703f7b-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 910,
-    "y": 130
-   }
-  ]
- },
- "D34": {
-  "primitiveId": "98e2633ed39762ec",
-  "designator": "D34",
-  "x": 900,
-  "y": 120,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D34",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge126",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "98e2633ed39762ec-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 920,
-    "y": 120
-   },
-   {
-    "pinId": "98e2633ed39762ec-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 880,
-    "y": 120
-   }
-  ]
- },
- "SW35": {
-  "primitiveId": "6f7956c1f83c8a79",
-  "designator": "SW35",
-  "x": 970,
-  "y": 150,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "MX1A-11NW.1",
-  "properties": {
-   "LCSC Part Name": "MX1A-11NW",
-   "Supplier Part": "C3316924",
-   "Manufacturer": "CHERRY",
-   "Manufacturer Part": "MX1A-11NW",
-   "Supplier Footprint": "-",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "e1f6f0149cc7b773",
-   "Designator": "SW35",
-   "Footprint": "4ad0ca604c2c223c",
-   "3D Model": "82a0b1b0736d4246abdfab1c08b9c459",
-   "3D Model Title": "SW-TH_MX1A-11NW",
-   "3D Model Transform": "614.172,614.172,0,0,0,0,24.409,-150.59,-125.984",
-   "Name": "={Manufacturer Part}",
-   "Description": "",
-   "Device": "d1c26b43eeb3c8fd",
-   "Unique ID": "gge127",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "6f7956c1f83c8a79-e5",
-    "pinNumber": "1",
-    "pinName": "1",
-    "x": 960,
-    "y": 130
-   },
-   {
-    "pinId": "6f7956c1f83c8a79-e9",
-    "pinNumber": "2",
-    "pinName": "2",
-    "x": 980,
-    "y": 130
-   }
-  ]
- },
- "D35": {
-  "primitiveId": "6507c5789567e311",
-  "designator": "D35",
-  "x": 970,
-  "y": 120,
-  "rotation": 0,
-  "mirror": false,
-  "subPartName": "1N4148W_C2892570.1",
-  "properties": {
-   "LCSC Part Name": "100V 150mA",
-   "Supplier Part": "C2892570",
-   "Manufacturer": "YONGYUTAI(永裕泰)",
-   "Manufacturer Part": "1N4148W",
-   "Supplier Footprint": "SOD-123",
-   "JLCPCB Part Class": "Extended Part",
-   "Datasheet": "https://item.szlcsc.com/datasheet/1N4148W/3124189.html",
-   "Supplier": "LCSC",
-   "Add into BOM": "yes",
-   "Convert to PCB": "yes",
-   "Symbol": "090b3035961dd500",
-   "Designator": "D35",
-   "Footprint": "9e04c0127e6061b4",
-   "3D Model": "528459655f7d4601a76356f3191c812b",
-   "3D Model Title": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
-   "3D Model Transform": "151.575,66.929,0,0,0,0,0,0,0",
-   "Diode Configuration": "1个独立式",
-   "Pd - Power Dissipation": "500mW",
-   "Current - Rectified": "150mA",
-   "Voltage - DC Reverse(Vr)": "100V",
-   "Voltage - Forward(Vf@If)": "1.25V@100mA",
-   "Non-Repetitive Peak Forward Surge Current": "2A",
-   "Reverse Leakage Current (Ir)": "5uA@75V",
-   "Reverse Recovery Time (trr)": "4ns",
-   "Operating Junction Temperature Range": "-",
-   "Name": "={Manufacturer Part}",
-   "Description": "二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;",
-   "Device": "0ab25aedd7013b1a",
-   "Unique ID": "gge128",
-   "Reuse Block": "",
-   "Group ID": "",
-   "Channel ID": ""
-  },
-  "pins": [
-   {
-    "pinId": "6507c5789567e311-e3",
-    "pinNumber": "2",
-    "pinName": "A",
-    "x": 990,
-    "y": 120
-   },
-   {
-    "pinId": "6507c5789567e311-e7",
-    "pinNumber": "1",
-    "pinName": "K",
-    "x": 950,
-    "y": 120
+    "pinId": "21c083daaae69350-e49",
+    "pinNumber": "12",
+    "pinName": "GND",
+    "x": 75,
+    "y": 105
    }
   ]
  }
