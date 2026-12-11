@@ -42,6 +42,10 @@ from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+# 指纹算法只留一份实现（evidence_fingerprint）：门禁比对、证据脚本写入都 import 它，
+# 两边各写一份会退化成「指纹永远相符」的恒真检查（自检模型须与画法同源）。
+from evidence_fingerprint import file_md5 as _file_md5  # noqa: E402
 SKILL = HERE.parent
 DEFAULT_GATES = SKILL / "data" / "gates.json"
 
@@ -106,6 +110,67 @@ def _get(obj, dotted: str):
     return True, cur
 
 
+# -*- coding: utf-8 -*-
+"""gate_check.py 新鲜度机制片段（第 45 个缺陷）。由 _patch_gate_fresh.py 按锚点拼接。"""
+
+# ---------------------------------------------------------------------------
+# 证据新鲜度（第 45 个缺陷，2026-12-11）
+# ---------------------------------------------------------------------------
+def check_freshness(spec: dict, data: dict, project: Path, skill: Path):
+    """证据新鲜度：证据里记录的输入指纹必须与当前输入文件一致。
+
+    为什么需要（2026-12-11 事故）：G3-02/G3-03 读的是 12-05 的证据文件，
+    而它检查的网表 12-09 已换成两页版——门禁对着一个已不存在的设计状态报 pass。
+    assert 类只看「字段值对不对」，不看「这份证据是不是对当前输入跑的」。
+
+    判据（缺一即失败，不恒真）：
+      0. 声明了 freshness 但没给 sources → 失败（空 sources 会让本检查恒真）
+      1. 证据没有 source_fingerprint → 失败（无法确认证据对应哪份输入）
+      2. 声明的源文件不存在 → 失败（不静默跳过）
+      3. 证据里没有该源的指纹 → 失败（证据不是对着这份输入跑的）
+      4. 指纹不符 → 失败（证据已过期，须重跑）
+
+    未声明 freshness 的项不检查——人工维护的清单（问题清单/变更登记）不是脚本产物，
+    强加指纹会误伤；这个逃逸口在 gates.json 备注与 references 里登记。
+    """
+    if "freshness" not in spec:
+        return [], []
+    fr = spec["freshness"]
+    if not isinstance(fr, dict):
+        return ["清单 freshness 字段不是对象"], []
+    sources = fr.get("sources")
+    if not isinstance(sources, list) or not sources:
+        # 恒真防线：声明了要查新鲜度却没给源，等于没查——必须判失败而不是放过。
+        # 注意判据是「键是否存在」而不是 `if not fr`：空 dict {} 也是假值，
+        # 写成 `if not fr` 会把「写了 freshness: {}」误当「未声明」而静默放过
+        # （2026-12-11 自测抓到：用例「声明 freshness 但缺 sources 键」首版通过）。
+        return ["清单声明了 freshness 但 sources 为空或缺失，无法核新鲜度"], []
+    if not isinstance(data, dict):
+        # 证据顶层不是对象时 data.get 会抛 AttributeError；按「无法核」判失败而不是崩
+        return ["证据顶层不是对象（%s），无法核新鲜度" % type(data).__name__], []
+    problems, notes = [], []
+    fp = data.get("source_fingerprint")
+    if not isinstance(fp, dict) or not fp:
+        return ["证据缺 source_fingerprint 字段，无法确认它是对哪份输入跑的"], []
+    for src in sources:
+        name = str(src).replace("\\", "/").split("/")[-1]
+        p = _resolve(str(src), project, skill)
+        if not p.is_file():
+            problems.append("新鲜度源文件不存在：%s" % p)
+            continue
+        if name not in fp:
+            problems.append("证据 source_fingerprint 里没有 %s 的指纹" % name)
+            continue
+        cur = _file_md5(p)
+        got = fp[name]
+        if got != cur:
+            problems.append("%s 指纹不符：证据记 %s，当前 %s——证据已过期，须重跑"
+                            % (name, str(got)[:12], cur[:12]))
+        else:
+            notes.append("%s 指纹相符 %s" % (name, cur[:12]))
+    return problems, notes
+
+
 def run_assert(spec: dict, project: Path, skill: Path) -> dict:
     f = _resolve(spec["file"], project, skill)
     if not f.is_file():
@@ -115,6 +180,9 @@ def run_assert(spec: dict, project: Path, skill: Path) -> dict:
     except ValueError as e:
         return {"result": "fail", "detail": f"证据文件不是合法 JSON: {e}"}
     problems, notes = [], []
+    fp_problems, fp_notes = check_freshness(spec, data, project, skill)
+    problems += fp_problems
+    notes += fp_notes
     for key, want in (spec.get("equals") or {}).items():
         ok, got = _get(data, key)
         if not ok:
@@ -332,6 +400,69 @@ def selftest() -> int:
         # 全部被 --skip → 没有任何一项真检查过，不能算通过
         r = check_gate(g([{"id": "a", "type": "cmd", "title": "x", "cmd": "python -c \"import sys; sys.exit(0)\""}]), proj, skill, skip_pattern="a")
         case("全部检查项被跳过 → 不判通过，退出码 2", r["verdict"] == "未执行" and exit_code(r) == 2)
+    # ---- 第 45 个缺陷：证据新鲜度（2026-12-11）----
+    with tempfile.TemporaryDirectory() as td2:
+        pj = Path(td2); sk = Path(td2) / "skill"; sk.mkdir()
+        src = pj / "网表.json"; src.write_text('{"nets":[]}', encoding="utf-8")
+        good_fp = {"网表.json": _file_md5(src)}
+        (pj / "fresh.json").write_text(json.dumps(
+            {"pass": True, "source_fingerprint": good_fp}, ensure_ascii=False), encoding="utf-8")
+        (pj / "nofp.json").write_text(json.dumps({"pass": True}), encoding="utf-8")
+        (pj / "badfp.json").write_text(json.dumps(
+            {"pass": True, "source_fingerprint": {"网表.json": "0" * 32}}, ensure_ascii=False), encoding="utf-8")
+        (pj / "otherfp.json").write_text(json.dumps(
+            {"pass": True, "source_fingerprint": {"别的.json": good_fp["网表.json"]}}, ensure_ascii=False), encoding="utf-8")
+
+        def gf(extra):
+            it = {"id": "f", "type": "assert", "title": "新鲜度", "file": "fresh.json",
+                  "equals": {"pass": True}}
+            it.update(extra)
+            return {"gate": "GX", "title": "测试门", "items": [it]}
+
+        FR = {"sources": ["网表.json"]}
+        # 基线：指纹相符 → 通过
+        r = check_gate(gf({"freshness": FR}), pj, sk)
+        case("证据指纹与当前输入一致 → 通过", r["verdict"] == "通过" and exit_code(r) == 0)
+        # 源文件改了 → 证据过期 → 失败
+        src.write_text('{"nets":[{"n":"X"}]}', encoding="utf-8")
+        r = check_gate(gf({"freshness": FR}), pj, sk)
+        case("输入已改、证据未重跑 → 失败（本次 G3-02/03 假绿事故形态）",
+             r["results"][0]["result"] == "fail" and "指纹不符" in r["results"][0]["detail"])
+        # 证据没有指纹字段 → 失败（不能因为「读不到」而放过）
+        r = check_gate({"gate": "GX", "title": "t", "items": [
+            {"id": "f", "type": "assert", "title": "无指纹", "file": "nofp.json",
+             "equals": {"pass": True}, "freshness": FR}]}, pj, sk)
+        case("证据缺 source_fingerprint → 失败（不恒真）",
+             r["results"][0]["result"] == "fail"
+             and "缺 source_fingerprint 字段" in r["results"][0]["detail"])
+        # 指纹记的是别的文件 → 失败
+        r = check_gate({"gate": "GX", "title": "t", "items": [
+            {"id": "f", "type": "assert", "title": "别的源", "file": "otherfp.json",
+             "equals": {"pass": True}, "freshness": FR}]}, pj, sk)
+        case("证据指纹里没有声明的源 → 失败",
+             r["results"][0]["result"] == "fail" and "没有" in r["results"][0]["detail"])
+        # 声明了 freshness 但 sources 为空 → 失败（否则本检查恒真）
+        r = check_gate(gf({"freshness": {"sources": []}}), pj, sk)
+        case("声明 freshness 但 sources 为空 → 失败（防空 sources 恒真）",
+             r["results"][0]["result"] == "fail" and "sources" in r["results"][0]["detail"])
+        r = check_gate(gf({"freshness": {}}), pj, sk)
+        case("声明 freshness 但缺 sources 键 → 失败",
+             r["results"][0]["result"] == "fail" and "sources" in r["results"][0]["detail"])
+        # 源文件不存在 → 失败（不静默跳过）
+        r = check_gate(gf({"freshness": {"sources": ["不存在的.json"]}}), pj, sk)
+        case("新鲜度源文件不存在 → 失败（不静默跳过）",
+             r["results"][0]["result"] == "fail"
+             and "源文件不存在" in r["results"][0]["detail"])
+        # 未声明 freshness → 不检查（人工清单不强加指纹）
+        r = check_gate(gf({}), pj, sk)
+        case("未声明 freshness → 不查（人工清单不强加指纹）", r["verdict"] == "通过")
+        # 指纹相符但字段值不符 → 仍失败（两判据独立）
+        (pj / "fresh.json").write_text(json.dumps(
+            {"pass": False, "source_fingerprint": _file_md5(src)}, ensure_ascii=False), encoding="utf-8")
+        r = check_gate(gf({"freshness": FR}), pj, sk)
+        case("指纹相符但字段值不符 → 仍失败（两条判据独立）",
+             r["results"][0]["result"] == "fail" and "pass" in r["results"][0]["detail"])
+
         # 真实清单可加载、结构合法
         try:
             gates = load_gates()

@@ -3,7 +3,8 @@
   "评审门清单。执行器 scripts/gate_check.py。规范 references/hw-workflow.md。",
   "路径：project:// 相对 --project 目录；skill:// 相对 Skill 根。命令里 {project} {skill} 会替换为绝对路径。",
   "cmd 看退出码；assert 对证据 JSON 做字段断言；manual 是人工项，默认未验证，须 --accept-unverified 并写理由。",
-  "加检查项的规则：加一条断言必须同时想清楚「什么错误会让它失败」；不能确定就标 manual，不要造恒真项。"
+  "加检查项的规则：加一条断言必须同时想清楚「什么错误会让它失败」；不能确定就标 manual，不要造恒真项。",
+  "freshness（可选，仅 assert）：声明本证据的输入文件；证据里的 source_fingerprint 须与当前文件 md5 一致，否则判失败（第 45 个缺陷：防止对着已不存在的设计状态报 pass）。"
  ],
  "gates": [
   {
@@ -139,13 +140,19 @@
      "file": "project://布线校验_P1.json",
      "equals": {
       "pass": true,
-      "refs_expected": 176
+      "refs_expected": 187
      },
      "empty_list": [
       "pin_net_mismatches",
       "refs_without_pin",
       "nets_missing_in_schematic"
-     ]
+     ],
+     "freshness": {
+      "sources": [
+       "网表_P1_v1.json"
+      ]
+     },
+     "note": "2026-12-11 第 45 个缺陷：assert 类只看「字段值对不对」，不看「这份证据是不是对当前输入跑的」。本项证据曾停留在 12-05（单页 176 引脚），而它检查的网表 12-09 已换两页版（91+96=187），门禁仍报 pass——假绿。freshness.sources 声明本证据的输入；证据里的 source_fingerprint 由 verify_sch.py/sch_drc.py 写（共享 evidence_fingerprint，不各写一份 md5 实现）。指纹不符 = 证据过期须重跑；缺 source_fingerprint 也判失败（不恒真）。未声明 freshness 的 assert 项不查——人工维护的清单（问题清单/变更登记）不是脚本产物。"
     },
     {
      "id": "G3-03",
@@ -157,7 +164,14 @@
       "hard_errors": 0,
       "unallowed_warnings": 0,
       "partially_allowed": 0
-     }
+     },
+     "freshness": {
+      "sources": [
+       "网表_P1_v1.json",
+       "悬空豁免_P1.json"
+      ]
+     },
+     "note": "2026-12-11 第 45 个缺陷：assert 类只看「字段值对不对」，不看「这份证据是不是对当前输入跑的」。本项证据曾停留在 12-05（单页 176 引脚），而它检查的网表 12-09 已换两页版（91+96=187），门禁仍报 pass——假绿。freshness.sources 声明本证据的输入；证据里的 source_fingerprint 由 verify_sch.py/sch_drc.py 写（共享 evidence_fingerprint，不各写一份 md5 实现）。指纹不符 = 证据过期须重跑；缺 source_fingerprint 也判失败（不恒真）。未声明 freshness 的 assert 项不查——人工维护的清单（问题清单/变更登记）不是脚本产物。"
     },
     {
      "id": "G3-04",

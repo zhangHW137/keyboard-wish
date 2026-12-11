@@ -35,6 +35,8 @@ python {skill}/scripts/gate_check.py --gate G3 --project examples/<项目> --out
 
 退出码 `0` 过门；`1` 有失败项；`2` 有未验证项（人工项须用户确认后 `--accept-unverified "理由"` 放行，不得静默通过）。门禁清单在 `data/gates.json`，加检查项必须想清楚「什么错误会让它失败」。
 
+**证据新鲜度（第 45 个缺陷）**：`assert` 类只看「字段值对不对」，不看「这份证据是不是对当前输入跑的」。12-11 事故：G3-02/G3-03 读 12-05 的证据（单页 176 引脚），而网表 12-09 已换两页版（91+96=187），门禁仍报通过。清单里可声明 `freshness.sources`，证据须带 `source_fingerprint`（`{文件名: md5}`）且与当前输入一致，否则判失败（缺字段、源文件不存在、`sources` 为空也都判失败——不恒真）。指纹算法只有一份实现 `scripts/evidence_fingerprint.py`，门禁比对与证据脚本写入都 import 它。判据区分：报「指纹不符 / 缺 source_fingerprint」= 证据过期，重跑该脚本；报「字段值不符」= 计划与图不一致，是设计问题。细则见 `references/hw-workflow.md` §3b。
+
 **文档规范**：产出的每份文档按 `references/doc-templates.md`——文档头（编号/版本/日期/状态）、签署（编制 Agent、审核/批准 用户）、修订记录（新版在上）。Agent 产出的文档从「评审中」开始，用户确认后才标「已发布」。
 
 ## 1. 工作流程

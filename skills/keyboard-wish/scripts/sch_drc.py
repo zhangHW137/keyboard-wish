@@ -45,6 +45,7 @@ from eda_cli import find_cli, invoke  # noqa: E402
 from eda_cli import CliError  # noqa: E402
 from ensure_sch_active import ensure_sch_active  # noqa: E402
 from sch_pages import dup_pages  # noqa: E402
+from evidence_fingerprint import build_fingerprint  # noqa: E402
 
 JS = r"""
 const a = __CLI__.args;
@@ -229,10 +230,19 @@ def main(argv=None) -> int:
             print(f"  ❌ {u['pageName']}（uuid {u['pageUuid']}）：{u['reason']}")
 
     if ns.out:
+        # 第 45 个缺陷：证据须记下「是对哪几份输入跑的」，否则门禁无法判新鲜度
+        # （12-11 事故：G3-03 读 12-05 的证据，而网表 12-09 已换两页版，门禁仍报 pass）
+        try:
+            fp = build_fingerprint(list(ns.netlist)
+                                   + ([ns.allow_float_from] if ns.allow_float_from else []))
+        except OSError as exc:
+            print("输入错误：建不了证据指纹（%s）：%s" % (ns.out, exc), file=sys.stderr)
+            return 2
         try:
             Path(ns.out).write_text(json.dumps(
                 {"pass": all_pass, "pages": pages, "drc_uncovered_pages": uncovered,
-                 "drc_covered_sheets": sorted(seen), "drc_page_list": page_list},
+                 "drc_covered_sheets": sorted(seen), "drc_page_list": page_list,
+                 "source_fingerprint": fp},
                 ensure_ascii=False, indent=1), encoding="utf-8")
         except OSError as exc:
             print("报告写不出（--out %s）：%s" % (ns.out, exc), file=sys.stderr)
@@ -631,8 +641,34 @@ def _selftest() -> int:
             if not Path(outp).exists():
                 return (False, "rc=%s 但 --out 报告没写出" % rc)
             doc = _json.loads(Path(outp).read_text(encoding="utf-8"))
+            # 第 45 个缺陷：证据须带 source_fingerprint，否则门禁无法判新鲜度
+            fp = doc.get("source_fingerprint")
+            if not isinstance(fp, dict) or "nl.json" not in fp:
+                return (False, "报告缺 source_fingerprint 或没记 nl.json：%r" % (fp,))
             return expect(rc == 0 and doc["pass"] is True, "rc=%s doc=%s" % (rc, doc.get("pass")))
-        case("D21 main() 端到端：无违规 -> rc=0 且 --out 写出", _d21)
+        case("D21 main() 端到端：无违规 -> rc=0 且 --out 写出（含 source_fingerprint）", _d21)
+
+        def _d45():
+            # 第 45 个缺陷端到端：指纹值必须等于输入文件的真实 md5（不能是占位/自造）
+            p = dump("nl45.json", nl_ok)
+            outp = str(td / "rep45.json")
+            rc, out, err, calls, exc = e2e_stub.run_main(
+                mod, ["--netlist", p, "--session", "S", "--out", outp],
+                invoke_ret={"violations": [], "passed": True,
+                            "pages": [{"uuid": P1U, "name": "P1"}]})
+            if exc is not None:
+                return (False, "main() 抛异常 %s: %s" % (type(exc).__name__, exc))
+            if not Path(outp).exists():
+                return (False, "rc=%s 但 --out 报告没写出" % rc)
+            doc = _json.loads(Path(outp).read_text(encoding="utf-8"))
+            fp = doc.get("source_fingerprint") or {}
+            from evidence_fingerprint import file_md5 as _fm
+            want = _fm(p)
+            got = fp.get("nl45.json")
+            if got != want:
+                return (False, "指纹值 %r 不等于输入文件真实 md5 %r" % (got, want))
+            return (True, "")
+        case("D45 main() 端到端：指纹值等于输入文件真实 md5（第 45 个缺陷）", _d45)
 
         def _d22():
             # S-06 在 main() 层：白名单外 type 必须让 main() 返回 1

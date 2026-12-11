@@ -41,6 +41,41 @@ python scripts/gate_check.py --gate G3 --project examples/keyboard --out reviews
 
 **「未验证」单列**是为了不把「没测」写成「通过」。人工项（看渲染图、试插实物）由人确认后，用 `--accept-unverified "理由"` 放行，记录里会留痕。
 
+# -*- coding: utf-8 -*-
+"""hw-workflow.md 补 §3b「证据新鲜度」（第 45 个缺陷）。由 _patch_hw_fresh.py 按锚点拼接。"""
+
+## 3b. 证据新鲜度（2026-12-11，第 45 个缺陷）
+
+**事故**：G3-02/G3-03 读的是 12-05 的证据（单页 176 引脚），而它检查的网表 12-09 已换成两页版（91+96=187）。门禁报「通过」——对着一个已不存在的设计状态报绿。旧的 DRC 证据里豁免 `U1.9`/`U1.27`/`U2.4` 悬空，新设计这三脚已接网，连悬空清单都对不上。
+
+**根因**：`assert` 类只判「字段值对不对」，不判「这份证据是不是对当前输入跑的」。旧证据的 `pass=true`、`hard_errors=0` 全都成立，所以检查全绿。
+
+**规则**：assert 项可声明 `freshness.sources`（证据的输入文件）。证据里必须有 `source_fingerprint`（`{文件名: md5}`），且与当前文件一致，否则判失败。
+
+| 情形 | 判据 | 理由 |
+|---|---|---|
+| 指纹不符 | 失败，报「证据已过期，须重跑」 | 输入改了而证据没重跑 |
+| 证据缺 `source_fingerprint` | 失败 | 无法确认证据对应哪份输入（不恒真） |
+| 声明的源文件不存在 | 失败 | 不静默跳过 |
+| 声明 `freshness` 但 `sources` 为空 | 失败 | 空 sources 会让本检查恒真 |
+| 未声明 `freshness` | 不查 | 人工维护的清单（问题清单、变更登记）不是脚本产物，强加指纹会误伤 |
+
+**指纹算法只有一份实现**：`scripts/evidence_fingerprint.py`。门禁比对、证据脚本写入都 import 它。两边各写一份 md5，改了一边另一边不会红，会退化成「指纹永远相符」的恒真检查（自检模型须与实际画法同源）。
+
+**指纹口径是内容 md5，不是 mtime**：mtime 会被复制、解压、同步改写，不代表内容。
+
+**清单里声明方式**：
+
+```json
+{"id": "G3-02", "type": "assert", "file": "project://布线校验_P1.json",
+ "equals": {"pass": true, "refs_expected": 187},
+ "freshness": {"sources": ["网表_P1_v1.json"]}}
+```
+
+**接入前先确认产出脚本会写指纹**：`verify_sch.py` / `sch_drc.py` 的 `--out` 报告已写 `source_fingerprint`（12-11）。其余 assert 项（G4/G5）接入前要先确认其产出脚本能写指纹，否则会因「缺指纹」失败——那是正确行为，但要连产出侧一起改。
+
+**怎么区分两类失败**：报「指纹不符 / 缺 source_fingerprint」= 证据过期，重跑该脚本；报「字段值不符」= 计划与图不一致，是设计问题。两条判据独立，都要修。
+
 ## 4. 技术文档通用规范
 
 本 Skill 产出的每份文档遵守：
@@ -73,4 +108,5 @@ python scripts/gate_check.py --gate G3 --project examples/keyboard --out reviews
 
 | 版本 | 日期 | 修订 | 内容 |
 |---|---|---|---|
+| v1.1 | 2026-12-11 | Agent | 新增 §3b 证据新鲜度（第 45 个缺陷）：assert 项可声明 freshness.sources，证据须带 source_fingerprint 且与当前输入 md5 一致。起因：G3-02/G3-03 读 12-05 证据而网表 12-09 已换两页版，门禁仍报通过 |
 | v1.0 | 2026-12-08 | Agent | 首版：6 阶段、6 门、文档规范。起因：R2/R3 料号错误在无 BOM 对照门禁的情况下流到 PCB 阶段 |
