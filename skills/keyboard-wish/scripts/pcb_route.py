@@ -1615,10 +1615,19 @@ def main(argv=None):
     #   规则：**电源区内部短线先于跨区过路线**——REXT、3V3 分支先占住自己的区域，再让过路线绕。
     #   LCD 五根：SDA/SCL 走 IN2（焊盘下方打孔）必须先布——否则 RST/CS 的 TOP 绕行线（CS 绕到 x=5100 的横线 y=1440）
     #   穿过 SDA/SCL 焊盘正下方，封死换层点（v4 四层 48/51 的直接原因）。RST/CS/DC 走 LCD 背面 TOP，后布不受影响。
+    # LCD_FIRST 必须与【板上实际网络表】同步，不能写死已不存在的网名。
+    #   【2026-12-12 ECR-005 教训】本表原写 "BL_SW"——05 项改「高侧恒流 + 低侧开关」后 BL_SW 整网解散，
+    #   PCB 上已无该网 → pri.get("BL_SW") 永不命中，槽位作废；而新网 BL_A（LCD1.3 + U3.2/3/5）不在表里 →
+    #   落进 pri=99 的默认顺序，被 COL/ROW 全部布完才轮到，只能绕远路：实测 BL_A 走线 1968 mil（50.00 mm），
+    #   而 LCD1_3→U3_5 直线只有 501.3 mil，绕了 3.9 倍。
+    #   结论：**拓扑一改，所有按网名硬编码的表都要跟着改**——与「路点表不会自动同步」同源的教训。
+    #   这里改为「BL_A 顶替 BL_SW 的槽位」+ 加一条断言：表里的网若板上不存在就打 issue，不静默放过。
     LCD_FIRST = ["BOOT", "LCD_SDA", "LCD_SCL", "LCD_RST", "LCD_CS", "LCD_DC", "LEDK",
-                 "REXT", "BL_SW", "BL_EN",   # 电源/背光短线与单段直连先于跨区过路线（见上方教训）
+                 "REXT", "BL_A", "BL_EN",   # 电源/背光短线与单段直连先于跨区过路线（见上方教训）
                  "VBUS", "3V3",              # 屏上方 y 1640–1760 只有 ~120mil 高度，3V3/LEDK/VBUS 三根到 LCD 的电源线
                  "USB_DP", "USB_DN", "CC1", "CC2", "EN", "COL0"]   #   都要绕那里；VBUS 端点最多（U3/C1/U2/J1/LCD）先占，3V3 后绕
+    _lcd_first_missing = [n for n in LCD_FIRST if n not in nets and n != "COL0"]   # COL0 在 4 层板会被主动剔除，两层板才用
+    _backlight_not_in_first = [n for n in ("BL_A", "LEDK", "BL_EN", "REXT") if n in nets and n not in LCD_FIRST]
     def _bus_key(n):
         pin = min((int(q["ref"].split("_")[1]) for q in nets[n] if q["ref"].startswith("U1_")), default=99)
         return pin
@@ -1632,6 +1641,13 @@ def main(argv=None):
     pri = {n: i for i, n in enumerate(PRIORITY)}
     order.sort(key=lambda t: (pri.get(t[1], 99), t[0]))
     lines, vias, links, issues = [], [], [], []
+    # 优先级表与板上网络的同步检查（拓扑一改就会失配，静默失效比报错更危险）：
+    #   反向：表里的网板上已不存在 → 槽位作废（如 ECR-005 解散的 BL_SW）
+    for _n in _lcd_first_missing:
+        issues.append(f"LCD_FIRST 里的 {_n} 在板上网络表中不存在——拓扑已变更，布线优先级表须同步")
+    #   正向：背光网不在表内 → 会落进默认顺序（pri=99）被 COL/ROW 挤到绕远路（如 BL_A 实测绕 3.9 倍）
+    for _n in _backlight_not_in_first:
+        issues.append(f"背光网络 {_n} 不在 LCD_FIRST 内——会落进默认顺序（pri=99）被 COL/ROW 挤到绕远路")
     # 【2026-12-12 删除】原 placed_segs = []（(L,x1,y1,x2,y2,net)）：
     #   声明后从未被读取——真正的事实源是 lines（自检、网格堵塞、直连判阻塞都读它）。
     #   留着一份「影子台账」是隐患：它只登记 A* 与器件内直连，会漏掉 J1 斜扇出 / CC 直落 / VBUS 桥 /
