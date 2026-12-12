@@ -1,0 +1,15 @@
+{
+ "ok": true,
+ "fails": [],
+ "notes": [
+  "T1 通过：R4 跨 VBUS(VS)–REXT(REXT)",
+  "T2 通过：U3 OUT(2/3/5) 与 LCD1.3(LEDA) 同网 BL_A",
+  "T3 通过：LCD1.2(LEDK) 与 Q1.3(D) 同网 LEDK",
+  "T4 通过：Q1.2(S) 接地网 GND",
+  "T5 通过：U3.1(GND) 直接接地网 GND",
+  "T6 通过：REXT 网只含 ['R4.1', 'U3.6']"
+ ],
+ "legacy": [],
+ "netlist": "Temp/jlc_contest/s44_pcb/网表_P1_v2_背光.json",
+ "nets_checked": 54
+}

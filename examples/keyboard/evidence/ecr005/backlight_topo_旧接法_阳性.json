@@ -1,0 +1,50 @@
+{
+ "ok": false,
+ "fails": [
+  {
+   "code": "T1",
+   "pins": [
+    "R4.1",
+    "R4.2"
+   ],
+   "why": "R4 两端网络是 {REXT, GND}，必须恰好是 {VS 所在网 VBUS, REXT 所在网 REXT}。手册 Figure 1：Rext 与 RINT 并联跨在 VS 与 Rext 节点之间，REXT 接 VS、不是接 GND。"
+  },
+  {
+   "code": "T2",
+   "pins": [
+    "U3.2",
+    "U3.3",
+    "U3.5",
+    "LCD1.3"
+   ],
+   "why": "U3 三个 OUT 脚网络 ['LEDK', 'LEDK', 'LEDK'] 必须全部等于 LCD1.3(LEDA) 的网络 VBUS —— 恒流源输出必须接 LED 阳极（手册 Figure 1：LED String 挂在 OUT 下方）"
+  },
+  {
+   "code": "T3",
+   "pins": [
+    "LCD1.2",
+    "Q1.3"
+   ],
+   "why": "LCD1.2(LEDK)=LEDK 与 Q1.3(D)=BL_SW 不同网 —— LED 阴极必须接开关漏极（手册 Figure 3c 低侧负载开关）"
+  },
+  {
+   "code": "T5",
+   "pins": [
+    "U3.1"
+   ],
+   "why": "U3.1(GND)=BL_SW 不在地网 —— 恒流源 GND 脚必须直接接地。把它串进开关会让恒流源方向失效（旧方案 BL_SW 的典型错法）。"
+  }
+ ],
+ "notes": [
+  "T4 通过：Q1.2(S) 接地网 GND",
+  "T6 通过：REXT 网只含 ['R4.1', 'U3.6']"
+ ],
+ "legacy": [
+  "网表存在 BL_SW 网络（v1.0 的『U3 GND 脚串开关』旧方案），ECR-005 决议 05 要求解散",
+  "R4 一端接地（v1.0 把 R4 当对地电阻），手册 Figure 1 要求跨 VS–REXT",
+  "U3.1 与 Q1.3 同网（v1.0 的 BL_SW 接法），恒流源 GND 脚被串进开关",
+  "U3 OUT 接到了 LEDK（v1.0 把恒流源放在阴极侧），应接 LEDA"
+ ],
+ "netlist": "examples/keyboard/网表_P1_v1.json",
+ "nets_checked": 54
+}

@@ -1,0 +1,74 @@
+{
+  "_purpose": "ECR-001 §1.4 / ECR-005 决议 01 换料验收：检查器须用 220Ω 与 10kΩ 两种错料验证均会报错（按料号比对，不按 lcsc 计数）",
+  "_date": "2026-12-12",
+  "_checker": "skills/keyboard-wish/scripts/check_sch_identity.py",
+  "_inputs": {
+    "comps": "Temp/jlc_contest/s44_pcb/ecr005_work/器件读回_P1_v2.json",
+    "plan": "Temp/jlc_contest/s44_pcb/bom_v2.json"
+  },
+  "_lesson": "首轮验证脚本误判「漏网」：脚本默认输出文本报告、不带 --out 时 stdout 不是 JSON，解析得到空 mismatches。必须用 --out 落盘再读 JSON。rc 非零不等于判据点名了。",
+  "negative_control": {
+    "desc": "真实 v2 数据，未变异",
+    "rc": 1,
+    "mismatches": [],
+    "checked": 19,
+    "weak_no_lcsc": 2,
+    "bom_flag_issues": [
+      {
+        "ref": "TP1",
+        "Add into BOM": "yes",
+        "why": "non_bom 件必须 Add into BOM=no"
+      },
+      {
+        "ref": "TP2",
+        "Add into BOM": "yes",
+        "why": "non_bom 件必须 Add into BOM=no"
+      }
+    ],
+    "plan_refs_not_on_sheet_count": 48,
+    "_note": "料号不一致 0 = R2/R3 已是 C17561。BOM 标志问题 2（TP1/TP2）与缺 48（P2 矩阵不在 P1 读回里）是既有状态，与本轮换料无关，不是本门禁的判据对象。"
+  },
+  "positive_mutations": [
+    {
+      "desc": "把图上 R2/R3 的 Supplier Part 改成 C17557（220Ω 错料）",
+      "injected": "C17557",
+      "rc": 1,
+      "mismatches": [
+        {
+          "ref": "R2",
+          "want": "C17561",
+          "got": "C17557",
+          "manufacturer_part": "0805W8F220JT5E"
+        },
+        {
+          "ref": "R3",
+          "want": "C17561",
+          "got": "C17557",
+          "manufacturer_part": "0805W8F220JT5E"
+        }
+      ],
+      "caught": true
+    },
+    {
+      "desc": "把图上 R2/R3 的 Supplier Part 改成 C17414（10kΩ 错料（板上原值））",
+      "injected": "C17414",
+      "rc": 1,
+      "mismatches": [
+        {
+          "ref": "R2",
+          "want": "C17561",
+          "got": "C17414",
+          "manufacturer_part": "0805W8F220JT5E"
+        },
+        {
+          "ref": "R3",
+          "want": "C17561",
+          "got": "C17414",
+          "manufacturer_part": "0805W8F220JT5E"
+        }
+      ],
+      "caught": true
+    }
+  ],
+  "verdict": "双向对照通过：两种错料均被逐个点名（rc=1），真实数据 0 误报。"
+}
