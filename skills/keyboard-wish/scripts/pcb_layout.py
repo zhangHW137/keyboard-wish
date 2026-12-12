@@ -97,17 +97,33 @@ J1_MOUTH_Y_MM = -5.221                   # 口部相对本体原点 y（bodyBBox
 J1_BACK_Y_MM = 2.789                     # 本体后端相对原点 y
 J1_SIG_PAD_Y_MM = 2.475                  # 信号脚列相对原点 y（rot=0）
 
-# 右下区电源/背光（x, y 单位 mm）。全部依据引脚朝向：LDO 输入在 −y、输出在 +y；BCR401U VS 在 +y、REXT 在左上
-# 用户决定（2026-12-06）：5mm 网格（0805 本体间隙 ≥ 3mm），去耦电容就近
+# 右下区电源 / 背光 / 复位 / 调试测试盘（x, y 单位 mm；ECR-003 + ECR-004 #44 定稿，2026-12-12）
+# 约束：
+#   - 左界 x_min ≥ 115.8mm（ECR-004 S5 col5 二极管右缘 114.77 + 1.0，断言 R 守）
+#   - 网格：相邻器件满足 |dx| ≥ 5mm 或 |dy| ≥ 5mm（用户决定 2026-12-06，断言 J 守）；
+#     同行两颗 C0805 真实 bodyBBox 宽 4.08mm → 水平中心距取 6.0mm（净缝 1.92mm ≥ 1.0）
+#   - 信号流零交叉：左块 U2(AMS1117)+C1/C6(VBUS)+C2/C3(3V3)；中块 U3(BCR401UW6)+R4(18Ω)+Q1(AO3400A)+R7(10k)；
+#     右块 R1/C4/TP2(EN)+C5(U1去耦)+TP1(BOOT 正对 U1.27)
 POWER_GRID_MM = 5.0
-POWER_ROW_Y = (24.0, 18.0, 12.0)         # 从上到下
-# 用户决定（2026-12-06）：LCD 左移让出 U1 → 电源区放屏下方 x 118–135（最右 135 距切割区左缘 139.7 有 4.7mm）
+POWER_ROW_Y = (25.0, 19.0, 14.0)         # 参考行高（从上到下）
 POWER_PLACE = {
-    "U2": (118.0, 24.0, 0), "C1": (123.0, 24.0, 0), "C2": (128.0, 24.0, 0), "C3": (133.0, 24.0, 0),
-    "C5": (118.0, 18.0, 0), "R1": (123.0, 18.0, 0), "U3": (133.0, 18.0, 0),
-    "R4": (133.0, 12.0, 0),
-    "C4": (150.0, 10.0, 0),          # U1 去耦：贴近 U1 3V3 脚（DFA 去耦走线 ≤2mm 为目标；U1 左焊盘列 155.1，C4 右焊盘 150.8）
+    "U2":  (121.0, 22.0, 0),             # AMS1117-3.3 SOT-223: p3 VBUS(+2.97,+2.30), p2/p4 3V3, p1 GND
+    "C1":  (130.0, 25.0, 0),             # VBUS 100nF (p1 VBUS 朝左对 U2.3)
+    "C6":  (130.0, 20.0, 0),             # VBUS 10uF  (p1 VBUS 朝左对 U2.3，ECR-003)
+    "C2":  (119.0, 14.0, 0),             # 3V3 100nF  (p1 3V3 正对 U2.4)
+    "C3":  (125.0, 14.0, 0),             # 3V3 10uF   (p1 3V3 正对 U2.2；距 C2 6.0mm 留缝 1.92mm)
+    "U3":  (137.0, 25.0, 0),             # BCR401UW6-7 SOT-26（正对 LCD1 LEDK/VBUS x 136.45–137.15）
+    "R4":  (143.0, 25.0, 0),             # 18Ω REXT (ECR-003)
+    "Q1":  (137.0, 19.0, 270),           # AO3400A SOT-23: p3 BL_SW 朝上对 U3.1，p1 BL_EN 在左下（断言 S）
+    "R7":  (137.0, 14.0, 180),           # 10k BL_EN 下拉: p2 BL_EN 在左对 Q1.1，p1 GND 在右对 Q1.2（断言 S）
+    "R1":  (143.0, 19.0, 0),             # 10k EN 上拉: p1 3V3 在左，p2 EN 在右
+    "C4":  (143.0, 14.0, 180),           # 100nF EN 电容: p1 EN 在右对齐 R1.2，p2 GND 在左
+    "C5":  (148.0, 10.0, 0),             # U1 3V3 去耦（天线切割区 y=6 上方，距切边 ≥ 2.5mm）
+    "TP1": (150.0, 24.14, 0),            # BOOT 裸板测试盘（正对 U1.27 BOOT 154.43,24.14，ECR-003）
+    "TP2": (143.0, 9.0, 0),              # EN 裸板测试盘（C4 正下方，切割区 y=6 上方，ECR-003）
 }
+BACKLIGHT_PARTS = ("U3", "R4", "Q1", "R7")
+DEBUG_PARTS = ("TP1", "TP2")
 # USB/CC 电阻列的「从上到下」顺序必须与 J1 脚「从左到右」顺序一致（走线从 J1 下方扇出向右下，不交叉）：
 #   J1 脚：A5 CC1 | B7/A7 DN | A6/B6 DP | B5 CC2  →  R 列：R5(CC1) 最上、R2(DP)、R3(DN)、R6(CC2) 最下
 #   教训（布线 v2e）：原顺序 R2/R3/R5/R6 让 CC1 从最左脚跨过 DN/DP 到第三个电阻，两层无解。
@@ -121,7 +137,7 @@ USB_SERIES = ("R2", "R3")
 #   x 与各自 CC 脚对齐（由 J1 焊盘读数推导，见 _cc_res_place），CC 脚在左 CC 电阻就在左 → 走线不交叉。
 #   rot=270：pad1(CC) 在上接 J1 扇出过孔、pad2(GND) 在下（rot=90 时 pad1 在下，comps 实测 rel −39.4）。
 #   y：电阻 pad1 上缘距 J1 扇出最低过孔（DP 孔 y=66.07mm）≥ 1mm；下方 y<62mm 无器件。
-CC_RES_Y_MM = 63.0
+CC_RES_Y_MM = 62.5  # 下移 0.5mm 使 R0805 真实 bodyBBox 上缘(64.34)距 J1 扇出过孔下缘(65.77)留缝 1.43mm ≥ 1.0
 CC_RES_ROT = 270
 CC_RES_TOP_GAP_MM = 1.0         # CC 电阻 pad 上缘到 J1 扇出最低过孔盘下缘（两颗最小中心距由 pad 包围盒宽 + DFM_SMD_GAP 推导）
 
@@ -183,6 +199,42 @@ def pads_bbox(c):
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def _pad_rel0(c, p):
+    """焊盘中心相对器件原点的坐标（mil，**归一化到 rot=0**）。
+    教训（#44 importChanges）：importChanges 后 SW00 在读数里带 rot=180°，直接用 (p.x - c.x) 会把引脚坐标整体反号。
+    所有依赖输入 comps 焊盘相对坐标的逻辑一律经本函数归一化，保证全量规划对输入 rot 幂等。"""
+    rot = c.get("rot", 0) or 0
+    dx, dy = p["x"] - c["x"], p["y"] - c["y"]
+    return (dx, dy) if rot % 360 == 0 else _rot(dx, dy, -rot)
+
+
+def _pad_bbox0(c, p):
+    """单个焊盘的相对包围盒（mil，**归一化到 rot=0**）。"""
+    b = pad_bbox(p, c["x"], c["y"])
+    rot = c.get("rot", 0) or 0
+    if rot % 360 == 0:
+        return b
+    cxr, cyr = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+    hw, hh = (b[2] - b[0]) / 2, (b[3] - b[1]) / 2
+    if round(rot / 90) % 2 == 1:
+        hw, hh = hh, hw
+    px, py = _rot(cxr, cyr, -rot)
+    return px - hw, py - hh, px + hw, py + hh
+
+
+def _pad_abs_at(c, p, pl):
+    """按规划结果 pl={x,y,rot} 计算焊盘的绝对中心坐标（mil）。"""
+    r0x, r0y = _pad_rel0(c, p)
+    rx, ry = _rot(r0x, r0y, pl["rot"])
+    return pl["x"] + rx, pl["y"] + ry
+
+
+def _pad_bbox_abs_at(c, p, pl):
+    """按规划结果 pl={x,y,rot} 计算焊盘的绝对轴对齐包围盒（mil）。"""
+    rb = rot_bbox(_pad_bbox0(c, p), pl["rot"])
+    return pl["x"] + rb[0], pl["y"] + rb[1], pl["x"] + rb[2], pl["y"] + rb[3]
+
+
 def self_test():
     """旋转方向自检：用 4.1.126 实测点（R6 rot=90）。"""
     x, y = _rot(-39.4, 0.0, 90)
@@ -227,8 +279,17 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
     notes = []
     freeze = dict(freeze or {})
 
+    def _body_entry(d):
+        """查封装本体条目：优先按封装名查 bodies['by_fp']（避免 C2..C6/R2..R7 退化为焊盘框），再按位号查 bodies['footprints']。"""
+        fp_name = (by.get(d) or {}).get("fp") or ""
+        if fp_name:
+            fb = (bodies.get("by_fp") or {}).get(fp_name)
+            if fb:
+                return fb
+        return (bodies.get("footprints") or {}).get(d)
+
     def body_of(d, fallback):
-        fb = bodies.get("footprints", {}).get(d)
+        fb = _body_entry(d)
         if fb:
             return [fb["body_mm"][0] / MIL, fb["body_mm"][1] / MIL, fb["body_mm"][2] / MIL, fb["body_mm"][3] / MIL]
         return fallback
@@ -243,7 +304,7 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
         教训（selftest 正例抓到）：第一版只用焊盘包围盒 → J1 口部（在本体上、不是焊盘）丢了，断言 F 报「口部未伸出板顶」。
         焊盘绝对坐标由 read_pcb 给出、已含器件当前 rotation（eda_cli docstring）。
         轴体不在这里放：它需要 axis_mil/obstacles_mil/npth_mil，见下方键区循环对 freeze 的分支。"""
-        fb = bodies.get("footprints", {}).get(d)
+        fb = _body_entry(d)
         if fb:
             b = rot_bbox([fb["body_mm"][0] / MIL, fb["body_mm"][1] / MIL, fb["body_mm"][2] / MIL, fb["body_mm"][3] / MIL], c["rot"])
         else:
@@ -273,8 +334,9 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
     for p_ in by["SW00"]["pads"]:
         if p_.get("met") is False and not (p_.get("n") or ""):
             continue        # 封装内 NPTH 不是铜障碍（孔的净空由 npth_rel / 断言 M 管，布线时 pcb_route 按 NPTH_EXTRA 登记）
-        px = (p_["x"] - by["SW00"]["x"]) - sw_axis[0]
-        py = (p_["y"] - by["SW00"]["y"]) - sw_axis[1]
+        r0x, r0y = _pad_rel0(by["SW00"], p_)
+        px = r0x - sw_axis[0]
+        py = r0y - sw_axis[1]
         dia = max(p_["pad"][1], p_["pad"][2])
         sw_pads_rel.append((px, py, dia / 2))
     # 封装内多层铜圆：封装修正（fix_mx_footprint.py）后 SW 封装已无 FILL 铜圆，circles 应为空。
@@ -346,23 +408,23 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
     else:
         put("LCD1", LCD_X_MM / MIL, lcd_top - lcd_body[3], 0, "lcd", lcd_body, "lcd")
 
-    # ---- ⑤ 电源 / 背光 / USB 电阻
+    # ---- ⑤ 电源 / 背光 / 复位 / 调试测试盘 / USB 电阻
     for d, (x, y, r) in POWER_PLACE.items():
+        if d not in by:
+            continue
+        grp = "backlight" if d in BACKLIGHT_PARTS else ("debug" if d in DEBUG_PARTS else "power")
         if d in freeze:
-            g_, k_ = ("backlight", "passive") if d in ("U3", "R4") else ("power", "passive")
-            put_frozen(d, freeze[d], g_, k_)
+            put_frozen(d, freeze[d], grp, "passive")
         else:
-            put(d, x / MIL, y / MIL, r, "backlight" if d in ("U3", "R4") else "power", body_of(d, pads_bbox(by[d])), "passive")
+            put(d, x / MIL, y / MIL, r, grp, body_of(d, pads_bbox(by[d])), "passive")
     for d, y in zip(USB_RES_ORDER, USB_RES_Y):
-        if d in USB_SERIES:
+        if d in USB_SERIES and d in by:
             if d in freeze:
                 put_frozen(d, freeze[d], "usb", "passive")
             else:
                 put(d, USB_RES_X_MM / MIL, y / MIL, USB_RES_ROT[d], "usb", body_of(d, pads_bbox(by[d])), "passive")
-    # CC 下拉 R5/R6：J1 正下方，x 与各自 CC 脚对齐（从 J1 焊盘读数推导）。
-    #   两颗若靠得太近（pad 包围盒宽 + DFM_SMD_GAP），围绕中点对称推开——保持与 J1 中心对称，走线仍不交叉。
-    #   教训：第一版把最小中心距写死 3.0mm，而 rot=270 后 0805 的 pad bbox 宽 133mil=3.38mm → 本体重叠 0.38mm；
-    #   几何量从数据推导，不写死。
+    # CC 下拉 R5/R6：J1 正下方，x 与各自 CC 脚对齐（从 J1 焊盘读数经 _pad_rel0 归一化后推导）。
+    #   两颗若靠得太近（本体/焊盘包围盒宽 + DFM_SMD_GAP），围绕中点对称推开——保持与 J1 中心对称，走线仍不交叉。
     cc_pin = {}
     if "R5" in freeze and "R6" in freeze:
         for d in ("R5", "R6"):
@@ -372,11 +434,11 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
     else:
         for p_ in by["J1"]["pads"]:
             if p_.get("n") in ("A5", "B5"):
-                rx, _ry = _rot(p_["x"] - by["J1"]["x"], p_["y"] - by["J1"]["y"], J1_ROT)
-                cc_pin["R5" if p_["n"] == "A5" else "R6"] = place["J1"]["x"] + rx
+                px_, _py_ = _pad_abs_at(by["J1"], p_, place["J1"])
+                cc_pin["R5" if p_.get("n") == "A5" else "R6"] = px_
         assert len(cc_pin) == 2, f"J1 封装里找不到 A5/B5（CC1/CC2）焊盘：{sorted(cc_pin)}"
-        _rb = rot_bbox(pads_bbox(by["R5"]), CC_RES_ROT)
-        cc_min_pitch = (_rb[2] - _rb[0]) + mm(DFM_SMD_GAP_MM + 0.01)   # 旋转后 pad 包围盒宽 + 贴片间距（+0.01mm 消浮点擦边：否则 B2 的 < 比较会被 1ulp 误触发）
+        _rb = rot_bbox(body_of("R5", pads_bbox(by["R5"])), CC_RES_ROT)
+        cc_min_pitch = (_rb[2] - _rb[0]) + mm(DFM_SMD_GAP_MM + 0.01)   # 旋转后真实本体宽 + 贴片间距（+0.01mm 消浮点擦边）
         _lo, _hi = ("R6", "R5") if cc_pin["R6"] < cc_pin["R5"] else ("R5", "R6")
         cc_pin_delta = 0.0
         if cc_pin[_hi] - cc_pin[_lo] < cc_min_pitch:
@@ -469,11 +531,9 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
     # F. USB-C 朝外（pcb-rules §12.3）：rot / 信号脚在板内 / 外壳孔距板边 / 口部伸出
     if place["J1"]["rot"] != 180:
         issues.append(f"J1 rot={place['J1']['rot']} ≠ 180（口部朝板内）")
-    jx, jy_ = place["J1"]["x"], place["J1"]["y"]
     for p_ in by["J1"]["pads"]:
-        bb = pad_bbox(p_, by["J1"]["x"], by["J1"]["y"])     # rot=0 时相对封装原点的焊盘包围盒（含孔径取大）
-        rb_ = rot_bbox(bb, 180)                              # rot180 → x,y 取反
-        top = jy_ + rb_[3]
+        pb_ = _pad_bbox_abs_at(by["J1"], p_, place["J1"])
+        top = pb_[3]
         kind = "外壳孔" if (p_["hole"] and p_["hole"][0] == "SLOT") else "焊盘"
         if top > H - mm(DFM_COPPER_TO_EDGE_MM):
             issues.append(f"J1 {kind}上缘 y={top*MIL:.2f} 距板顶 {(H-top)*MIL:.2f}mm < {DFM_COPPER_TO_EDGE_MM}mm")
@@ -491,70 +551,52 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
     if lb[2] + 0.5 / MIL > r_left:
         issues.append(f"屏体右缘 {lb[2]*MIL:.1f} 与电阻列左缘 {r_left*MIL:.1f} 间距 < 0.5mm")
     # N. CC 下拉 R5/R6 在 J1 正下方（用户决定 2026-12-07）：① x 与各自 CC 脚对齐且左右顺序一致（CC 脚左 → 电阻左，不交叉）
-    #    ② 电阻 pad 上缘到 J1 扇出最低过孔盘下缘 ≥ CC_RES_TOP_GAP_MM（过孔位置取 pcb_route._j1_fanout 的 DP 孔高度，由 pad 下沿推导）
-    #    ③ 两颗本体间距 ≥ DFM_SMD_GAP_MM（B2 已覆盖，这里显式报一条更清楚的）
-    #    ④ 电阻本体在 J1 本体 x 范围内（「正下方」）
-    #    冻结模式（ECR-002）：comps 读数里 J1 焊盘已是板上绝对坐标 → 直接取 p.x；非冻结时 J1 刚被 put 到新位置，
-    #    读数还是旧位置 → 需按「新原点 + (读数 − 旧原点) 经 J1_ROT 旋转」换算。用 J1 是否冻结区分两种情况。
+    #    ② 电阻 pad 上缘到 J1 扇出最低过孔盘下缘 ≥ CC_RES_TOP_GAP_MM
+    #    ③ 两颗本体间距 ≥ DFM_SMD_GAP_MM
+    #    ⑤ 朝向：CC 脚（接 J1）必须在 GND 脚上方（经 _pad_abs_at 统一换算，与输入 comps 旋转解耦）
     _j1_frozen = "J1" in freeze
     for d, pin in (("R5", "A5"), ("R6", "B5")):
         if d not in place:
             continue
-        if _j1_frozen:
-            px = next((p_["x"] for p_ in by["J1"]["pads"] if p_.get("n") == pin), None)
-        else:
-            px = next((place["J1"]["x"] + _rot(p_["x"] - by["J1"]["x"], p_["y"] - by["J1"]["y"], J1_ROT)[0]
-                       for p_ in by["J1"]["pads"] if p_.get("n") == pin), None)
+        px = next((_pad_abs_at(by["J1"], p_, place["J1"])[0] for p_ in by["J1"]["pads"] if p_.get("n") == pin), None)
         _tol = cc_pin_delta + 0.5 if not _j1_frozen else 0.5
         if px is None or abs(place[d]["x"] - px) > _tol:
             issues.append(f"{d}({pin}) x={place[d]['x']*MIL:.2f}mm 未与 J1 {pin} 脚 x={(px or 0)*MIL:.2f}mm 对齐（允许外推 {_tol:.1f}mil）")
     if "R5" in place and "R6" in place:
-        if (place["R5"]["x"] - place["R6"]["x"]) * (1 if place["R5"]["x"] > place["R6"]["x"] else -1) <= 0:
+        _a5x = next((_pad_abs_at(by["J1"], p_, place["J1"])[0] for p_ in by["J1"]["pads"] if p_.get("n") == "A5"), 0.0)
+        _b5x = next((_pad_abs_at(by["J1"], p_, place["J1"])[0] for p_ in by["J1"]["pads"] if p_.get("n") == "B5"), 0.0)
+        if (place["R5"]["x"] - place["R6"]["x"]) * (_a5x - _b5x) <= 0:
             issues.append("R5(CC1)/R6(CC2) 左右顺序与 J1 A5/B5 不一致")
         g = (place["R5"]["bbox_mil"][0] - place["R6"]["bbox_mil"][2]) * MIL
         if g < DFM_SMD_GAP_MM - 1e-6:
             issues.append(f"R5/R6 本体间距 {g:.2f}mm < {DFM_SMD_GAP_MM}mm")
-    #    ② 过孔间隙：J1 信号脚 pad 下沿（板上 y）− J1 扇出最长竖出（J1_FANOUT_MAX_STUB，DP 脚）− 过孔半径 12
     _sig = [p_ for p_ in by["J1"]["pads"] if p_.get("n") in ("A5", "A6", "A7", "B5", "B6", "B7")]
     if _sig:
-        _ph = max(p_["pad"][2] for p_ in _sig if p_["pad"][0] == "RECT")          # 信号 pad 高（mil，rot=0 时沿 y）
-        if _j1_frozen:
-            _sig_y = _sig[0]["y"]                      # 读数已是板上绝对坐标
-        else:
-            _sig_y = place["J1"]["y"] + _rot(0, _sig[0]["y"] - by["J1"]["y"], J1_ROT)[1]
-        _via_bot = _sig_y - _ph / 2 - J1_FANOUT_MAX_STUB - 12.0
+        _sig_b = _pad_bbox_abs_at(by["J1"], _sig[0], place["J1"])
+        _via_bot = _sig_b[1] - J1_FANOUT_MAX_STUB - 12.0
         for d in ("R5", "R6"):
             if d in place and (_via_bot - place[d]["bbox_mil"][3]) * MIL < CC_RES_TOP_GAP_MM:
                 issues.append(f"{d} pad 上缘 y={place[d]['bbox_mil'][3]*MIL:.2f}mm 距 J1 扇出最低过孔下缘 {_via_bot*MIL:.2f}mm < {CC_RES_TOP_GAP_MM}mm")
-    #    ⑤ 朝向：CC 脚（接 J1）必须在 GND 脚**上方**。方向从 comps 焊盘读数推导（rot=0 时 pad1/pad2 相对 y），不写死 270。
-    #       变异测试（rot 改 90）：断言 N①②③④ 全不报——它们不看 rot，只靠 B2 浮点擦边「碰巧」拦住 → 必须显式断言。
-    #       冻结模式：读数已是最终状态，直接比较绝对 y，不再旋转（教训：再转一次 CC/GND 上下颠倒，误报）。
     for d, cc_net in (("R5", "CC1"), ("R6", "CC2")):
         if d not in place:
             continue
-        _rel = {}
-        for p_ in by[d]["pads"]:
-            if d in freeze:
-                _rel[p_.get("net") or ""] = p_["y"]
-            else:
-                _rel[p_.get("net") or ""] = _rot(0.0, p_["y"] - by[d]["y"], place[d]["rot"])[1]
+        _rel = {(p_.get("net") or ""): _pad_abs_at(by[d], p_, place[d])[1] for p_ in by[d]["pads"]}
         if cc_net in _rel and "GND" in _rel and not _rel[cc_net] > _rel["GND"]:
             issues.append(f"{d} rot={place[d]['rot']}：{cc_net} 脚不在 GND 脚上方（CC 脚应朝上接 J1 扇出）")
     # H. 所有器件都有位置
     for c in comps:
         if c["d"] not in place:
             issues.append(f"{c['d']} 未规划位置")
-    # I0. 障碍表自检：每个轴体的 obstacles 必须全部落在板框内，且焊盘圆 == 原点 + comps 焊盘相对坐标（经器件旋转）。
-    #     教训：单位混算让 obstacles 飞到板外 y≈−3000，I 拿假障碍比较「全过」。
+    # I0. 障碍表自检：每个轴体的 obstacles 必须全部落在板框内，且焊盘圆 == 原点 + comps 焊盘相对坐标（经 _pad_rel0 归一化与目标旋转）。
     for d in [n for n in names if place[n]["kind"] == "switch"]:
         for (cx, cy, r) in place[d]["obstacles_mil"]:
             if not (0 <= cx <= W and 0 <= cy <= H):
                 issues.append(f"{d} 障碍 ({cx:.0f},{cy:.0f}) 不在板框内（坐标换算错）")
-        _sw_cu = [p_ for p_ in by["SW00"]["pads"] if not (p_.get("met") is False and not (p_.get("n") or ""))]   # 同 sw_pads_rel：剔除封装内 NPTH
-        exp = sorted((round(place[d]["x"] + _rot(p_["x"] - by["SW00"]["x"], p_["y"] - by["SW00"]["y"], place[d]["rot"])[0], 1),
-                      round(place[d]["y"] + _rot(p_["x"] - by["SW00"]["x"], p_["y"] - by["SW00"]["y"], place[d]["rot"])[1], 1))
+        _sw_cu = [p_ for p_ in by["SW00"]["pads"] if not (p_.get("met") is False and not (p_.get("n") or ""))]
+        exp = sorted((round(_pad_abs_at(by["SW00"], p_, place[d])[0], 1),
+                      round(_pad_abs_at(by["SW00"], p_, place[d])[1], 1))
                      for p_ in _sw_cu)
-        got = sorted((round(cx, 1), round(cy, 1)) for (cx, cy, r) in place[d]["obstacles_mil"][:len(sw_pads_rel)])   # 前 N 个是焊盘圆，其后是铜圆
+        got = sorted((round(cx, 1), round(cy, 1)) for (cx, cy, r) in place[d]["obstacles_mil"][:len(sw_pads_rel)])
         if exp != got:
             issues.append(f"{d} 障碍表焊盘 {got} ≠ 由 comps 推导 {exp}")
     # I. 二极管 ↔ 轴体铜障碍：D 焊盘矩形与本键铜障碍 ≥ DFM_D_TO_PAD_MM，与其他键铜障碍 ≥ DFM_SMD_TO_TH_GAP_MM
@@ -639,42 +681,83 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
             edge = min(cx - r, W - (cx + r), cy - r, H - (cy + r)) * MIL
             if edge < DFM_HOLE_TO_EDGE_MM - 0.01:
                 issues.append(f"{d} NPTH Ø{drill} ({cx*MIL:.1f},{cy*MIL:.1f}) 孔缘距板边 {edge:.2f}mm < {DFM_HOLE_TO_EDGE_MM}mm")
-    # J. 电源区网格：POWER_PLACE 相邻 ≥ POWER_GRID_MM（用户决定 5mm）
-    pp = list(POWER_PLACE.items())
+    # J. 电源区网格：POWER_PLACE 在板上的器件相邻 ≥ POWER_GRID_MM（用户决定 5mm）
+    pp = [(d, xy) for d, xy in POWER_PLACE.items() if d in place]
     for i in range(len(pp)):
         for j in range(i + 1, len(pp)):
             (da, (xa, ya, _)), (db_, (xb, yb, _)) = pp[i], pp[j]
             if abs(xa - xb) < POWER_GRID_MM - 1e-6 and abs(ya - yb) < POWER_GRID_MM - 1e-6:
                 issues.append(f"电源区 {da}({xa},{ya}) 与 {db_}({xb},{yb}) 网格间距 < {POWER_GRID_MM}mm")
     # L. U1 右列引脚出线通道：旋转后 x 最大的那列焊盘，其右缘 → 板右边 必须放下一列过孔（Ø20）+ 两侧间距 + 板边 keepout
-    #    教训①：馈点贴边 1.0mm 时通道只有 0.63mm，右列 20 pin 无处打孔，四层布线 44/51。
-    #    教训②：曾用「comps 里 x > 原点」选右列——rot=180 后那列在左边，断言永远通过（变异测试抓出）。
-    u1_rot = place["U1"]["rot"]
-    u1_abs = [(place["U1"]["x"] + rot_bbox(pad_bbox(p_, by["U1"]["x"], by["U1"]["y"]), u1_rot)[2]) for p_ in by["U1"]["pads"]]
+    u1_abs = [_pad_bbox_abs_at(by["U1"], p_, place["U1"])[2] for p_ in by["U1"]["pads"]]
     pad_r = max(u1_abs)
     channel = (W - pad_r) * MIL
     need = (6 + VIA_DIA_FOR_CHECK / 2 + 6) * MIL + 0.5           # 6mil 间距 + 过孔半径 + 6mil + 板边 0.5mm
     if channel < need:
         issues.append(f"U1 右列出线通道 {channel:.2f}mm < 需要 {need:.2f}mm（过孔 Ø{VIA_DIA_FOR_CHECK} + 间距 + 板边）")
-    # K. 天线切割区内无器件本体/焊盘；模组馈点侧缘距板边 ≤ 2（官方 Max 2）
+    # K. 天线切割区（边缘即板边）：非 U1 器件本体距切割区 ≥ DFM_BODY_TO_EDGE_MM（1.5mm），规划后焊盘不落入切割区；
+    #    模组馈点侧缘距板边 ≤ 2（官方 Max 2）、天线顶端距板底 ≤ 1（官方 Max 1）
     for c in cutouts:
         for d in names:
             if d == "U1":
                 continue
             b = place[d]["bbox_mil"]
-            if b[0] < c[2] and c[0] < b[2] and b[1] < c[3] and c[1] < b[3]:
-                issues.append(f"{d} 本体落在天线切割区 x[{c[0]*MIL:.1f},{c[2]*MIL:.1f}] y[{c[1]*MIL:.1f},{c[3]*MIL:.1f}]")
-        for cp in comps:
-            for p_ in cp["pads"]:
-                px, py = p_["x"], p_["y"]
-                if cp["d"] == "U1":
-                    continue
+            g_cut = gap(b, c)
+            if g_cut < DFM_BODY_TO_EDGE_MM - 0.01:
+                issues.append(f"{d} 距天线切割区 x[{c[0]*MIL:.1f},{c[2]*MIL:.1f}] y[{c[1]*MIL:.1f},{c[3]*MIL:.1f}] 净空 {g_cut:.2f}mm < {DFM_BODY_TO_EDGE_MM}mm")
+            for p_ in by[d]["pads"]:
+                px, py = _pad_abs_at(by[d], p_, place[d])
                 if c[0] < px < c[2] and c[1] < py < c[3]:
-                    issues.append(f"{cp['d']} 焊盘 ({px*MIL:.1f},{py*MIL:.1f}) 落在天线切割区")
+                    issues.append(f"{d} 规划焊盘 ({px*MIL:.1f},{py*MIL:.1f}) 落在天线切割区")
     if (W - place["U1"]["bbox_mil"][2]) * MIL > 2.0:
         issues.append(f"U1 馈点侧缘距板右边 {(W - place['U1']['bbox_mil'][2])*MIL:.2f}mm > 官方 Max 2")
     if place["U1"]["bbox_mil"][1] * MIL > 1.0:
         issues.append(f"U1 天线顶端距板底 {place['U1']['bbox_mil'][1]*MIL:.2f}mm > 官方 Max 1")
+    # R. 右侧元件区左界（ECR-004 锁定 x ≥ max_diode_right + DFM_SMD_GAP_MM ≈ 115.8mm，防撞 S5 最右列二极管）
+    diodes = [n for n in names if place[n]["kind"] == "diode"]
+    if diodes:
+        d_right_mm = max(place[n]["bbox_mil"][2] for n in diodes) * MIL
+        for d in POWER_PLACE:
+            if d not in place:
+                continue
+            left_mm = place[d]["bbox_mil"][0] * MIL
+            if left_mm < d_right_mm + DFM_SMD_GAP_MM - 1e-6:
+                issues.append(f"{d} 左缘 {left_mm:.2f}mm 侵入 S5 矩阵右界 {d_right_mm + DFM_SMD_GAP_MM:.2f}mm（S5 最右二极管 {d_right_mm:.2f} + {DFM_SMD_GAP_MM}）")
+    # S. ECR-003 新件朝向与调试测试盘就近约束：
+    #    ① Q1：BL_SW 脚必须在 BL_EN 脚上方（朝上接 U3.1，防 rot 反向绕线交叉）
+    #    ② R7：BL_EN 脚到 Q1.BL_EN 的距离必须短于到 Q1.GND 的距离（朝向与 Q1 同侧）
+    #    ③ TP1(BOOT)/TP2(EN)：归属网正确且贴近目标脚（≤ 8.0mm，短引线防裸板探针天线效应）
+    if "Q1" in place:
+        q_pads = {(p_.get("net") or ""): _pad_abs_at(by["Q1"], p_, place["Q1"]) for p_ in by["Q1"]["pads"]}
+        if "BL_SW" in q_pads and "BL_EN" in q_pads and not (q_pads["BL_SW"][1] > q_pads["BL_EN"][1] + 1e-3):
+            issues.append(f"Q1 rot={place['Q1']['rot']}：BL_SW 脚 y={q_pads['BL_SW'][1]*MIL:.2f} 不在 BL_EN 脚 y={q_pads['BL_EN'][1]*MIL:.2f} 上方（应朝上接 U3.1）")
+        if "R7" in place and "BL_EN" in q_pads and "GND" in q_pads:
+            r7_pads = {(p_.get("net") or ""): _pad_abs_at(by["R7"], p_, place["R7"]) for p_ in by["R7"]["pads"]}
+            if "BL_EN" in r7_pads:
+                d_en = math.hypot(r7_pads["BL_EN"][0] - q_pads["BL_EN"][0], r7_pads["BL_EN"][1] - q_pads["BL_EN"][1])
+                d_gnd = math.hypot(r7_pads["BL_EN"][0] - q_pads["GND"][0], r7_pads["BL_EN"][1] - q_pads["GND"][1])
+                if d_en >= d_gnd:
+                    issues.append(f"R7 rot={place['R7']['rot']}：BL_EN 脚未与 Q1.BL_EN 同侧（距 Q1.BL_EN {d_en*MIL:.2f}mm ≥ 距 Q1.GND {d_gnd*MIL:.2f}mm）")
+    if "TP1" in place:
+        tp1_nets = {p_.get("net") or "" for p_ in by["TP1"]["pads"]}
+        if "BOOT" not in tp1_nets:
+            issues.append(f"TP1 网络 {tp1_nets} 不含 BOOT")
+        else:
+            u1_boot = next((_pad_abs_at(by["U1"], p_, place["U1"]) for p_ in by["U1"]["pads"] if (p_.get("net") or "") == "BOOT"), None)
+            if u1_boot:
+                dist_mm = math.hypot(place["TP1"]["x"] - u1_boot[0], place["TP1"]["y"] - u1_boot[1]) * MIL
+                if dist_mm > 8.0:
+                    issues.append(f"TP1(BOOT) 距 U1 BOOT 脚 {dist_mm:.2f}mm > 8.0mm")
+    if "TP2" in place:
+        tp2_nets = {p_.get("net") or "" for p_ in by["TP2"]["pads"]}
+        if "EN" not in tp2_nets:
+            issues.append(f"TP2 网络 {tp2_nets} 不含 EN")
+        elif "C4" in place:
+            c4_en = next((_pad_abs_at(by["C4"], p_, place["C4"]) for p_ in by["C4"]["pads"] if (p_.get("net") or "") == "EN"), None)
+            if c4_en:
+                dist_mm = math.hypot(place["TP2"]["x"] - c4_en[0], place["TP2"]["y"] - c4_en[1]) * MIL
+                if dist_mm > 8.0:
+                    issues.append(f"TP2(EN) 距 C4 EN 脚 {dist_mm:.2f}mm > 8.0mm")
     meta = {"board_mil": [W, H], "board_mm": [BOARD_W_MM, BOARD_H_MM], "cutouts_mil": cutouts, "key_origin_mil": [KX0 / MIL, KY0 / MIL],
             "key_origin_mm": [KX0, KY0], "sw_body_rel_axis_mm": list(sw_rel), "sw_body_source": f"厂商规格 CHERRY MX {SW_BODY_MM}mm 以轴心为中心（库 bodyBBox 中心偏轴心 {lib_center_rel_axis[0]:.2f},{lib_center_rel_axis[1]:.2f}mm，不可用）",
             "npth_rel_axis_mm": list(npth_rel), "h_expected_mm": H_expected,
@@ -699,29 +782,42 @@ def _load_inputs(ns):
 
 
 def selftest(ns):
-    """断言 B/O/P/Q 的正反例与历史回归变异测试（规则：加断言必加变异；覆盖 I-017 历史干涉样本）。
-    前提：--comps 是【布局后】读数（板上器件已摆好），配合 freeze 全部非二极管件。
-    严格正交用例（strict=True）：只触发目标断言，其它断言不报；
-    级联/回归用例（strict=False）：要求目标关键词全部达到预期条数（如压进轴体必然同时触发 B+O）。"""
+    """断言 B/O/P/Q/K/R/S 与 by_fp 本体查询的正反例及 I-017 历史回归变异测试（规则：加断言必加变异）。
+    支持输入未布局 raw comps（如 importChanges 后的 69 颗，含 SW00 rot=180）或已布局 comps：
+      - 7 条二极管 B/O/P/Q + I-017 回归用例在全量模式下运行（不依赖旧布局冻结状态）
+      - 若输入含 ECR-003 新件（Q1/C6/TP1/TP2），追加 5 条右侧布局 + by_fp + K/R/S 变异用例"""
     comps, keymap, bodies, coppers, holes_spec = _load_inputs(ns)
     by = {c["d"]: c for c in comps}
-    freeze = {d: c for d, c in by.items() if not d.startswith("D")}
-    # (名称, 常量覆盖, 期望总条数或None(非严格), [(关键词, 最小命中条数), ...], strict)
+    has_ecr003 = all(d in by for d in ("Q1", "R7", "C6", "TP1", "TP2"))
+    # (名称, 常量覆盖, POWER_PLACE 补丁, 期望总条数或None, [(关键词, 最小命中条数), ...], strict)
     cases = [
-        ("正例 S5 (+9.525,0) rot270", {"DIODE_OFF_MM": (9.525, 0.0), "DIODE_ROT": 270}, 0, [], True),
-        ("变异O 靠轴过近 (+9.0,0) rot270", {"DIODE_OFF_MM": (9.0, 0.0), "DIODE_ROT": 270}, 24, [("轴体塑料壳体", 24)], True),
-        ("变异Q 旋转反了 (+9.525,0) rot90", {"DIODE_OFF_MM": (9.525, 0.0), "DIODE_ROT": 90}, 24, [("K 脚", 24)], True),
-        ("变异横放 (+9.525,0) rot0", {"DIODE_OFF_MM": (9.525, 0.0), "DIODE_ROT": 0}, None, [("本体重叠", 24), ("轴体塑料壳体", 24), ("K 脚", 24)], False),
-        ("变异P 压近NPTH (+6.2,0) rot270", {"DIODE_OFF_MM": (6.2, 0.0), "DIODE_ROT": 270}, None, [("NPTH", 24), ("轴体塑料壳体", 24)], False),
-        ("回归I-017 ECR-002旧案 (0.0,3.5) rot0", {"DIODE_OFF_MM": (0.0, 3.5), "DIODE_ROT": 0}, None, [("本体重叠", 24), ("轴体塑料壳体", 24)], False),
-        ("回归I-017 板上现值 (1.0,3.5) rot180", {"DIODE_OFF_MM": (1.0, 3.5), "DIODE_ROT": 180}, None, [("本体重叠", 24), ("轴体塑料壳体", 24), ("K 脚", 24)], False),
+        ("正例 全量规划 S5 (+9.525,0) rot270", {"DIODE_OFF_MM": (9.525, 0.0), "DIODE_ROT": 270}, None, 0, [], True),
+        ("变异O 靠轴过近 (+9.0,0) rot270", {"DIODE_OFF_MM": (9.0, 0.0), "DIODE_ROT": 270}, None, 24, [("轴体塑料壳体", 24)], True),
+        ("变异Q 旋转反了 (+9.525,0) rot90", {"DIODE_OFF_MM": (9.525, 0.0), "DIODE_ROT": 90}, None, 24, [("K 脚", 24)], True),
+        ("变异横放 (+9.525,0) rot0", {"DIODE_OFF_MM": (9.525, 0.0), "DIODE_ROT": 0}, None, None, [("本体重叠", 24), ("轴体塑料壳体", 24), ("K 脚", 24)], False),
+        ("变异P 压近NPTH (+6.2,0) rot270", {"DIODE_OFF_MM": (6.2, 0.0), "DIODE_ROT": 270}, None, None, [("NPTH", 24), ("轴体塑料壳体", 24)], False),
+        ("回归I-017 ECR-002旧案 (0.0,3.5) rot0", {"DIODE_OFF_MM": (0.0, 3.5), "DIODE_ROT": 0}, None, None, [("本体重叠", 24), ("轴体塑料壳体", 24)], False),
+        ("回归I-017 板上现值 (1.0,3.5) rot180", {"DIODE_OFF_MM": (1.0, 3.5), "DIODE_ROT": 180}, None, None, [("本体重叠", 24), ("轴体塑料壳体", 24), ("K 脚", 24)], False),
     ]
+    if has_ecr003:
+        cases += [
+            ("变异by_fp C2/C3 中心距5mm真实体宽不足", {}, {"C2": (120.0, 14.0, 0), "C3": (125.0, 14.0, 0)}, 1, [("贴片间距", 1)], True),
+            ("变异S Q1 旋转反了 rot=90", {}, {"Q1": (137.0, 19.0, 90)}, 2, [("Q1 rot=90", 1), ("R7 rot=180", 1)], True),
+            ("变异S R7 旋转反了 rot=0", {}, {"R7": (137.0, 14.0, 0)}, 1, [("R7 rot=0", 1)], True),
+            ("变异K C5 贴近天线切割区 y=7.5", {}, {"C5": (148.0, 7.5, 0)}, 1, [("天线切割区", 1)], True),
+            ("变异R U2 左移侵入 S5 右界 x=119.0", {}, {"U2": (119.0, 22.0, 0)}, None, [("侵入 S5 矩阵右界", 1), ("贴片间距", 1)], False),
+        ]
     saved = {k: globals()[k] for k in ("DIODE_OFF_MM", "DIODE_ROT")}
+    saved_pp = dict(POWER_PLACE)
     n_ok = 0
     try:
-        for name, patch, n_expect, reqs, strict in cases:
+        for name, patch, pp_patch, n_expect, reqs, strict in cases:
+            globals().update(saved)
+            POWER_PLACE.clear(); POWER_PLACE.update(saved_pp)
             globals().update(patch)
-            place, issues, meta = plan(comps, keymap, bodies, coppers, holes_spec, freeze=freeze)
+            if pp_patch:
+                POWER_PLACE.update(pp_patch)
+            place, issues, meta = plan(comps, keymap, bodies, coppers, holes_spec, freeze=None)
             counts = {nd: sum(1 for i in issues if nd in i) for nd, _ in reqs}
             req_ok = all(counts[nd] >= mn for nd, mn in reqs)
             if strict:
@@ -731,16 +827,16 @@ def selftest(ns):
             else:
                 other = []
                 ok = req_ok and len(issues) > 0
-            # 板框必须与冻结前一致（用户约束：板尺寸不变）
             ok = ok and meta["board_mm"] == [BOARD_W_MM, BOARD_H_MM]
             n_ok += bool(ok)
             detail = ", ".join(f"{nd}={counts[nd]}" for nd, _ in reqs) if reqs else "0"
             print(f"  [{'PASS' if ok else 'FAIL'}] {name}: issues={len(issues)} [{detail}] 其它={len(other)}")
             if not ok:
-                for i in (other[:3] if other else issues[:5]):
+                for i in (other[:5] if other else issues[:5]):
                     print("       ·", i)
     finally:
         globals().update(saved)
+        POWER_PLACE.clear(); POWER_PLACE.update(saved_pp)
     print(f"selftest {n_ok}/{len(cases)}")
     return 0 if n_ok == len(cases) else 1
 
