@@ -155,7 +155,15 @@ def rot_bbox(b, deg):
 
 
 def pad_bbox(p, cx, cy):
-    """焊盘包围盒（mil，相对器件原点）。RECT/OVAL/ELLIPSE 用 w/h；POLYGON 用顶点；孔径取大。"""
+    """焊盘包围盒（mil，相对器件原点）。RECT/OVAL/ELLIPSE 用 w/h；POLYGON 用顶点；孔径取大。
+
+    【2026-12-12 修复】必须计入焊盘自身的旋转角 p["rot"]。
+      教训（ECR-005 A4 布局）：U1 顶排焊盘在封装里 rot=90（局部 59.05×35.43），器件 rot=180 → 读数 rot=-90，
+      实际占位是 35.43(x) × 59.05(y)。旧实现只按局部 w/h 当轴对齐处理，给出 59.10×35.40，
+      使 U1 顶排焊盘上缘从 1030.23 少算成 1018.40（差 11.82 mil = 0.300 mm）——A4 的 y 位置会整体偏低，
+      按旧值摆放两颗 R0805 会压到 U1 顶排焊盘上缘。pcb_route.py::_pad_shape 早已用三角外接矩形公式
+      处理过同类问题（2026-12-12 真 DRC 抓到 Q1_3 / D35_2），本函数当时漏改，这里补齐。
+      注意：p["rot"] 已含「封装内旋转 + 器件旋转」，不能再叠加 c["rot"]。"""
     pad = p.get("pad") or []
     if pad and pad[0] == "POLYGON":
         pts = [v for v in pad[1] if isinstance(v, (int, float))]
@@ -169,8 +177,13 @@ def pad_bbox(p, cx, cy):
             w, h = max(w, hole[1]), max(h, hole[2])
         else:
             w, h = max(w, hole[1]), max(h, hole[1])
+    rot = p.get("rot")
+    if rot:
+        rad = math.radians(rot)
+        cr, sr = abs(math.cos(rad)), abs(math.sin(rad))
+        w, h = w * cr + h * sr, w * sr + h * cr
     hw, hh = w / 2, h / 2
-    return p["x"] - cx - hw, p["y"] - cy - hw * 0 - hh, p["x"] - cx + hw, p["y"] - cy + hh
+    return p["x"] - cx - hw, p["y"] - cy - hh, p["x"] - cx + hw, p["y"] - cy + hh
 
 
 def pads_bbox(c):
@@ -724,13 +737,16 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
             if left_mm < d_right_mm + DFM_SMD_GAP_MM - 1e-6:
                 issues.append(f"{d} 左缘 {left_mm:.2f}mm 侵入 S5 矩阵右界 {d_right_mm + DFM_SMD_GAP_MM:.2f}mm（S5 最右二极管 {d_right_mm:.2f} + {DFM_SMD_GAP_MM}）")
     # S. ECR-003 新件朝向与调试测试盘就近约束：
-    #    ① Q1：BL_SW 脚必须在 BL_EN 脚上方（朝上接 U3.1，防 rot 反向绕线交叉）
+    #    ① Q1：LEDK 脚必须在 BL_EN 脚上方（朝上接 LCD1.2，防 rot 反向绕线交叉）
     #    ② R7：BL_EN 脚到 Q1.BL_EN 的距离必须短于到 Q1.GND 的距离（朝向与 Q1 同侧）
     #    ③ TP1(BOOT)/TP2(EN)：归属网正确且贴近目标脚（≤ 8.0mm，短引线防裸板探针天线效应）
+    #    【2026-12-12 ECR-005 同步】Q1.3 原为 BL_SW、接 U3.1；05 项改为「高侧恒流 + 低侧开关」后
+    #    BL_SW 整网解散，Q1.3 改为 LEDK（接 LCD1.2）。本断言原检查 BL_SW，拓扑变更后条件恒不成立，
+    #    Q1 旋转反了也抓不到（selftest 的「变异S Q1 rot=90」用例因此失效）。改为检查 LEDK。
     if "Q1" in place:
         q_pads = {(p_.get("net") or ""): _pad_abs_at(by["Q1"], p_, place["Q1"]) for p_ in by["Q1"]["pads"]}
-        if "BL_SW" in q_pads and "BL_EN" in q_pads and not (q_pads["BL_SW"][1] > q_pads["BL_EN"][1] + 1e-3):
-            issues.append(f"Q1 rot={place['Q1']['rot']}：BL_SW 脚 y={q_pads['BL_SW'][1]*MIL:.2f} 不在 BL_EN 脚 y={q_pads['BL_EN'][1]*MIL:.2f} 上方（应朝上接 U3.1）")
+        if "LEDK" in q_pads and "BL_EN" in q_pads and not (q_pads["LEDK"][1] > q_pads["BL_EN"][1] + 1e-3):
+            issues.append(f"Q1 rot={place['Q1']['rot']}：LEDK 脚 y={q_pads['LEDK'][1]*MIL:.2f} 不在 BL_EN 脚 y={q_pads['BL_EN'][1]*MIL:.2f} 上方（应朝上接 LCD1.2）")
         if "R7" in place and "BL_EN" in q_pads and "GND" in q_pads:
             r7_pads = {(p_.get("net") or ""): _pad_abs_at(by["R7"], p_, place["R7"]) for p_ in by["R7"]["pads"]}
             if "BL_EN" in r7_pads:
