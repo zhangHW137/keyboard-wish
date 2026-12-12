@@ -38,6 +38,13 @@ STACKUPS = {
         "core_mm": 1.065, "core_er": 4.6,              # 磁芯介电常数 4.6（阻抗页表 3）
         "mask_over_substrate_mil": 1.2, "mask_over_trace_mil": 0.6, "mask_er": 3.8,
         # 下单页注明：0.2mm(7.87mil) 是 7628 标称厚；受控阻抗线在【外层】按 7.1mil 计、在【内层】按 8.1mil 计
+        # 官方原文（https://cart.jlcpcb.com/client/template/placeOrder/impedance.html）：
+        #   "Use 7.1 mil as the thickness when the controlled impedance tracks are on top/bottom,
+        #    use 8.1 mil when tracks are inside."
+        # 【2026-12-12 教训】内层带状线的近参考介质厚必须取 h_inner_mil(8.1)，不能取 h_outer_mil(7.1)。
+        #   曾有人拿 7.1 算出 Zdiff=90.29 Ω（+0.32%），比 8.1 的 90.93 Ω（+1.03%）「更接近 90」，
+        #   于是判定原记录要更正——**这是错的**：口径由厂商按「线在哪一层」规定，不由「哪个数更好看」决定。
+        #   本脚本 solve() 第 89 行对内层取 h_inner_mil 是对的，见 selftest E8/E9。
         "h_outer_mil": 7.1, "h_inner_mil": 8.1,
     },
     "JLC04161H-3313": {
@@ -157,6 +164,47 @@ def selftest() -> int:
             f"内层最窄 {w_in}mil vs 外层最窄 {w_out}mil")
     else:
         chk("E7 变异 内层带状线 90Ω 需更宽线（上下参考面，阻抗更低）", False, "内层无解")
+
+    # E8/E9：内层口径守卫（2026-12-12 教训，见 STACKUPS 注释）
+    #   E8 正例：solve("inner") 必须用 h_inner_mil —— 用板厂内层解出的 90Ω 线距，
+    #            反代回 zdiff_stripline 复算必须落回 90Ω（自洽即证明 h1 口径与 solve 一致）。
+    #   E9 反向变异（**运行时字段守卫，哨兵法**）：把 h_inner_mil/h_outer_mil 临时换成两个可区分的
+    #            哨兵值（30.0 / 1.0）再跑 solve("inner")，看它解出的线距反代回哪个哨兵才是 90Ω。
+    #   【为什么不用真实值做数值守卫】实测 h1 8.1→7.1 只让 Zdiff 偏低 **0.71%**，远在 ±5% 容差内——
+    #     带状线 h2=41.93mil 远大于 h1，h1 的影响被稀释，纯数值断言**根本抓不住**这个口径错误。
+    #     这正是当初误判「90.29Ω 比 90.93Ω 更准」的根因：错的口径恰好落在容差内，看起来更像对的。
+    #     教训：**当错误的后果落在容差内时，守卫必须查「实现用了哪个字段」，而不是查结果数值**。
+    sp = STACKUPS[DEFAULT_STACKUP]
+    t_in, h2_in, er_in = sp["inner_cu_mm"] / MIL, sp["core_mm"] / MIL, sp["core_er"]
+    if sin:
+        cand = min((x for x in sin if x["s_mil"] >= PRACTICAL_MIN_MIL), key=lambda v: v["w_mil"], default=sin[0])
+        w_c, s_c = cand["w_mil"], cand["s_mil"]
+        z_ok = zdiff_stripline(w_c, s_c, sp["h_inner_mil"], h2_in, t_in, er_in)
+        z_bad = zdiff_stripline(w_c, s_c, sp["h_outer_mil"], h2_in, t_in, er_in)
+        chk("E8 内层 solve 用 h_inner_mil（反代复算回到 90Ω）", abs(z_ok - 90.0) < 0.5,
+            f"w={w_c}/s={s_c} 复算 {z_ok:.2f}Ω")
+        chk("E9a 事实记录 真实 h1 8.1→7.1 仅偏 0.71%（落在 ±5% 内 → 数值守卫抓不住）",
+            0.0 < (z_ok - z_bad) / z_ok < 0.05,
+            f"h1=8.1→{z_ok:.2f}Ω  h1=7.1→{z_bad:.2f}Ω  偏低 {(z_ok - z_bad) / z_ok * 100:.2f}%")
+        keep = (sp["h_inner_mil"], sp["h_outer_mil"])
+        sp["h_inner_mil"], sp["h_outer_mil"] = 30.0, 1.0
+        try:
+            sent = solve(90.0, "inner")
+            if sent:
+                c2 = sent[0]
+                z_sent_in = zdiff_stripline(c2["w_mil"], c2["s_mil"], 30.0, h2_in, t_in, er_in)
+                z_sent_out = zdiff_stripline(c2["w_mil"], c2["s_mil"], 1.0, h2_in, t_in, er_in)
+                chk("E9 变异 内层误取 h_outer_mil 会被哨兵守卫抓住（solve 实际取 h_inner_mil）",
+                    abs(z_sent_in - 90.0) < 0.5 and abs(z_sent_out - 90.0) > 1.0,
+                    f"哨兵 w={c2['w_mil']}/s={c2['s_mil']}：按 h_inner 复算 {z_sent_in:.2f}Ω / 按 h_outer 复算 {z_sent_out:.2f}Ω")
+            else:
+                chk("E9 变异 内层误取 h_outer_mil 会被哨兵守卫抓住（solve 实际取 h_inner_mil）", False, "哨兵下无解")
+        finally:
+            sp["h_inner_mil"], sp["h_outer_mil"] = keep
+    else:
+        chk("E8 内层 solve 用 h_inner_mil（反代复算回到 90Ω）", False, "内层无解")
+        chk("E9a 事实记录 真实 h1 8.1→7.1 仅偏 0.71%（落在 ±5% 内 → 数值守卫抓不住）", False, "内层无解")
+        chk("E9 变异 内层误取 h_outer_mil 会被哨兵守卫抓住（solve 实际取 h_inner_mil）", False, "内层无解")
 
     ok = True
     for name, cond, detail in cases:

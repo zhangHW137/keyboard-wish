@@ -108,9 +108,22 @@ const pours0 = (await eda.pcb_PrimitivePour.getAll()) || [];
 // 2026-12-06 实测：一个 200×200mil 的 GND 方块 (100,100)-(300,300) 是早先 API 试验留下的，
 // 不属任何 KW_ 覆铜，apply 跑了 8 轮都没清它 → 真 DRC 一直报 5 条 Fill Region ↔ COL0/SW30_1。
 const fills0 = (await eda.pcb_PrimitiveFill.getAll()) || [];
+// ===== 孤儿铜清除（2026-12-12 ECR-005 真 DRC 抓到）=====
+// 原实现只删「网络属规划集 nets」的图元。ECR-005 把背光改成「高侧恒流 + 低侧开关」后
+// BL_SW 整网解散：焊盘上 BL_SW 已 0 颗，但板上还留着 5 段走线 + 2 个过孔（旧拓扑的铜）。
+// BL_SW 不在规划集里 → 永远删不掉 → 真 DRC 报 28 条间距违规（全部与 BL_SW 相关）。
+// 判据（纯几何，不依赖网表是否同步）：**该网络上没有任何焊盘**的走线/过孔 = 孤儿铜，一律删。
+//   为什么不用「网表里没有该网」：那要另外读网表，且网表若没同步就又漏了。
+//   「焊盘为 0」是板上自洽的事实——没有焊盘可连的铜，除了 DRC 违规没有任何用处。
+// 教训：**拓扑变更后旧铜不会自动消失**，写入脚本必须自己清孤儿，不能假设「不在规划里就是别人的」。
+const pads0 = (await eda.pcb_PrimitivePad.getAll()) || [];
+const padNets = new Set();
+for (const p of pads0) { const n = p.getState_Net(); if (n) padNets.add(n); }
+const orphanL = lines0.filter(l => { const n = l.getState_Net(); return n && !padNets.has(n); });
+const orphanV = vias0.filter(v => { const n = v.getState_Net(); return n && !padNets.has(n); });
 const delF = fills0.filter(f => nets.has(f.getState_Net()) || f.getState_Net() === a.gndNet).map(f => f.getState_PrimitiveId());
-const delL = lines0.filter(l => nets.has(l.getState_Net())).map(l => l.getState_PrimitiveId());
-const delV = vias0.filter(v => nets.has(v.getState_Net())).map(v => v.getState_PrimitiveId());
+const delL = lines0.filter(l => nets.has(l.getState_Net()) || orphanL.includes(l)).map(l => l.getState_PrimitiveId());
+const delV = vias0.filter(v => nets.has(v.getState_Net()) || orphanV.includes(v)).map(v => v.getState_PrimitiveId());
 const delP = pours0.filter(p => (p.getState_PourName() || '').startsWith(a.pourPrefix)).map(p => p.getState_PrimitiveId());
 let nL = 0, nV = 0, nP = 0;
 if (!a.dryRun) {
@@ -154,7 +167,10 @@ if (!a.dryRun) {
     }
   }
 }
-return { dryRun: !!a.dryRun, toDelete: { lines: delL.length, vias: delV.length, pours: delP.length, fills: delF.length },
+return { dryRun: !!a.dryRun,
+         toDelete: { lines: delL.length, vias: delV.length, pours: delP.length, fills: delF.length },
+         orphan: { lines: orphanL.length, vias: orphanV.length,
+                   nets: [...new Set([...orphanL, ...orphanV].map(x => x.getState_Net()))] },
          created: { lines: nL, vias: nV, pours: nP }, errs };
 """
 
@@ -381,7 +397,9 @@ def main(argv=None) -> int:
     rep["apply"] = r
     rep["after"] = {"nLines": after.get("nLines"), "nVias": after.get("nVias"), "nPours": after.get("nPours"), "nFills": after.get("nFills")}
     if ns.dry_run:
-        rep["problems"] = [f"dry-run：将删 线 {r['toDelete']['lines']} / 过孔 {r['toDelete']['vias']} / 覆铜 {r['toDelete']['pours']} / 独立Fill {r['toDelete'].get('fills', 0)}，将写 线 {len(lines)} / 过孔 {len(vias)}"]
+        orp = r.get("orphan") or {}
+        rep["problems"] = [f"dry-run：将删 线 {r['toDelete']['lines']} / 过孔 {r['toDelete']['vias']} / 覆铜 {r['toDelete']['pours']} / 独立Fill {r['toDelete'].get('fills', 0)}，将写 线 {len(lines)} / 过孔 {len(vias)}"
+                           + (f"；其中孤儿铜（无焊盘可连）线 {orp.get('lines', 0)} / 过孔 {orp.get('vias', 0)}，网络 {orp.get('nets', [])}" if orp.get("lines") or orp.get("vias") else "")]
         Path(ns.out).write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
         print("dry-run：" + rep["problems"][0])
         return 0
