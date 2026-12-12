@@ -1632,7 +1632,10 @@ def main(argv=None):
     pri = {n: i for i, n in enumerate(PRIORITY)}
     order.sort(key=lambda t: (pri.get(t[1], 99), t[0]))
     lines, vias, links, issues = [], [], [], []
-    placed_segs = []  # (L, x1,y1,x2,y2, net) 用于自检与后续网格堵塞
+    # 【2026-12-12 删除】原 placed_segs = []（(L,x1,y1,x2,y2,net)）：
+    #   声明后从未被读取——真正的事实源是 lines（自检、网格堵塞、直连判阻塞都读它）。
+    #   留着一份「影子台账」是隐患：它只登记 A* 与器件内直连，会漏掉 J1 斜扇出 / CC 直落 / VBUS 桥 /
+    #   COL 主干 / 矩阵模板等显式铺线，任何基于它的判定都有盲区。已统一改用 lines，此处彻底移除。
     j1_ties = {}      # J1 斜扇出的汇合代表点 {net: (x, y, layer)}，跨网络迭代保留（见 _j1_fanout）
     j1_vias_all = []  # J1 扇出过孔 [(net, x, y, hole, dia)]，跨网络迭代保留（CC 直落线自检要用；先到的网填好）
     # ---- GND 缝合过孔（信号布线**之前**放：A* 贪心不会给它留位置——放在之后 U3 pin1 被 REXT 的 C 形绕线三面包围）
@@ -1834,6 +1837,29 @@ def main(argv=None):
                 blocked = any(
                     pn and pn != net and L in pl and _seg_hits_shape(base["x"], base["y"], q["x"], q["y"], px, py, ps, CLEAR + TRACE_W / 2)
                     for (px, py, ps, pn, pl, _r) in pads_all)
+                # 【2026-12-12 修复】直连线段也不能穿过【已布的异网走线】。
+                #   教训（ECR-005 重布线基线）：BL_A 的 U3.2→U3.5 器件内直连竖线 (5393.7,939.2)→(5393.7,1029.3)
+                #   直接穿过先布的 REXT 走线 (5590,980)→(5390,980)，自检报 3 条 trace_trace 铜间距 -10/-6.3/3.7。
+                #   旧实现只查 pads_all，漏查已布走线；placed_segs 声明了却从未使用（已删除，见下方说明）。
+                #   同器件直连本意是「封装内合法短接、不占外围通道」，但它不豁免与异网走线的间距——
+                #   违反就退回 pending 交给 A*（A* 会被 grid 正确堵塞）。
+                #   以 lines（全部已布线段，含 J1 斜扇出 / CC 直落 / VBUS 桥 / COL 主干 / 矩阵模板等显式铺线）
+                #   为唯一事实源，而不是另建一份 placed_segs —— 另建会漏登记显式铺线，等于检查有盲区。
+                #   中心距下限 = 两线半宽之和 + 铜间距（J1 扇出段是 8mil，其余 10mil，按各自 w 算）。
+                #   距离函数复用第 1343 行原有的 _seg_seg_dist（2 元组签名），与 self_check 用的是同一个实现：
+                #   【命名冲突教训】本轮先在第 273 行加过一个 8 标量参数版 _seg_seg_dist，模块级后定义覆盖先定义，
+                #   原有 2 元组版遮蔽了它 → TypeError: takes 2 positional arguments but 8 were given。
+                #   结论：新增几何工具前必须先 grep 同名函数（本文件 _pt_seg_dist/_seg_seg_dist/_seg_rect_dist
+                #   都是单例）；且「布时判定」与「布后自检」必须共用同一个距离实现，否则会出现两套几何口径。
+                if not blocked and L is not None:
+                    for _ln in lines:
+                        if _ln["net"] == net or _ln["layer"] != L:
+                            continue
+                        _need = (TRACE_W + _ln.get("w", TRACE_W)) / 2 + CLEAR
+                        if _seg_seg_dist((base["x"], base["y"], q["x"], q["y"]),
+                                         (_ln["x1"], _ln["y1"], _ln["x2"], _ln["y2"])) < _need:
+                            blocked = True
+                            break
                 if L is None or blocked:
                     pending.append(q)   # 稍后与其他器件一起进 Prim
                     continue
