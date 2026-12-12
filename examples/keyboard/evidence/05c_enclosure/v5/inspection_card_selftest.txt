@@ -1,0 +1,8 @@
+baseline                               exit=0 wrote=True  sections: ['## 修订记录', '## 1. 外形与总体尺寸', '## 2. PCB 装配（底壳托+框 / 顶盖压）', '## 3. 板下深度（用户决定：实测后登记，预留 2.0 mm）', '## 4. 螺柱与螺钉（M2 
+M1 v4 plan mismatch (--plan)           exit=1 wrote=False  断言不符，不写盘: AssertionError: ('命令行 --plan 与 meta/verify 的 plan 不是同一版', 'D:\\dianzi\\嘉立创大赛\\examples\\keyboard\\evidence\\05
+M2 verify = ctl_D (FAIL)               exit=1 wrote=False  断言不符，不写盘: AssertionError: 独立核对未通过
+M3 v4 build_log (missing S17)          exit=1 wrote=False  AssertionError: ('build_log 缺自检行', ['S17'])
+M4 stackup reserve 3.0 (no rerun)      exit=1 wrote=False  断言不符，不写盘: AssertionError: stackup 与 plan 的 below_pcb 不一致（plan 没重跑？）
+M5 same-name plan missing U2 relief    exit=1 wrote=False  断言不符，不写盘: AssertionError: ('高件让位坑清单 plan 与建模 S17 不一致', ['U1'], ['U1', 'U2'])
+ALL EXPECTED
+exit=0

@@ -1,0 +1,20 @@
+{
+ "ok": false,
+ "why": "case_plan_mismatch",
+ "lines": [
+  "PCB STEP solids=1  case STEP solids=2",
+  "PCB STEP bbox (raw): x[0.013, 173.988] y[0.013, 75.187] z[0.000, 1.694]",
+  "board body (largest solid): 173.975×75.175×1.694  vol=21151.9  bbox z[0.000, 1.694]",
+  "plan board: 174.000×75.200×1.694 (thickness_total)",
+  "V1 板框/板厚 STEP vs plan 一致：是  (diff x -0.025 y -0.025 t -0.000)",
+  "PCB origin (board-body bbox min-xy, zmax) = (0.013, 0.013, 1.694)",
+  "seat translate = (9.587, 2.187, 5.600)   board bottom (seated) z=5.600  top z=7.294",
+  "VERIFY FAIL：壳体按 plan.z.base_height=9.100 切不出底壳/顶盖（base 0 / lid 1）——壳 STEP 与 plan 不对应"
+ ],
+ "pcb_step": "C:\\Users\\zhang\\Downloads\\3D_PCB1_2026-12-08.step",
+ "case_step": "Z:\\03.3D打印文件\\会计键盘外壳\\大赛v5\\KWB_Enclosure.step",
+ "plan": "D:\\dianzi\\嘉立创大赛\\examples\\keyboard\\evidence\\05c_enclosure\\v3\\plan_v3.json",
+ "base_solids": 0,
+ "lid_solids": 1,
+ "plan_base_height": 9.1
+}

@@ -603,6 +603,36 @@ def _selfcheck(p, lib, base, lid, meta):
     r["_S3"] = {"lid_body_z_at_corner_col": [zb0, zb1], "expect": [Hb, round(Hb + relief_d + ledge_t, 3)],
                 "lid_bbox_z": [round(bb.ZMin, 3), round(bb.ZMax, 3)], "bar_bottom_case": cz0}
 
+    # S17 高件让位坑端到端（2026-12-12 v5）：对 plan.relief_zones 每项（U1/U2 等）量实体：
+    #   (a) 坑内空腔（内缩 margin，z ∈ [Hb+0.02, Hb+depth-0.02]）common(lid) 必须 = 0（确实切出且无残留）
+    #   (b) 坑中心 1×1 竖柱（z ∈ [Hb, z_top]）common(lid) 必须有料（没切穿），且 ZMin ≈ Hb+depth（坑深精确）、剩余顶厚 ≥ ledge
+    z_top_s17 = Hb + relief_d + ledge_t
+    rz_empty_bad, rz_roof_bad, rz_meas = {}, {}, {}
+    for rz in p.get("relief_zones") or []:
+        part_ = rz.get("part", "?")
+        rr_ = rz["rect"]
+        dep_ = float(rz["depth"])
+        m_ = min(0.2, (rr_[2] - rr_[0]) * 0.1, (rr_[3] - rr_[1]) * 0.1)
+        v_emp = probe(lid, rr_[0] + m_, rr_[1] + m_, rr_[2] - m_, rr_[3] - m_, Hb + 0.02, Hb + dep_ - 0.02)
+        if v_emp != 0:
+            rz_empty_bad[part_] = v_emp
+        cx_, cy_ = (rr_[0] + rr_[2]) / 2.0, (rr_[1] + rr_[3]) / 2.0
+        hw_ = min(0.5, (rr_[2] - rr_[0]) * 0.2, (rr_[3] - rr_[1]) * 0.2)
+        col_ = lid.common(_box(cx_ - hw_, cy_ - hw_, cx_ + hw_, cy_ + hw_, Hb, z_top_s17))
+        if col_.Volume <= 1e-6:
+            rz_roof_bad[part_] = "pierced_through"
+            rz_meas[part_] = {"depth_plan": dep_, "floor_z_measured": None, "roof_t_measured": 0.0}
+        else:
+            fz_ = round(col_.BoundBox.ZMin, 3)
+            rt_ = round(col_.BoundBox.ZMax - col_.BoundBox.ZMin, 3)
+            rz_meas[part_] = {"depth_plan": dep_, "floor_z_measured": fz_, "floor_z_plan": round(Hb + dep_, 3), "roof_t_measured": rt_}
+            if abs(fz_ - (Hb + dep_)) > 0.02:
+                rz_roof_bad[part_] = {"floor_z_mismatch": [fz_, round(Hb + dep_, 3)]}
+            elif rt_ < ledge_t - 0.02:
+                rz_roof_bad[part_] = {"roof_too_thin": [rt_, ledge_t]}
+    r["S17"] = (not rz_empty_bad) and (not rz_roof_bad)
+    r["_S17"] = {"empty_bad_should_0": rz_empty_bad, "roof_bad_should_empty": rz_roof_bad, "measured": rz_meas}
+
     # S9：检查器自检 —— 顶盖下移 0.5 必然与底壳干涉（让位坑底压进壁顶 0.5），overlap 必须 > 0
     lid_moved = lid.copy(); lid_moved.translate(V(0, 0, -0.5))
     ov2 = lib["overlap"](base, lid_moved)
@@ -634,10 +664,12 @@ def build_all(plan_path, out_dir, doc_name="KWB_Enclosure", prefix="KWB"):
     doc.recompute()
 
     os.makedirs(out_dir, exist_ok=True)
-    files = lib["export_all"](doc, [(prefix + "_Base", ob), (prefix + "_Lid", ol)], out_dir, prefix)
-
-    # 装配预览（两件合在一起）+ 顶盖背面预览
-    files += _extra_snapshots(doc, out_dir)
+    if getattr(App, "GuiUp", False):
+        files = lib["export_all"](doc, [(prefix + "_Base", ob), (prefix + "_Lid", ol)], out_dir, prefix)
+        # 装配预览（两件合在一起）+ 顶盖背面预览
+        files += _extra_snapshots(doc, out_dir)
+    else:
+        files = _export_headless(doc, [(prefix + "_Base", ob), (prefix + "_Lid", ol)], out_dir, prefix, lib)
 
     # 日志同步落盘：execute_code 的 stdout 在异常时会被吞，磁盘上的 build_log.txt 才是证据
     # 【12-07 教训】上一轮 BUILD PASS 的日志没留下，磁盘上只有更早一份 BUILD FAIL 日志，差点误判
@@ -835,7 +867,51 @@ def selfcheck_mutation(p, lib, base, lid, meta):
     base16 = base.fuse(_box(px_ - 2.0, py_ - 2.0, px_ + 2.0, py_ + 2.0, f16 - 0.05, f16 + (need16 - 0.5))).removeSplitter()
     r16, _ = _selfcheck(p, lib, base16, lid, meta)
     res["M_S16a_reserve_eaten_S15_blind"] = (not r16["S16"]) and r16["S15"] and r16["_S16"]["free_under_seated_board_measured"] < need16
+
+    # ---- S17 变异（高件让位坑：取最后一个让位坑，v5 为 U2 浅坑，确保新增浅坑也被变异覆盖）----
+    rzs17 = p.get("relief_zones") or []
+    if rzs17:
+        rz_ = rzs17[-1]
+        rr_ = rz_["rect"]
+        dep_ = float(rz_["depth"])
+        ztop17 = Hb + rd + p["plate"]["ledge"]
+        # M_S17a 填实高件让位坑 → S17 必触发且 empty_bad 含该件
+        lid_17a = lid.fuse(_box(rr_[0], rr_[1], rr_[2], rr_[3], Hb, Hb + dep_)).removeSplitter()
+        r17a, _ = _selfcheck(p, lib, base, lid_17a, meta)
+        res["M_S17a_fill_relief_zone"] = (not r17a["S17"]) and (rz_["part"] in r17a["_S17"]["empty_bad_should_0"])
+        # M_S17b 切穿顶盖（坑切到 ztop+1）→ S17 必触发且 roof_bad 含该件
+        lid_17b = lid.cut(_box(rr_[0], rr_[1], rr_[2], rr_[3], Hb - 1, ztop17 + 1)).removeSplitter()
+        r17b, _ = _selfcheck(p, lib, base, lid_17b, meta)
+        res["M_S17b_relief_zone_pierce_top"] = (not r17b["S17"]) and (rz_["part"] in r17b["_S17"]["roof_bad_should_empty"])
+        # M_S17c 让位坑切浅了（坑顶多留一半厚，如 0.15 mm）→ S17 必触发
+        sh_ = min(0.15, dep_ / 2.0)
+        lid_17c = lid.fuse(_box(rr_[0], rr_[1], rr_[2], rr_[3], Hb + dep_ - sh_, Hb + dep_)).removeSplitter()
+        r17c, _ = _selfcheck(p, lib, base, lid_17c, meta)
+        res["M_S17c_relief_zone_shallow"] = (not r17c["S17"]) and (rz_["part"] in r17c["_S17"]["roof_bad_should_empty"])
     return res, all(res.values())
+
+
+def _export_headless(doc, parts, out_dir, prefix, lib):
+    """无 GUI 环境（freecadcmd）导出全套制造与 CAD 文件（STL/STEP/3MF/FCStd），与 enclosure_lib.export_all 等价。"""
+    import Import
+    import Mesh
+
+    os.makedirs(out_dir, exist_ok=True)
+    objs, files = [], []
+    for name, o in parts:
+        shp = o.Shape if hasattr(o, "Shape") else o
+        objs.append(o)
+        stl = os.path.join(out_dir, name + ".stl")
+        lib["mesh_adaptive"](shp).write(stl)
+        files.append(stl)
+    doc.recompute()
+    step_p = os.path.join(out_dir, prefix + "_Enclosure.step")
+    Import.export(objs, step_p); files.append(step_p)
+    mf_p = os.path.join(out_dir, prefix + "_Enclosure.3mf")
+    Mesh.export(objs, mf_p); files.append(mf_p)
+    fc_p = os.path.join(out_dir, prefix + "_Enclosure.FCStd")
+    doc.saveAs(fc_p); files.append(fc_p)
+    return files
 
 
 def _extra_snapshots(doc, out_dir):

@@ -1,0 +1,19 @@
+PCB STEP solids=1  case STEP solids=2
+PCB STEP bbox (raw): x[0.013, 173.988] y[0.013, 75.187] z[0.000, 1.694]
+board body (largest solid): 173.975×75.175×1.694  vol=21151.9  bbox z[0.000, 1.694]
+plan board: 174.000×75.200×1.694 (thickness_total)
+V1 板框/板厚 STEP vs plan 一致：是  (diff x -0.025 y -0.025 t -0.000)
+PCB origin (board-body bbox min-xy, zmax) = (0.013, 0.013, 1.694)
+seat translate = (9.587, 2.187, 5.800)   board bottom (seated) z=5.800  top z=7.494
+case split: base solids=1 (z≤9.3)  lid solids=1 (zmin≥7.7)  other=0
+底壳 ∩ PCB 裸板(STEP) = 0.0000 mm³ (0 solids)
+顶盖 ∩ PCB 裸板(STEP) = 0.0000 mm³ (0 solids)
+5 柱 Ø5.2 ∩ 板本体盒：['#0 0.000', '#1 0.000', '#2 0.000', '#3 0.000', '#4 0.000']
+压条 right: 底 z=7.694  板顶 z=7.494  间隙=0.2
+压条 back: 底 z=7.694  板顶 z=7.494  间隙=0.2
+侧挡 left  贴板缝探针带内有料段 [(16.2, 39.2), (40.2, 63.7)]  总长 46.5  最长 23.5
+侧挡 right 贴板缝探针带内有料段 [(16.2, 35.2), (44.7, 63.7)]  总长 38.0  最长 19.0
+侧挡 back  贴板缝探针带内有料段 [(40.1, 64.6), (102.1, 126.6)]  总长 49.0  最长 24.5
+侧挡 front 贴板缝探针带内有料段 [(9.6, 183.6)]  总长 174.0  最长 174.0
+V8 底壳单独框住板（左/右/后/前 各有 ≥8 长贴板挡块）：是
+VERIFY PASS

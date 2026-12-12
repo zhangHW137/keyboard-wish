@@ -1,0 +1,102 @@
+{
+ "note": "STL 包围盒与让位坑底面高度直接从二进制三角面片读（不信文件名/字节数：v5 与 v4 的 KWB_Lid.stl 同为 9916 面/495884 字节，因去掉 1 条矩形压条同时增加 1 个 U2 矩形让位坑，但 MD5 与 U2 区域内底面 z 完全不同）",
+ "versions": {
+  "大赛v4": {
+   "KWB_Base.stl": {
+    "tris": 2676,
+    "bytes": 133884,
+    "md5": "a12ca223edd91a31e650e8ac5459f165",
+    "bbox": [
+     -0.0,
+     193.2,
+     -0.0,
+     80.6,
+     0.0,
+     9.3
+    ]
+   },
+   "KWB_Lid.stl": {
+    "tris": 9916,
+    "bytes": 495884,
+    "md5": "6291fba54f43185651fdf31dc6d47690",
+    "bbox": [
+     -0.0,
+     193.2,
+     -0.0,
+     80.6,
+     7.694,
+     12.6
+    ],
+    "relief_zones_stl_measured": {
+     "U1": {
+      "plan_floor_z": 11.05,
+      "stl_inner_horizontal_z": [
+       11.05
+      ]
+     },
+     "U2": {
+      "plan_floor_z": 9.6,
+      "stl_inner_horizontal_z": []
+     }
+    }
+   }
+  },
+  "大赛v5": {
+   "KWB_Base.stl": {
+    "tris": 2676,
+    "bytes": 133884,
+    "md5": "a12ca223edd91a31e650e8ac5459f165",
+    "bbox": [
+     -0.0,
+     193.2,
+     -0.0,
+     80.6,
+     0.0,
+     9.3
+    ]
+   },
+   "KWB_Lid.stl": {
+    "tris": 9916,
+    "bytes": 495884,
+    "md5": "3d0e95d89a97e2761341a32ac82789f3",
+    "bbox": [
+     -0.0,
+     193.2,
+     -0.0,
+     80.6,
+     7.694,
+     12.6
+    ],
+    "relief_zones_stl_measured": {
+     "U1": {
+      "plan_floor_z": 11.05,
+      "stl_inner_horizontal_z": [
+       11.05
+      ]
+     },
+     "U2": {
+      "plan_floor_z": 9.6,
+      "stl_inner_horizontal_z": [
+       9.6
+      ]
+     }
+    }
+   }
+  }
+ },
+ "export_dir_v5": {
+  "path": "Z:\\03.3D打印文件\\会计键盘外壳\\大赛v5",
+  "files": {
+   "KWB_Base.stl": 133884,
+   "KWB_Enclosure.3mf": 119205,
+   "KWB_Enclosure.FCStd": 78631,
+   "KWB_Enclosure.step": 600194,
+   "KWB_Lid.stl": 495884,
+   "build_log.txt": 4204,
+   "v5_U2让位坑剖面近景.png": 144096,
+   "v5_板下净空间剖面_左端近景.png": 124224,
+   "v5_装配等轴测与底壳内腔.png": 393233,
+   "v5_顶盖背面_让位坑与压条.png": 311000
+  }
+ }
+}

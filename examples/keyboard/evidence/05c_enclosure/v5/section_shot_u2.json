@@ -1,0 +1,19 @@
+{
+ "png": "Z:\\03.3D打印文件\\会计键盘外壳\\大赛v5\\v5_U2让位坑剖面近景.png",
+ "slice_y": 24.2,
+ "slice_x": [
+  118,
+  144
+ ],
+ "u2_relief_rect_case": [
+  126.46,
+  20.798,
+  135.652,
+  27.602
+ ],
+ "u2_body_top_z_max": 9.294,
+ "lid_floor_v4_z": 9.3,
+ "lid_relief_v5_z": 9.6,
+ "clearance_v5_mm": 0.306,
+ "lid_roof_t_above_u2_mm": 3.0
+}

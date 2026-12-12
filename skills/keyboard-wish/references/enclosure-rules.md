@@ -308,6 +308,20 @@ S12(a) 首版按 `plan.mount.screws` 逐柱探「柱 ∩ 板」。变异往 base
 v3 与 v4 的 `KWB_Base.stl` 字节数完全相同（133884），但 z 上沿 9.10 vs 9.30。导出清单必须**读三角面片算包围盒**（`stl_bbox.py`），不能信文件名、不能信大小、更不能 diff 字节数。
 
 
+## 10d. 外壳 v5 新增自检 S17、Headless 导出与检验卡防混配（2026-12-12，第 55–56 号教训）
+
+1. **规划断言 R 泛化（第 55 号教训）**：原断言 R 硬编码只查 U1，换料 ECR-003 引入 U2（AMS1117 SOT-223，`A max=1.80 mm > relief_floor 1.70 mm`）时漏检。泛化后遍历所有非 U1/LCD1/J1/SW* 顶面器件，由 `R2_sot223` 变异锁定（规划 48/48）。
+2. **建模断言 S17（高件让位坑端到端实体探针）**：对 `plan.relief_zones` 每一项（U1 深 1.75、U2 深 0.30）直接量顶盖实体——(a) 坑内空腔（内缩 margin、`z ∈ [Hb+0.02, Hb+depth-0.02]`）common 必须 = 0；(b) 坑中心 1×1 竖柱 common 必须有料且 `ZMin ≈ Hb+depth (±0.02)`、顶盖剩余板厚 `≥ ledge − 0.02`。配 3 条变异（对最后一个让位坑 U2 施加）：`M_S17a_fill_relief_zone`（填实）、`M_S17b_relief_zone_pierce_top`（切穿顶盖）、`M_S17c_relief_zone_shallow`（切浅 0.15 mm），建模自检升级为 16 项 + 27 变异。
+3. **无 GUI（Headless）构建与非 ASCII 命令行规避**：`enclosure_build.py` 在 `App.GuiUp == 0` 时改走 `_export_headless()`，复用 `mesh_adaptive` / `Import.export` / `Mesh.export` / `doc.saveAs` 产出同规格全套 5 份制造与 CAD 文件；Windows 下 `freecadcmd.exe` 的 argv 出现非 ASCII 路径会直接 `Application unexpectedly terminated`，须通过纯 ASCII 环境变量传脚本路径并在 Python 内 `open()`（并设 `PYTHONUTF8=1`）。
+4. **STL 字节数相同再次验证（v5 `KWB_Lid.stl`）**：v5 顶盖去掉 1 条前压条同时增加 1 个 U2 矩形让位坑，三角面数恰好同为 9916（495884 B），仅看大小会被误判未变；必须直接解析二进制 STL 三角面片读取 MD5 与让位坑内底面高度（v4 U2 区 `[]` vs v5 U2 区 `[9.6]`、U1 区 `[11.05]`）。
+5. **检验卡脚本漏核 `--plan` 实参（第 56 号教训）**：`enclosure_inspection_card.py` 原只核 `verify["plan"] == meta["plan"]`，混入 `plan_v4.json` 搭配 v5 产物时仍 rc=0 静默丢失 U2 让位坑。已补 3 条断言：① 命令行 `--plan` 名须与 meta/verify 一致；② 压条数三方一致（plan / build S12 / verify）；③ `relief_zones` 器件清单与建模 S17 实测一致。配 5 组变异（含同名文件篡改 U2 坑的 M5）全部拒写。
+
+**v5 正式导出（2026-12-12，用户批准方案 A）**：`Z:\03.3D打印文件\会计键盘外壳\大赛v5\`（`KWB_Base.stl` / `KWB_Lid.stl` / `KWB_Enclosure.step/.3mf/.FCStd` + `build_log.txt` + 4 张真实 STEP/STL 工程图：`v5_顶盖背面_让位坑与压条.png` / `v5_U2让位坑剖面近景.png` / `v5_板下净空间剖面_左端近景.png` / `v5_装配等轴测与底壳内腔.png`）。v1–v4 目录原样保留。
+- 底壳 **193.2×80.6×9.3**（43.9 cm³，与 v4 一致）；顶盖板体 3.3 + 压条 1.606（29.5 cm³），总高 **12.6**
+- 变更：① 顶盖新增 **U2(AMS1117 SOT-223) 0.30 mm 浅让位坑**（`[126.46, 20.798, 135.652, 27.602]`，坑底 `z=9.60`，距 U2 公差上限 `9.294` 净余量 `0.306 mm`，坑上方顶盖余厚 `3.00 mm`）；② 顶盖压条由 3→2 条（`right 27.1 + back 41.2 mm`，前压条因新布线 COL3 过孔取消，仍满足 ≥2 条及相邻边约束）
+- 验证：规划 48/48；建模 16 项自检（含 S17）+ 27 变异全 PASS；独立裸板 STEP 核对 PASS + 4 阴性对照全 FAIL + v4 阳性对照 PASS；STL 二进制网格实测 U2 `9.60` / U1 `11.05`；首件检验卡 `examples/keyboard/外壳首件检验卡_v5.md`（5 组变异全拒写）
+- 仓库证据：`examples/keyboard/evidence/05c_enclosure/v5/`；**首件未打**
+
 ## 11. 交付物与未核实项
 
 **v2 正式导出（2026-12-08）**：`Z:\03.3D打印文件\会计键盘外壳\大赛v2\`（`KWB_Base.stl` / `KWB_Lid.stl` / `KWB_Enclosure.step/.3mf/.FCStd` + `build_log.txt` + `verify_step.txt` + 三张能看清的图：`顶盖背面_三条压条.png` / `底壳内腔_五柱板外.png` / `装配等轴测.png`）。v1 目录原样保留不覆盖。

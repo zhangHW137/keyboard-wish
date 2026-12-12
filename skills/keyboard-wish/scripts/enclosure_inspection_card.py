@@ -29,7 +29,7 @@ def f(x, n=2):
     return ("%." + str(n) + "f") % x
 
 
-def build(p, ms, b, n_mut, n_mut_all, vs, ver):
+def build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=None):
     fdm = ms["fdm"]
     fit = fdm["fit_clearance_mm"]
     mf = fdm["min_feature_mm"]
@@ -44,6 +44,14 @@ def build(p, ms, b, n_mut, n_mut_all, vs, ver):
     assert b["ok"] is True and all(v is True for k, v in b["results"].items() if k.startswith("S")), "建模自检未全过"
     assert vs["ok"] is True, "独立核对未通过"
     assert Path(vs["plan"]).name == Path(ver["plan"]).name, ("核对器用的 plan 不是本次输入", vs["plan"], ver["plan"])
+    if plan_path_arg is not None:
+        assert Path(plan_path_arg).name == Path(ver["plan"]).name, ("命令行 --plan 与 meta/verify 的 plan 不是同一版", plan_path_arg, ver["plan"])
+    n_bars_plan = len((p.get("clamps") or {}).get("items") or [])
+    assert n_bars_plan == b["results"]["_S12"]["n_bars"] == vs["n_bars"], ("压条数量三方不一致(plan/build/verify)", n_bars_plan, b["results"]["_S12"]["n_bars"], vs["n_bars"])
+    if "_S17" in b["results"]:
+        rz_plan = sorted(r_.get("part", "?") for r_ in (p.get("relief_zones") or []))
+        rz_build = sorted(b["results"]["_S17"]["measured"].keys())
+        assert rz_plan == rz_build, ("高件让位坑清单 plan 与建模 S17 不一致", rz_plan, rz_build)
     assert abs(vs["bars"][0]["bar_bottom_z"] - b["results"]["_S12"]["bar_z"][0]) < 1e-6, "核对器与建模的压条底 z 不一致"
     assert abs(vs["bars"][0]["pcb_top_z_under_bar"] - (z["pcb_bottom"] + z["eda_to_case"] - fit + p["board"]["thickness_total"])) < 1e-6, "核对器坐实板顶与 plan 推导不一致"
 
@@ -206,7 +214,7 @@ def main(argv=None):
     assert not missing, ("build_log 缺自检行", missing)
     assert n_mut == sum(1 for k, v in b["mutation"].items() if v is not False and v is not None), "build_out.mutation 与日志的变异行数不一致"
     try:
-        text = build(p, ms, b, n_mut, n_mut_all, vs, ver)
+        text = build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=ns.plan)
     except (AssertionError, KeyError, TypeError) as e:
         # 字段缺失/类型不对同样说明产物不是同一版（如旧 build_out 没有 mutation 段）——一律不写盘
         print("断言不符，不写盘: %s: %s" % (type(e).__name__, e))
