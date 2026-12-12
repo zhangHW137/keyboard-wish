@@ -332,16 +332,23 @@ class Grid:
             _, w, h, ox, oy = shp
             self.block_rect(x + ox - w / 2, y + oy - h / 2, x + ox + w / 2, y + oy + h / 2, nets, layers, inflate)
 
-    def block_seg(self, x1, y1, x2, y2, net, layer, inflate=INFLATE):
+    def block_seg(self, x1, y1, x2, y2, net, layer, inflate=INFLATE, w=None):
         """把一条已布走线外扩 inflate 后覆盖的格点标为「只允许 net 通过」（同网可再经过，异网堵塞）。
         同时登记过孔净空：过孔外径/2 + CLEAR - 走线半宽 = 10+6-5 = 11 → 距走线中心 ≤ 5+11=16 的格点不能放异网过孔
-        （曾漏这一步：过孔落点只查「走线 passable」，实测过孔-走线铜间距 2.5 < 6）"""
+        （曾漏这一步：过孔落点只查「走线 passable」，实测过孔-走线铜间距 2.5 < 6）
+
+        【2026-12-12 加 w 参数】原来写死 TRACE_W/2——那是因为当时全板只有 10mil（8mil 仅 J1 扇出）一种线宽。
+        ECR-005 §4 第 7 步引入 USB 受控差分对 13.5mil 线宽后，写死会让「布时判定」比「布后自检」松 1.75mil：
+          self_check 按 a["w"]/2 算铜间距，栅格却按 10/2 登记 → A* 以为 13.5mil 线旁 6mil 处可放异网线/过孔，
+          自检才报铜间距 4.25 < 6。**同一份几何必须只有一个口径**（与 _seg_seg_dist 命名冲突同一教训）。
+        w=None 保持旧行为（TRACE_W），现有调用点一字不改；受控线段必须显式传 w。"""
+        w = TRACE_W if w is None else w
         n = max(2, int(math.hypot(x2 - x1, y2 - y1) / (PITCH / 2)) + 1)
         for i in range(n + 1):
             t = i / n
             cx, cy = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
-            self.block_circle(cx, cy, TRACE_W / 2, [net], [layer], inflate)
-            self.block_circle(cx, cy, TRACE_W / 2, [net], ["via"], VIA_DIA / 2 + CLEAR - VIA_SLACK)
+            self.block_circle(cx, cy, w / 2, [net], [layer], inflate)
+            self.block_circle(cx, cy, w / 2, [net], ["via"], VIA_DIA / 2 + CLEAR - VIA_SLACK)
 
     def passable(self, L, ix, iy, net):
         if ix < 0 or iy < 0 or ix >= self.nx or iy >= self.ny:
@@ -580,17 +587,53 @@ def _passable_except_top(L, ix, iy, net, grid):
 #        Ø17.72 + 8mil 线 → 过孔正下方到邻脚竖线 6.8 ✓，几何死结消失。
 #   几何（板上坐标，J1 rot=180；pad 下沿 pb）：
 #     按 x 升序 B6(DP) | A7(DN) | A6(DP) | B7(DN)，间距 19.7。
-#     DN（A7、B7）竖 40 → 过孔 y = pb−40，IN2 水平汇合 39.4mil
-#     DP（B6、A6）竖 70 → 过孔 y = pb−70，IN1 水平汇合 39.4mil
+#     DN（A7、B7）竖 40 → 过孔 y = pb−40，**Inner1** 水平汇合 39.4mil
+#     DP（B6、A6）竖 70 → 过孔 y = pb−70，**Inner1** 水平汇合 39.4mil
 #     相邻列过孔（如 A7-DN 与 A6-DP、B7-DN 与 A6-DP）高度错开 30 > 需要的 20 → 盘-盘 √(19.7²+30²)−17.72 = 18.4 ✓
-#     同高不相邻（A7-DN 与 B7-DN 同网、B6-DP 与 A6-DP 同网）中间隔着另一网过孔，由汇合层异层保证不交叉。
-#     IN1 的 DP 汇合线（y=pb−70）从 A7-DN 过孔（y=pb−40）下方 30 处过：30 − 17.72/2 − 4 = 17.1 ✓
+#     同高不相邻（A7-DN 与 B7-DN 同网、B6-DP 与 A6-DP 同网）中间隔着另一网过孔，靠「两汇合线不同高」保证不交叉。
+#     【2026-12-12 ECR-005】两网汇合层由「DN=IN2 / DP=IN1」改为**同走 Inner1**（审计 04 项「同层」）；
+#       原注释「由汇合层异层保证不交叉」随之失效 → 现靠高度差 30 保证：DP 汇合线（y=pb−70）从 A7-DN 过孔（y=pb−40）
+#       下方 30 处过，30 − 17.72/2 − 13.5/2 = 14.4 ✓（线宽由 10 改受控 13.5 后余量由 17.1 降到 14.4，仍 ≥ 6）。
 #   规范依据：USB-C 扇出「焊盘出来先按引脚顺序短引出，再换层展开；扇出过孔尽量对齐、数量对称」（捷配 Type-C 布线指南）；
 #     D+/D− 同名脚「在连接器处短接」，汇合线 <3.5mm=138mil（ST 应用笔记）——本方案 39.4mil。
 #   自检覆盖**全部**异网两两关系：线-线、过孔-线（双向）、汇合线-异网过孔盘。漏查任何一类都曾导致误报（见 ②）。
 J1_FANOUT_ROLE = {"USB_DN": 40.0, "USB_DP": 70.0}   # 网 → 竖出长度（mil）：pad 下沿到过孔中心
 J1_FANOUT_MAX_STUB = max(J1_FANOUT_ROLE.values())  # 70：布局脚本 pcb_layout 用它算 CC 电阻到最低过孔的间隙
-J1_JOIN_LAYER = {"USB_DN": IN2, "USB_DP": IN1}      # 汇合层 = 路点表主干层（DN 右走廊 IN2 / DP 左走廊 IN1）
+
+# ===== USB D+/D− 受控差分对（审计 04 项：同层、连续参考地、配对换层、90 Ω）=====
+# 【2026-12-12 ECR-005 §4 第 7 步】审计回复 v1.1 §2.4 原文要求：
+#   「D+/D− 按**板厂实际层叠**计算 90 Ω 差分线，**同层、连续参考地、配对换层**」；
+#   验收：「最终 Gerber 上核对线宽、线距、参考层与换层配对；记录所用层叠及阻抗计算」。
+#
+# 为什么必须显式铺线、不能交给 A*（本轮实测结论）：
+#   A* 是 10 mil 栅格 8 邻域，线距只能取 10/20/30 mil，**取不到受控所需的 6.5 mil**。
+#   交给 A* 就做不出 90 Ω —— 与 COL 主干 / LCD 信号的教训同源：**关键主干不能交给 A* 猜**。
+#
+# 层与参考地（本轮核实，四层均有 GND 覆铜）：
+#   内层带状线 Inner1（layer 15）：近参考 = Top GND 覆铜 h1=8.1 mil，远参考 = Inner2 GND 覆铜 h2=41.93 mil，
+#   内层铜 t=0.5984 mil（0.0152 mm），Core Er=4.6 —— 叠层取嘉立创公布的 JLC04161H-7628。
+#   （工程 getStackup() 原样输出判定不可用：Dielectric2/3=0.0118 mm 物理上不成立，已留证 pcb_stackup_raw.json。）
+#
+# 线宽/线距（diff_impedance.py 计算，见 examples/keyboard/evidence/ 阻抗记录）：
+#   w=13.5 mil / s=6.5 mil / 中心距 20.0 mil → Zdiff=90.93 Ω（+1.03%），Z0=59.67 Ω。
+#   嘉立创 4 层板常规能力 3.5 mil 线宽/线距，不加价（<6 mil 线宽/线隙才加价 20%）。
+#
+# 同层（本轮修正的既有错误）：
+#   原 J1_JOIN_LAYER = {"USB_DN": IN2, "USB_DP": IN1} 把两网钉在**不同内层** → 差分对异层，
+#   不满足审计「同层」要求，且 inner1/inner2 各自的参考地不同 → 阻抗不连续。
+#   现两网同走 Inner1（已验证 _j1_fanout 同层自检通过）。
+#
+# 配对换层：
+#   J1 侧：DP 两脚、DN 两脚各一个 0.45/0.2 小过孔 → 两网都在 Inner1 汇合；
+#   R 侧：DP / DN 各一个 Ø24 过孔回到 TOP 进 R2_1 / R3_1（两过孔同高 → 换层位置配对）；
+#   MCU 侧：全 TOP、无过孔（不换层 → 不破坏配对）。
+#   换层次数两网相同（各 2 组）✓
+USB_PAIR_W = 13.5          # mil，受控段线宽
+USB_PAIR_S = 6.5           # mil，受控段铜间距
+USB_PAIR_PITCH = USB_PAIR_W + USB_PAIR_S   # 20.0 mil，受控段中心距
+assert USB_PAIR_S >= 3.5, f"USB 差分对线距 {USB_PAIR_S} < 嘉立创 4 层常规 3.5 mil（会加价）"
+
+J1_JOIN_LAYER = {"USB_DN": IN1, "USB_DP": IN1}      # 两网同走 Inner1（审计 04 项「同层」；旧值 DN=IN2/DP=IN1 异层）
 J1_SMD_PAD_H_MAX = 60.0   # SMD 信号脚实高 51.2；超过它说明取到壳脚（OVAL 78.7）/ TH 脚，扇出几何必错
 J1_PAD_PITCH = 19.685     # 0.5mm（USB-C 信号脚间距），用于自检；实际脚位从 pads 读，不依赖此常量
 
@@ -645,8 +688,8 @@ def _j1_fanout(j1_pins, pads_all, pad_h):
         yj = round(a[1] / PITCH) * PITCH
         for p_ in (a, b):
             if abs(p_[1] - yj) > 1e-6:
-                segs.append((net, L, p_[0], p_[1], p_[0], yj, TRACE_W))   # 内层微段（过孔盘内）
-        segs.append((net, L, a[0], yj, b[0], yj, TRACE_W))
+                segs.append((net, L, p_[0], p_[1], p_[0], yj, USB_PAIR_W))   # 内层微段（过孔盘内）
+        segs.append((net, L, a[0], yj, b[0], yj, USB_PAIR_W))
         ties[net] = ((a[0] + b[0]) / 2, yj, L)
     # ---- 自检：全部异网两两关系 ----
     worst = {}
@@ -791,6 +834,111 @@ def _cc_segs(net, pads_all, j1_vias):
     return _cc_stub(net, (jx, jy, js[1], js[2]), r, j1_vias, others)
 
 
+# ===== USB D+/D− 受控差分对主干：A4 布局后的显式铺线（ECR-005 §4 第 7 步）=====
+# 为什么是新的显式铺线，而不是改路点（本轮实测结论）：
+#   ① A* 是 10 mil 栅格，线距只能取 10/20/30 mil，**取不到受控所需的 6.5 mil** → 交给 A* 就做不出 90 Ω。
+#   ② 旧路点 `("USB_DN","J1_USB_DN_tie","R3_1")` / `("USB_DP","J1_USB_DP_tie","R2_1")` 依赖「R 列在 x≈6673 竖放」的
+#      旧几何，并把两网钉在不同内层（DN=IN2 / DP=IN1）。A4 后 R2/R3 水平并排在 U1 正上方（y=1110），
+#      旧路点全部失效；实测 USB_DP_MCU 因路点 `W[(None,None,"U1_14")] = [(U1V, ...)]` 强制绕右列过孔列而**未连通**。
+#   ③ A4 几何已用独立脚本 _usb_pair_design.py 验证（受控并行段 35.56 mm，自检 0 违规）。
+USB_R_NET = {"USB_DP": "R2", "USB_DN": "R3"}       # 网 → 串阻（R2/R3 均 rot=0，pad1=连接器侧 / pad2=MCU 侧）
+USB_MCU_NET = {"USB_DP_MCU": ("R2", 14), "USB_DN_MCU": ("R3", 13)}   # 网 → (串阻, U1 引脚号)
+USB_R_VIA_Y = 1170.0      # R 侧换层过孔高度（mil）：R 焊盘上缘 1137.1 + 过孔半径 12 + 余量 20.9；两过孔同高 → 配对换层
+USB_DN_JOG_Y = 1200.0     # DN 顶部横移到 R3_1.x 的高度（在 DP 过孔 y=1170 之上 30，两线不交叉）
+USB_MCU_Y = 1050.0        # DP_MCU 在 U1 顶排焊盘上缘 1030.2 之上、U1 本体禁布区（y≤960.7）之外的横线高度
+
+
+def _usb_pair_segs(j1_ties, pads_all):
+    """USB D+/D− 受控差分对的全部分段与过孔（纯几何，只依赖焊盘读数与 J1 汇合点）。
+
+    拓扑（全部同层 Inner1 + 两端 TOP，A4 布局）：
+      J1 四脚 → TOP 竖出（8mil，见 _j1_fanout）→ 小过孔 → Inner1 水平汇合
+             → Inner1 横到主干竖线 x → Inner1 **竖直并行**（中心距 USB_PAIR_PITCH=20.0，受控 90 Ω）
+             → R 侧各一个 Ø24 过孔（**同高 USB_R_VIA_Y** → 配对换层）→ TOP 竖进 R2_1 / R3_1
+      R2_2 / R3_2 → 全 TOP、无过孔 → U1_14 / U1_13（不换层，不破坏配对）
+
+    返回 (segs, vias, corners, merged_refs)：
+      segs   [(net, layer, x1, y1, x2, y2, w)]
+      vias   [(net, x, y, hole, dia)]            —— 只含 R 侧两个 Ø24 过孔（J1 小过孔由 _j1_fanout 产出）
+      corners {net: [(x, y, layer)]}            —— 需对本网放行的拐点（给栅格开洞）
+      merged_refs {net: [ref, ...]}             —— 已连通的端点（两端都 merged → 不再进 Prim）
+    """
+    by = {ref: (x, y, shp) for (x, y, shp, _n, _l, ref) in pads_all}
+    P = GEO["pads"]
+
+    def _need(ref):
+        if ref not in by:
+            raise SystemExit(f"USB 差分对缺焊盘 {ref}——网表/布局已变，差分对拓扑须重新推导（勿静默跳过）")
+        return P[ref]
+
+    segs, vias, corners, merged = [], [], {}, {}
+    x_dp_tie, y_dp_tie, l_dp_tie = j1_ties["USB_DP"]
+    x_dn_tie, y_dn_tie, l_dn_tie = j1_ties["USB_DN"]
+    # 【2026-12-12 反向变异抓到的真实缺陷】主干段必须**跟随汇合点所在的层**，不能写死 IN1。
+    #   变异 D（把 J1_JOIN_LAYER 改回 DN=IN2/DP=IN1）实测：DN 汇合线落在 L16、主干写在 L15，
+    #   两者在 (6309, 2630) 同一点却无过孔 → **物理断路**，而布线器仍报「问题 0、自检违规 0」
+    #   （自检只查同层异网铜间距，不查「同网两段是否真的连上」）。
+    #   教训：显式铺线的段与它对接的前一段必须共用同一个层变量；写死层号等于把「同层」这个审计硬要求
+    #   从「断言保证」降级成「靠人记得别改 J1_JOIN_LAYER」。
+    assert l_dp_tie == l_dn_tie, \
+        f"USB 差分对汇合层不同（DP=L{l_dp_tie} / DN=L{l_dn_tie}）→ 差分对异层，违反审计 04 项「同层」要求"
+    L_MAIN = l_dp_tie
+    assert L_MAIN == IN1, f"受控并行段应在 Inner1(L15)，实得 L{L_MAIN}——参考地与阻抗计算均按 Inner1 推导"
+
+    # ---- 主干竖线 x：DP 对齐 R2_1（pad1 在左，rot=0），DN 在其右侧 USB_PAIR_PITCH ----
+    x_r2, y_r2 = _need("R2_1")
+    x_r3, y_r3 = _need("R3_1")
+    X_DP = x_r2
+    X_DN = X_DP + USB_PAIR_PITCH
+    assert X_DP > max(x_dp_tie, x_dn_tie) + USB_PAIR_W, \
+        f"主干竖线 x={X_DP:.1f} 必须在 J1 汇合点右侧（汇合点 {max(x_dp_tie, x_dn_tie):.1f}）"
+
+    # ---- DP：汇合线右端 → 横到 X_DP → 竖下到过孔高 → 过孔 → TOP 竖进 R2_1 ----
+    dp = [("USB_DP", L_MAIN, x_dp_tie, y_dp_tie, X_DP, y_dp_tie, USB_PAIR_W),
+          ("USB_DP", L_MAIN, X_DP, y_dp_tie, X_DP, USB_R_VIA_Y, USB_PAIR_W),
+          ("USB_DP", TOP, X_DP, USB_R_VIA_Y, x_r2, y_r2, TRACE_W)]
+    vias.append(("USB_DP", X_DP, USB_R_VIA_Y, VIA_HOLE, VIA_DIA))
+    corners["USB_DP"] = [(X_DP, y_dp_tie, L_MAIN)]
+    merged["USB_DP"] = ["J1_B6", "J1_A6", "R2_1"]
+
+    # ---- DN：汇合线右端 → 横到 X_DN → 竖下到 jog 高 → 横到 R3_1.x → 竖下到过孔高 → 过孔 → TOP 进 R3_1 ----
+    #   DN 目标 R3_1 在 X_DN 右侧 164 mil（A4 两颗间距所致），必须在 DP 过孔之上横移才不与 DP 竖线交叉。
+    dn = [("USB_DN", L_MAIN, x_dn_tie, y_dn_tie, X_DN, y_dn_tie, USB_PAIR_W),
+          ("USB_DN", L_MAIN, X_DN, y_dn_tie, X_DN, USB_DN_JOG_Y, USB_PAIR_W),
+          ("USB_DN", L_MAIN, X_DN, USB_DN_JOG_Y, x_r3, USB_DN_JOG_Y, USB_PAIR_W),
+          ("USB_DN", L_MAIN, x_r3, USB_DN_JOG_Y, x_r3, USB_R_VIA_Y, USB_PAIR_W),
+          ("USB_DN", TOP, x_r3, USB_R_VIA_Y, x_r3, y_r3, TRACE_W)]
+    vias.append(("USB_DN", x_r3, USB_R_VIA_Y, VIA_HOLE, VIA_DIA))
+    corners["USB_DN"] = [(X_DN, y_dn_tie, L_MAIN), (X_DN, USB_DN_JOG_Y, L_MAIN), (x_r3, USB_DN_JOG_Y, L_MAIN)]
+    merged["USB_DN"] = ["J1_A7", "J1_B7", "R3_1"]
+    assert USB_DN_JOG_Y - USB_R_VIA_Y >= USB_PAIR_W + CLEAR, \
+        f"DN 横移段 y={USB_DN_JOG_Y} 与 DP 过孔 y={USB_R_VIA_Y} 间距不足（需 ≥ {USB_PAIR_W + CLEAR}）"
+
+    # ---- MCU 侧：全 TOP 无过孔 ----
+    x_r2b, y_r2b = _need("R2_2")
+    x_u14, y_u14 = _need("U1_14")
+    dp_mcu = [("USB_DP_MCU", TOP, x_r2b, y_r2b, x_r2b, USB_MCU_Y, TRACE_W),
+              ("USB_DP_MCU", TOP, x_r2b, USB_MCU_Y, x_u14, USB_MCU_Y, TRACE_W),
+              ("USB_DP_MCU", TOP, x_u14, USB_MCU_Y, x_u14, y_u14, TRACE_W)]
+    corners["USB_DP_MCU"] = [(x_r2b, USB_MCU_Y, TOP), (x_u14, USB_MCU_Y, TOP)]
+    merged["USB_DP_MCU"] = ["R2_2", "U1_14"]
+
+    x_r3b, y_r3b = _need("R3_2")
+    x_u13, y_u13 = _need("U1_13")
+    X_DN_MCU = U1V                                   # 右列过孔列（R3_2 右侧、U1 右列 pad 右缘之外）
+    assert X_DN_MCU > x_r3b and X_DN_MCU > x_u13, "DN_MCU 竖线必须在 R3_2 与 U1_13 右侧"
+    dn_mcu = [("USB_DN_MCU", TOP, x_r3b, y_r3b, X_DN_MCU, y_r3b, TRACE_W),
+              ("USB_DN_MCU", TOP, X_DN_MCU, y_r3b, X_DN_MCU, y_u13, TRACE_W),
+              ("USB_DN_MCU", TOP, X_DN_MCU, y_u13, x_u13, y_u13, TRACE_W)]
+    corners["USB_DN_MCU"] = [(X_DN_MCU, y_r3b, TOP), (X_DN_MCU, y_u13, TOP)]
+    merged["USB_DN_MCU"] = ["R3_2", "U1_13"]
+
+    for s in dp + dn + dp_mcu + dn_mcu:
+        if math.hypot(s[4] - s[2], s[5] - s[3]) > 1e-6:      # 滤掉零长度段（EDA 拒绝创建）
+            segs.append(s)
+    return segs, vias, corners, merged
+
+
 def _u1_via_col(u1, board_w):
     """U1 右列引脚的「出线过孔列」x（mil），由焊盘几何推导，勿手抄。
 
@@ -914,10 +1062,10 @@ def _reserve_fixed(grid, pads_all, comps, coppers, H, nets):
     n = 0
     if len(ALL_LAYERS) != 4:
         return 0
-    def _reg(net, segs, vs):
+    def _reg(net, segs, vs, w=None):
         nonlocal n
         for (L, x1, y1, x2, y2) in segs:
-            grid.block_seg(x1, y1, x2, y2, net, L); n += 1
+            grid.block_seg(x1, y1, x2, y2, net, L, w=w); n += 1
         for v in vs:
             vx, vy = v[0], v[1]
             dia = v[2] if len(v) > 2 else VIA_DIA          # J1 局部小过孔带 dia；其余按全局
@@ -940,10 +1088,25 @@ def _reserve_fixed(grid, pads_all, comps, coppers, H, nets):
         _j1p = [(q["ref"], q["x"], q["y"], n_) for q, n_ in zip(_q, _pn)]
         _j1hs = _j1_smd_pad_h(pads_all, [r for (r, _x, _y, _n) in _j1p])
         if len(_j1p) == 4 and _j1hs and _j1p[0][2] > H * 0.5:
-            segs_j, vias_j, _ = _j1_fanout([(r, x, y, n_) for (r, x, y, n_) in _j1p], pads_all, _j1hs)
+            segs_j, vias_j, _ties = _j1_fanout([(r, x, y, n_) for (r, x, y, n_) in _j1p], pads_all, _j1hs)
             for n_ in ("USB_DN", "USB_DP"):
                 # _j1_fanout / _vbus_tie_above 的段是 7 / 6 元组且首元素是 net，_reg 要 5 元组 → 去掉 net 与 w
-                _reg(n_, [sg[1:6] for sg in segs_j if sg[0] == n_], [(x, y, d) for (vn, x, y, _h, d) in vias_j if vn == n_])
+                # 汇合线是受控 13.5mil（内层微段 + 水平汇合），必须把 w 传下去，否则栅格按 10 登记 → 净空少 1.75mil
+                _reg(n_, [sg[1:6] for sg in segs_j if sg[0] == n_ and sg[6] == J1_TRACE_W],
+                     [(x, y, d) for (vn, x, y, _h, d) in vias_j if vn == n_], w=J1_TRACE_W)
+                _reg(n_, [sg[1:6] for sg in segs_j if sg[0] == n_ and sg[6] != J1_TRACE_W], [], w=USB_PAIR_W)
+            # ===== USB D+/D− 受控差分对（审计 04 项；A4 布局显式铺线，见 _usb_pair_segs）=====
+            #   原代码 `segs_j, vias_j, _ = _j1_fanout(...)` 把 ties 丢了 → 差分对接不到汇合点。
+            #   必须在 J1 扇出登记之后：主干竖线从汇合线右端出发。
+            if "USB_DP" in _ties and "USB_DN" in _ties:
+                _us, _uv, _, _ = _usb_pair_segs(_ties, pads_all)
+                for _net_ in ("USB_DP", "USB_DN", "USB_DP_MCU", "USB_DN_MCU"):
+                    # 按各段实际线宽分组登记：受控段 13.5、MCU 侧与 R 侧 TOP 引线 10。
+                    #   统一按 13.5 登记会让 MCU 侧过严（栅格比自检紧 1.75mil）；统一按 10 会让受控段过松。
+                    #   栅格登记的线宽必须等于 lines 里落盘的 w —— 只有一份几何口径。
+                    for _w_ in {sg[6] for sg in _us if sg[0] == _net_}:
+                        _reg(_net_, [sg[1:6] for sg in _us if sg[0] == _net_ and sg[6] == _w_], [], w=_w_)
+                    _reg(_net_, [], [(vx, vy, d) for (vn, vx, vy, _h, d) in _uv if vn == _net_])
             # CC1/CC2 直落（TOP）：J1 扇出先建好才能自检；条件与 main() 一致（同在「J1 口朝板顶」分支内）
             for n_ in CC_PAIR:
                 _reg(n_, [sg[1:6] for sg in _cc_segs(n_, pads_all, [(v[0], v[1], v[2], v[4]) for v in vias_j])], [])
@@ -1006,7 +1169,8 @@ def _waypoints(net, a, b, grid):
     来源（全部实测踩坑，坐标已随布局 v4 过时，只留结论）：
     - LCD → U1：LCD 脚与 U1 目标脚 x/y 都不对齐 → 用 45° 斜线 + 顶层单层进 U1 左列。
     - J1 → R5/R6(CC)、R2/R3(USB)：若在顶层竖穿，VBUS 到 J1 的通道被切成竖条 → 全部底层横移再竖下，按高度分层。
-    - VBUS LCD1_3 → J1：从 J1 信号脚下方走内层（4 层 IN2）横穿到两个 VBUS TH 脚，避免顶层横穿 CC/DN/DP 竖线。
+    - J1 两个 VBUS TH 脚之间：路点式两次都贴封装铜圆 → 改显式铺线 _vbus_tie_above（从封装上方走）。
+      【2026-12-12 ECR-005】原「VBUS LCD1_3 → J1」一条已删：LCD1.3 现在属于 BL_A、不再是 VBUS 成员。
     - 3V3/EN 进 U1 pin2/3：在 U1V 列打孔、顶层短横进 pad（右列通道只容一列过孔）。"""
     # ===== 路点全部由焊盘坐标推导（2026-12-06 教训，布局 v4）=====
     #   v2/v3 的路点表是手抄坐标（LCD 5959、J1 3040、U1 6690…），布局 v4 一改（LCD 左移 16mm、J1 rot=180、模组贴边）
@@ -1023,21 +1187,11 @@ def _waypoints(net, a, b, grid):
 
     j1 = GEO["j1"]        # J1 外壳 bbox [x0,y0,x1,y1]
     j1_sig_y = min(_y(f"J1_{n}") for n in ("A5", "B5", "A6", "B6", "A7", "B7"))   # 信号脚 y（v4 口朝板顶 → 在 J1 下沿）
-    r_x0, r_x1 = _rng({"R2", "R3", "R5", "R6"}, "x")   # USB/CC 电阻列焊盘中心 x 范围
-    # 右缘竖线走廊：R 列焊盘中心右侧 → 板边 keepout 之间。v4：R 列 x=6673、板边 6850 → 走廊 [6735+6+5, 6850-20-5]
-    cor_r = GEO["board"][0] - EDGE - TRACE_W / 2    # 走廊右界（线中心）
-    cor_l = r_x1 + 40 + TRACE_W / 2                  # 走廊左界（线中心）= R 列中心 + 40 + 半宽
-    def _col(x):   # 夹到走廊内并对齐 10mil 栅格
-        return round(max(cor_l, min(cor_r, x)) / 10) * 10
-    # 走廊 x：左 = R 列中心 - 80（0805 焊盘半宽 ~30 + 间距 6 + 线半宽 5 → ≥41，取 80 留余量）；右 = 板边 keepout 内侧 - 10
-    xr_l = _col(r_x1 - 80)
-    xr_r = _col(cor_r - 10)
-    # 横移高度：目标 R 焊盘越高、横线越高（避免竖线穿别人的横线）；信号脚下 60 起每根 -30
-    #   只给还在右列的 R2/R3 算（R5/R6 布局 v6 已挪到 J1 正下方，走 _cc_stub 显式直落，不进本表）。
-    #   教训（v13）：若仍把 R5/R6 排进来，它们 y=2520 最高 → 把 DN/DP 的序号往后挤两位、横线被压低 60mil 到 J1 小过孔汇合区。
-    _order = sorted([("USB_DN", _y("R3_1")), ("USB_DP", _y("R2_1"))], key=lambda t: -t[1])
-    _yh = {n: j1_sig_y - 60 - 30 * i for i, (n, _) in enumerate(_order)}
-    y_dn, y_dp = _yh["USB_DN"], _yh["USB_DP"]
+    # 【2026-12-12 ECR-005 §4 第 7 步 删除】原「R 列右缘竖线走廊」整段推导（r_x0/r_x1/cor_l/cor_r/_col/xr_l/xr_r/
+    #   _order/_yh/y_dn/y_dp）随 USB 路点一起删除——它们**只**被那两条路点使用，路点删了就成了悬空变量。
+    #   而且 A4 之后这段推导本身已退化：R2/R3 水平并排、两颗 y 相同（均 1110）→ _order 按 y 排序失去区分度，
+    #   算出的 y_dn == y_dp，两网横移线会同高相撞。留着只会让人误以为「R 列走廊」拓扑还在生效。
+    #   教训：删除路点时必须连带检查它独占的推导变量——悬空变量是「看起来还在管事」的最大陷阱。
     # 电源区（SMD 仅 TOP）的 x 范围与「右缘外竖线列」x：ROW0 的 BOT 竖线、LCD SCL/SDA 的 IN2 竖线都在这一列（异层）。
     _pw_devs = ("U2", "U3", "Q1", "C1", "C2", "C3", "C4", "C5", "C6", "R1", "R4", "R7", "TP1", "TP2")
     _pw = [P[r][0] for r in P if r.split("_")[0] in _pw_devs]
@@ -1070,16 +1224,17 @@ def _waypoints(net, a, b, grid):
         # 【2026-12-07 布局 v6】CC1/CC2 的路点已删除：R5/R6 挪到了 J1 正下方（x≈6203/6376），「R 列走廊」对它们不再成立。
         #   保留时 A* 被推着把 CC2 绕到 x=6720 折回、CC1 贴板边 x=6820（route_v13 看图）。现改为显式铺线 _cc_stub（TOP 直落）。
         #   教训：**挪动器件后必须搜一遍路点表里引用该器件的条目**——路点是按旧坐标的手工拓扑，不会自动失效。
-        ("USB_DN", "J1_USB_DN_tie", "R3_1"): [(xr_r, y_dn, IN2), (xr_r, _y("R3_1") + 50, IN2)],
-        ("USB_DP", "J1_USB_DP_tie", "R2_1"): [(xr_l, y_dp, IN1), (xr_l, _y("R2_1") + 50, IN1)],
-        # VBUS：LCD1_3 → J1 两个 VBUS TH 脚（A4B9/B4A9）。J1 口朝板顶、信号脚在下 → VBUS 脚与信号脚同排 y=2705。
-        #   从 LCD1_3 顶层斜上到 J1 左外侧 → 过 J1 下方横移（信号脚下方的 CC/DN/DP 横线在底层，顶层空）→ 竖上进 TH 脚。
-        #   【2026-12-07 布局 v6】第二个路点 (B4A9.x, sig_y−60) 原钉 TOP：那时 CC2 走左走廊 BOT、TOP 此处是空的。
-        #   现在 CC2 是 TOP 直落线 x=R6.x（≈B4A9.x−2，DFM 外推 27mil 所致）→ TOP 路点格点被 CC2 占（--debug 实测「格点被占 L1:CC2」）。
-        #   B4A9 是 TH 脚（全层），路点层改 None：A* 在 BOT/内层到达，再竖直进孔，与 TOP 的 CC2 异层无冲突。
-        ("VBUS", "LCD1_3", "J1_A4B9"): [(_x("J1_B4A9") - 200, j1_sig_y - 200, TOP), (_x("J1_B4A9"), j1_sig_y - 60, None)],
-        ("VBUS", "LCD1_3", "J1_B4A9"): [(_x("J1_B4A9") - 200, j1_sig_y - 200, TOP), (_x("J1_B4A9"), j1_sig_y - 60, None)],
-        # VBUS U3_4 → LCD1_3：U3 在 LCD 左下方（U3_4 5274,751；LCD1_3 5372,1538）→ 直上即可，不需要路点
+        # 【2026-12-12 ECR-005 §4 第 7 步 删除】原 `("USB_DN","J1_USB_DN_tie","R3_1")` / `("USB_DP","J1_USB_DP_tie","R2_1")`：
+        #   依赖「R 列在 x≈6673 竖放」的旧几何，并把两网钉在不同内层（DN=IN2 / DP=IN1）→ 差分对异层，
+        #   不满足审计「同层」；A4 后 R2/R3 水平并排在 U1 正上方（y=1110），旧路点全部失效。
+        #   现改为**显式铺线** _usb_pair_segs（同层 Inner1 + 受控 13.5/6.5），不进路点表。
+        #   教训：**挪动器件后必须搜一遍路点表里引用该器件的条目**——路点是按旧坐标的手工拓扑，不会自动失效。
+        # 【2026-12-12 ECR-005 删除】原表里有两条**完全相同**的 ("VBUS", "LCD1_3", "J1_A4B9")（重复键，后一条覆盖前一条）：
+        #   ECR-005 改「高侧恒流 + 低侧开关」后，LCD1.3 属于 **BL_A**、不再是 VBUS 成员。
+        #   → 这条路点的 refA 永远不会是 VBUS 的端点，_waypoints 永不命中（静默失效）。
+        #   → VBUS 主干（U2.3 / U3.4 / C1.1 / R4.2 → J1_B4A9）改由 A* 自己找，暂不给路点。
+        #   教训与 LCD_FIRST 的 BL_SW 槽位作废同源：**拓扑一改，引用旧焊盘归属的路点/优先级表会静默失效**，
+        #     必须逐条核对网表归属，不能只看「表里有条目」就以为在起作用。
         # J1 两个 VBUS TH 脚之间：**从封装上方走**（y = 信号脚 + 90 ≈ 2787，TOP）。
         #   2026-12-06 教训：原路点 j1_sig_y+60 = 2757 走 IN2 横穿 → 真理 DRC 报 10 条 Slot Region/Hole to Slot Region。
         #   根因：USB-C 封装的两个中间固定脚孔是 layerId 12 的 FILL CIRCLE（r 11.8，±114.17/47.465 → 板上 (6185/6413, 2747)），
@@ -1116,8 +1271,11 @@ def _waypoints(net, a, b, grid):
                                    (_x_u1l + 100, U1P[2][1], BOT), (U1V, U1P[2][1], BOT)]
         W[(None, None, "U1_3")] = [(None, _y_gap1, BOT), (_x_u1l + 10, _y_gap1, BOT),
                                    (_x_u1l + 90, U1P[3][1], BOT), (U1V, U1P[3][1], BOT)]
-        for _pin in (13, 14):
-            W[(None, None, f"U1_{_pin}")] = [(U1V, U1P[_pin][1], IN1)]
+        # 【2026-12-12 ECR-005 §4 第 7 步 删除】原 `for _pin in (13, 14): W[(None,None,f"U1_{_pin}")] = [(U1V, U1P[_pin][1], IN1)]`：
+        #   这是 R2/R3 还在右列竖放时代的设计——强制 USB_DP_MCU / USB_DN_MCU 绕右列过孔列 x=6818.4。
+        #   A4 后 R2/R3 在 U1 正上方，本可 TOP 直落；且该路点格点会被先布的 USB_DN_MCU 占死
+        #   （实测「✗ USB_DP_MCU: 未找到路径 R2_2→U1_14；[wp] 格点被占 L15:USB_DN_MCU」）。
+        #   现两网改由 _usb_pair_segs 全 TOP 显式铺线（不换层 → 不破坏差分配对），不再需要路点。
         # BL_EN -> U1_9 (y=700, 夹在 COL4 y=650 与 COL5 y=750 之间)：
         #   U1 本体下方 IN2 层全空（COL 只用 BOT+IN1，ROW/SDA/SCL 的 IN2 止于 x=6020）→
         #   先在 TOP 到 (_bl_out_x, 480) 再换 IN2（避免提前换 IN2 竖穿 ROW2/ROW3），横穿 x=6020 进 U1 本体升到 y=700 到 U1V。
@@ -1363,7 +1521,29 @@ def _seg_rect_dist(x1, y1, x2, y2, rx0, ry0, rx1, ry1):
 
 def self_check(lines, vias, pads_all, keep, W, H):
     """几何自检。返回 {类别: [违规描述]}，全部为空才算通过。"""
-    out = {"trace_trace": [], "trace_pad": [], "via_copper": [], "via_via": [], "edge": []}
+    out = {"trace_trace": [], "trace_pad": [], "via_copper": [], "via_via": [], "edge": [], "open": []}
+    # ---- 同网异层接点必须有孔（2026-12-12 反向变异 D 抓到的通用盲区）----
+    #   变异 D（J1_JOIN_LAYER 改回 DN=IN2/DP=IN1）实测：DN 汇合线落在 L16、主干写在 L15，
+    #   两者在 (6309, 2630) 端点重合却无过孔 → **物理断路**，而布线器报「问题 0、自检违规 0」。
+    #   根因：原来自检只查「同层异网铜间距」和「板边/keepout」，**完全不查同网两段是否真的连上**。
+    #   这是通用缺口，不只影响 USB 差分对——任何显式铺线写死层号、而对接段换了层，都会静默断路。
+    #   判据：同网两段端点重合（<0.5mil）且层不同，该点必须有本网络的过孔；否则报 open。
+    def _has_via(net, x, y, tol=1.0):
+        return any(v["net"] == net and abs(v["x"] - x) < tol and abs(v["y"] - y) < tol for v in vias)
+    _by_net = {}
+    for a in lines:
+        _by_net.setdefault(a["net"], []).append(a)
+    for net, ls in _by_net.items():
+        for i in range(len(ls)):
+            for j in range(i + 1, len(ls)):
+                a, b = ls[i], ls[j]
+                if a["layer"] == b["layer"]:
+                    continue
+                for (px, py) in ((a["x1"], a["y1"]), (a["x2"], a["y2"])):
+                    for (qx, qy) in ((b["x1"], b["y1"]), (b["x2"], b["y2"])):
+                        if abs(px - qx) < 0.5 and abs(py - qy) < 0.5 and not _has_via(net, px, py):
+                            out["open"].append(
+                                f"{net} L{a['layer']} 与 L{b['layer']} 在 ({px:.0f},{py:.0f}) 端点重合但无过孔 → 物理断路")
     # 过孔-过孔孔缘距 ≥ HOLE2HOLE_MIL（规则 hole2Hole 0.3mm，同网也算）。
     #   A* 在 10mil 栅格会留下「过孔 → 同层走 1 格 → 过孔」的锯齿，圆心距 10~20mil；真 DRC 报 Hole to Hole（实测 2 对）。
     for i in range(len(vias)):
@@ -1654,6 +1834,7 @@ def main(argv=None):
     #   COL 主干 / 矩阵模板等显式铺线，任何基于它的判定都有盲区。已统一改用 lines，此处彻底移除。
     j1_ties = {}      # J1 斜扇出的汇合代表点 {net: (x, y, layer)}，跨网络迭代保留（见 _j1_fanout）
     j1_vias_all = []  # J1 扇出过孔 [(net, x, y, hole, dia)]，跨网络迭代保留（CC 直落线自检要用；先到的网填好）
+    usb_pair_refs = {}  # USB 受控差分对已连通端点 {net: [ref, ...]}（见 _usb_pair_segs；四网两端全 merged → 不进 Prim）
     # ---- GND 缝合过孔（信号布线**之前**放：A* 贪心不会给它留位置——放在之后 U3 pin1 被 REXT 的 C 形绕线三面包围）
     n_fixed = _reserve_fixed(grid, pads_all, comps, coppers, H, nets)
     mat_tmpl = None
@@ -1709,6 +1890,25 @@ def main(argv=None):
                         _ends = [q["ref"] for q, n_ in zip(_j1p, _pin_nets) if n_ == net_]
                         links.append({"net": net_, "from": _ends[0], "to": _ends[1], "segs": 3, "vias": 2,
                                       "direct": True, "note": "J1 vertical fanout, small via 0.45/0.2mm, inner-layer join"})
+                    # ===== USB D+/D− 受控差分对（审计 04 项；A4 布局显式铺线，见 _usb_pair_segs）=====
+                    #   与 _reserve_fixed 用**同一函数**产出（几何一字不差），这里只负责落盘 lines / vias / links。
+                    #   四网（USB_DP / USB_DN / USB_DP_MCU / USB_DN_MCU）全部两端 merged → 不再进 Prim，
+                    #   失效的旧路点也不会被查到（见 _waypoints 里已删除的 U1_13/14 与 R2_1/R3_1 条目）。
+                    if "USB_DP" in j1_ties and "USB_DN" in j1_ties:
+                        _us, _uv, _uc, _um = _usb_pair_segs(j1_ties, pads_all)
+                        for (net_, L, x1, y1, x2, y2, w_) in _us:
+                            lines.append({"net": net_, "layer": L, "x1": x1, "y1": y1, "x2": x2, "y2": y2, "w": w_, "direct": True})
+                            grid.block_seg(x1, y1, x2, y2, net_, L, w=w_)
+                        for (net_, vx, vy, h_, d_) in _uv:
+                            place_via(grid, vias, net_, vx, vy, hole=h_, dia=d_)
+                        for net_, _pts_ in _uc.items():           # 拐点对本网放行（显式铺线不过 A*，防止后续 A* 在拐点处误判堵死）
+                            for (qx, qy, qL) in _pts_:
+                                ix, iy = grid.idx(qx, qy)
+                                cur = grid.occ[qL][iy][ix]
+                                grid.occ[qL][iy][ix] = (set(cur) if cur else set()) | {net_}
+                        usb_pair_refs.update({k: list(v) for k, v in _um.items()})
+                        # links 由各网迭代开头统一记一次（见 usb_pair_refs 用法），这里不记——记两遍会让 stats["routed"] 之外的
+                        #   复核脚本把同一网算成两条链路。
             if net in j1_ties:
                 tx, ty, tl = j1_ties[net]
                 merged.update(q["ref"] for q in nets[net] if q["ref"].startswith("J1_") and len(q["layers"]) == 1)
@@ -1716,6 +1916,14 @@ def main(argv=None):
                 ix, iy = grid.idx(tx, ty)
                 cur = grid.occ[tl][iy][ix]
                 grid.occ[tl][iy][ix] = (set(cur) if cur else set()) | {net}
+        # ===== USB 受控差分对：四个网的端点已由 _usb_pair_segs 显式连通（J1 扇出那一步一次做完）=====
+        #   放在 J1 扇出块**之后**：usb_pair_refs 在扇出块里才填，USB_DP 又排在最前 → 放在块前会读到空 dict。
+        #   四网全部两端 merged → 不进 Prim，失效的旧路点也不会被查到。
+        if net in usb_pair_refs:
+            merged.update(usb_pair_refs[net])
+            links.append({"net": net, "from": usb_pair_refs[net][0], "to": usb_pair_refs[net][-1],
+                          "segs": sum(1 for l in lines if l["net"] == net), "vias": sum(1 for v in vias if v["net"] == net),
+                          "direct": True, "note": "USB 受控差分对 w=13.5/s=6.5/中心距20.0，Inner1 并行段，R 侧配对换层"})
         # ===== 4 层板：CC1/CC2（J1 CC 脚 → 正下方电阻 pad1）显式铺线「TOP 直落」（见 _cc_stub）=====
         #   两端 merged → 单链路网，不进 Prim。若 J1 扇出尚未建（USB 网排在后面），先按同一取法把 J1 过孔算出来供自检。
         if len(ALL_LAYERS) == 4 and net in CC_PAIR:

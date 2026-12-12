@@ -153,7 +153,13 @@ def _pt_rect_dist(px, py, r):
 
 def _connected(pads, lines, vias, net, src, dst):
     """从 src 焊盘出发，沿「同网线段 + 过孔」做几何连通性搜索（BFS）。
-    节点 = 线段端点 (layer, x, y)；边 ① 同层线段两端相接 ② 过孔：同网过孔位置上的端点可在任意层互通。"""
+    节点 = 线段端点 (layer, x, y)；边 ① 同层线段相接 ② 过孔：同网过孔位置上的端点可在任意层互通。
+
+    【2026-12-12 修 T 型搭接盲区】原实现只比「端点对端点」，不认「一端落在另一段的中点上」。
+    USB 受控差分对的主干从 J1 汇合线的**中点**出发（汇合线 x 6269.7→6309.1，主干起于 6289.4）——
+    这是标准 T 型搭接，物理上完全连通，原实现却报「同网线段未几何连通」。
+    教训：连通性判定必须覆盖「端点落在线段上」，否则任何 T 型/十字搭接都会被误判成断路，
+    而误报会逼着人去改本来正确的布线（更坏的是让人习惯性忽略 conn 告警）。"""
     L = [l for l in lines if l["net"] == net]
     V = [(v["x"], v["y"]) for v in vias if v["net"] == net]
     p, q = pads[src], pads[dst]
@@ -164,6 +170,10 @@ def _connected(pads, lines, vias, net, src, dst):
         # 线段任一端落在焊盘矩形内（外扩 TOL）
         return (_seg_rect_gap(l["x1"], l["y1"], l["x1"], l["y1"], pad["rect"], TOL) <= 0 or
                 _seg_rect_gap(l["x2"], l["y2"], l["x2"], l["y2"], pad["rect"], TOL) <= 0)
+
+    def pt_on_seg(px, py, l):
+        """点 (px,py) 是否落在线段 l 上（含端点，容差 TOL）。"""
+        return _seg_seg_dist((l["x1"], l["y1"], l["x2"], l["y2"]), (px, py, px, py)) <= TOL
 
     starts = [i for i, l in enumerate(L) if on_pad(l, p)]
     goals = {i for i, l in enumerate(L) if on_pad(l, q)}
@@ -181,6 +191,7 @@ def _connected(pads, lines, vias, net, src, dst):
                 continue
             ends_j = [(lj["layer"], lj["x1"], lj["y1"]), (lj["layer"], lj["x2"], lj["y2"])]
             ok = False
+            # ① 端点对端点（原有）
             for (la, xa, ya) in ends_i:
                 for (lb, xb, yb) in ends_j:
                     d = math.hypot(xa - xb, ya - yb)
@@ -194,6 +205,22 @@ def _connected(pads, lines, vias, net, src, dst):
                         break
                 if ok:
                     break
+            # ② T 型搭接：i 的端点落在 j 的线身上，或 j 的端点落在 i 的线身上（同层）
+            if not ok and li["layer"] == lj["layer"]:
+                if any(pt_on_seg(xa, ya, lj) for (_la, xa, ya) in ends_i) or \
+                   any(pt_on_seg(xb, yb, li) for (_lb, xb, yb) in ends_j):
+                    ok = True
+            # ③ 端点落在线身上 + 该点有本网过孔（异层 T 型搭接，两个方向都要查）
+            if not ok:
+                for (la, xa, ya) in ends_i:
+                    if pt_on_seg(xa, ya, lj) and any(math.hypot(xa - vx, ya - vy) <= TOL for (vx, vy) in V):
+                        ok = True
+                        break
+            if not ok:
+                for (lb, xb, yb) in ends_j:
+                    if pt_on_seg(xb, yb, li) and any(math.hypot(xb - vx, yb - vy) <= TOL for (vx, vy) in V):
+                        ok = True
+                        break
             if ok:
                 seen.add(j)
                 stack.append(j)
