@@ -2,17 +2,18 @@
   "_note": [
     "背光恒流驱动 BCR401U 的手册值登记。每个值必须带 src（来源 + 定位），缺 src 的值不得进计算。",
     "现用 BCR401UE6327（Infineon，C152631，已停产）与替代 BCR401UW6-7（Diodes，C2678522）公式参数相同，见 same_formula_as。",
-    "2026-12-09 ECR-003 §1.6。"
+    "2026-12-09 ECR-003 §1.6。",
+    "2026-12-12 溯源更正：src 里的手册版本由 Rev.3 更正为 Rev.6（DS38542 Rev.6，2023-06）。数值经 Rev.6 p2 Electrical Characteristics 表逐项核对一致（RINT 78/91/104 Ω、VDROP typ 0.91 V、VSMIN typ 1.4 V、IGND 340/420/500 µA），本次只改版本号、未改任何数值。"
   ],
   "BCR401UW6-7": {
     "lcsc": "C2678522",
     "mpn": "BCR401UW6-7",
-    "vdrop_v": {"value": 0.91, "src": "Diodes DS38542 Rev.3 Electrical Characteristics：V_DROP typ 0.91 V"},
-    "rint_ohm": {"value": 91, "src": "Diodes DS38542 Rev.3：R_INT typ 91 Ω"},
-    "iout_ma": {"min": 10, "max": 100, "src": "Diodes DS38542 Rev.3：Iout 10–100 mA 工作范围"},
-    "vs_min_v": {"value": 1.4, "src": "Diodes DS38542 Rev.3：V_SMIN min 1.4 V（最低压差）"},
-    "gnd_pin_ma": {"value": 0.42, "typ": true, "src": "Diodes DS38542 Rev.3：GND(Enable) 脚电流 typ 420 µA"},
-    "pd_mw": {"value": 1190, "src": "Diodes DS38542 Rev.3：Pd 1190 mW"},
+    "vdrop_v": {"value": 0.91, "src": "Diodes DS38542 Rev.6 Electrical Characteristics：V_DROP typ 0.91 V"},
+    "rint_ohm": {"value": 91, "src": "Diodes DS38542 Rev.6：R_INT typ 91 Ω"},
+    "iout_ma": {"min": 10, "max": 100, "src": "Diodes DS38542 Rev.6：Iout 10–100 mA 工作范围"},
+    "vs_min_v": {"value": 1.4, "src": "Diodes DS38542 Rev.6：V_SMIN min 1.4 V（最低压差）"},
+    "gnd_pin_ma": {"value": 0.42, "typ": true, "src": "Diodes DS38542 Rev.6：GND(Enable) 脚电流 typ 420 µA"},
+    "pd_mw": {"value": 1190, "src": "Diodes DS38542 Rev.6：Pd 1190 mW"},
     "same_formula_as": "BCR401UE6327",
     "replaces": {"lcsc": "C152631", "mpn": "BCR401UE6327", "reason": "已停产（ECR-003 §1.9）"}
   },

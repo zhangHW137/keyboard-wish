@@ -294,6 +294,30 @@
        "悬空豁免_P1.json"
       ]
      }
+    },
+    {
+     "id": "G3-16",
+     "type": "cmd",
+     "title": "背光回路拓扑：高侧恒流 + 低侧开关（6 条判据；源侧必须是 LED 阳极、开关必须在低侧）",
+     "cmd": "python {skill}/scripts/check_backlight_topology.py --netlist {project}/网表_P1_v1.json",
+     "ecr": "ECR-005",
+     "note": "2026-12-12 新增（ECR-005 决议 05）。为什么需要：backlight_switch_check.py 只做电气计算（R→I_LED→Q1 压降/功耗→枚举前电流），读的是【参数文件】、【不读网表】，接法错误一个都抓不到；verify_sch 的几何校验也只证明「网表里写的接法画到图上了」，不证明「网表写的接法对不对」。实际事故：v1.0 把 R4 当对地电阻（REXT–GND），又把 BCR401U 的 GND 脚当开关串进 LED 串——两个错误单独看都「像是有接」，恒流源方向却是反的。判据依据 DS38542 Rev.6 Figure 1（p5：Rext 与 RINT 并联跨在 VS 与 Rext 节点之间→REXT 接 VS、不是接 GND）与 Figure 3c（p6：低侧负载开关，MOS 串在 LED 串下方、源极接地），改前已逐脚对照 EDA 库符号（U3 pin1=GND/2,3,5=OUT/4=VS/6=REXT；Q1 pin1=G/2=S/3=D；LCD1 pin2=LEDK/pin3=LEDA）。六条判据：T1 R4 必须跨 VS–REXT；T2 U3 OUT 必须接 LCD1.3(LEDA)；T3 LCD1.2(LEDK) 必须接 Q1.3(D)；T4 Q1.2(S) 必须接地；T5 U3.1(GND) 必须直接接地（不得串开关）；T6 REXT 节点成员必须恰为 U3.6 + R4 一端。退出码守约：0 通过 / 1 拓扑不成立 / 2 读盘·JSON·结构·写盘失败。真实工程双向验证：v1.0 旧接法 FAIL（T1/T2/T3/T5 + 4 条历史错法归因）= 阳性对照；改后网表 PASS = 阴性对照。",
+     "freshness": {
+      "sources": [
+       "网表_P1_v1.json"
+      ]
+     }
+    },
+    {
+     "id": "G3-17",
+     "type": "cmd",
+     "title": "背光拓扑检查器自身变异测试通过（selftest 16 项 + 变异 17 条全抓）",
+     "cmd": "python {skill}/scripts/check_backlight_topology.py --selftest && python {skill}/scripts/test_check_backlight_topology.py",
+     "ecr": "ECR-005",
+     "note": "2026-12-12 新增。纪律「加断言必加变异」。17 条变异逐条改坏判据：T1–T6 各删一条（M1–M6）、gnd_refs 改坏（M7，同时废掉 T4/T5）、T1/T2/T3 判反（M8–M10）、build_net_of 不查短路（M11）、不校验引脚引用格式（M12）、main() 把拓扑不成立的 rc 从 1 改成 0（M13）、读盘/写盘失败不收敛为 2（M14/M15）、T0 缺件守卫删掉（M16）、legacy 归因整段删掉（M17）。判定口径沿用 test_check_matrix_level.py：语法错=漏网；运行期崩溃=判据移除的直接后果算抓到；行为与基线一字不变=等价变异，删并留记录。修正记录：selftest B2 首版期望写成 {T1,T2,T3,T5,T6} 是【断言写错】而非判据漏网——v1.0 的 REXT=[U3.6,R4.1] 恰好满足 T6 的「成员纯度」语义，v1.0 的真问题在 T1（R4 另一端接了 GND 而不是 VS）；T6 本身由 B11/B12 两条独立用例钉住，未被削弱。",
+     "freshness": {
+      "sources": []
+     }
     }
    ]
   },
