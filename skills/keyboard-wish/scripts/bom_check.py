@@ -422,12 +422,16 @@ def main(argv=None) -> int:
             comps = comps_doc["components"] if isinstance(comps_doc, dict) and "components" in comps_doc else comps_doc
         plan = json.loads(Path(ns.plan).read_text(encoding="utf-8"))
         parts = plan["parts"] if isinstance(plan, dict) and "parts" in plan else plan
+        # non_bom 段：计划明确声明「不进贴片 BOM」的位号（测试焊盘等），免被误判 extra。
+        # 与 export_fab.check_bom 同一口径 —— 两处各读各的会漏，这里统一从 plan 读。
+        non_bom_ds = ({d for e in (plan.get("non_bom") or []) for d in (e.get("designators") or [])}
+                      if isinstance(plan, dict) else set())
         readback = json.loads(Path(ns.readback).read_text(encoding="utf-8")) if ns.readback else {}
     except (OSError, ValueError, KeyError) as e:
         print(f"输入错误: {e}", file=sys.stderr); return 2
     # 只要依据/标称值、不给板子读回 → 不跑板↔计划（G2 方案阶段板子还不存在，不能依赖 G3/S4 的产物）
     no_board = (ns.require_basis or ns.check_nominal) and not ns.comps
-    r = {"ok": True, "issues": [], "board_by_lcsc": {}, "planned": {}} if no_board else check(comps, parts)
+    r = {"ok": True, "issues": [], "board_by_lcsc": {}, "planned": {}} if no_board else check(comps, parts, non_bom_designators=non_bom_ds)
     if ns.require_basis:
         r["basis"] = check_basis(parts)
     if ns.check_nominal:

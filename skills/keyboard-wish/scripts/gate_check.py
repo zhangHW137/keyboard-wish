@@ -78,23 +78,40 @@ def _subst(s: str, project: Path, skill: Path) -> str:
 def run_cmd(spec: dict, project: Path, skill: Path, cwd: Path) -> dict:
     cmd = _subst(spec["cmd"], project, skill)
     # 清单里的 python 指「当前解释器」，保证用的是同一套环境
-    tokens = shlex.split(cmd, posix=True)
-    if tokens and tokens[0] in ("python", "python3", "py"):
-        tokens[0] = sys.executable
-    try:
-        r = subprocess.run(tokens, cwd=str(cwd), capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=spec.get("timeout", 900))
-    except FileNotFoundError as e:
-        return {"result": "fail", "detail": f"命令不存在: {e}"}
-    except subprocess.TimeoutExpired:
-        return {"result": "fail", "detail": f"超时 {spec.get('timeout', 900)}s"}
-    tail = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-6:]
-    ok = (r.returncode == 0)
+    # 【2026-12-12 支持 && 串联】原实现直接 shlex.split 整串 → subprocess.run(tokens)，
+    #   而 gates.json 里 G3-10/G3-17 写的是 `A --selftest && B`，`&&` 被当成前一个脚本的参数，
+    #   实跑报「unrecognized arguments: && python ...」→ 记成 input_error。
+    #   这两条都是「自测 + 反向变异」两个都要过，拆成两项会丢掉「先自测」的语义，所以改执行器。
+    #   只支持 `&&`（全部要过）；不支持 `||` / `;` / 管道——门禁语义是「全过」，不给绕过留口子。
+    parts = [p.strip() for p in cmd.split("&&") if p.strip()]
+    if not parts:
+        return {"result": "input_error", "exit": 2, "detail": "cmd 为空"}
+    outs, first_bad = [], None
+    for i, part in enumerate(parts):
+        tokens = shlex.split(part, posix=True)
+        if tokens and tokens[0] in ("python", "python3", "py"):
+            tokens[0] = sys.executable
+        try:
+            r = subprocess.run(tokens, cwd=str(cwd), capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=spec.get("timeout", 900))
+        except FileNotFoundError as e:
+            return {"result": "fail", "exit": 127, "detail": f"命令不存在: {e}"}
+        except subprocess.TimeoutExpired:
+            return {"result": "fail", "exit": 124, "detail": f"超时 {spec.get('timeout', 900)}s"}
+        tail = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-6:]
+        if len(parts) > 1:
+            outs.append(f"[{i + 1}/{len(parts)}] exit={r.returncode}\n" + "\n".join(l for l in tail if l.strip()))
+        else:
+            outs.append("\n".join(l for l in tail if l.strip()))
+        if r.returncode != 0:
+            first_bad = (i, r.returncode)
+            break                                   # && 语义：前一条不过，后面的不跑
+    if first_bad is None:
+        return {"result": "pass", "exit": 0, "detail": "\n".join(outs)}
+    _, rc = first_bad
     # 退出码 2 = 脚本自己声明「输入错误」（文件没生成/坏 JSON），与「设计不通过」1 分开记（library-rules §18）。
     # 门禁结论一样是不通过——不能因为读回文件没生成就放行——但评审记录里要能分清是哪类问题。
-    result = "pass" if ok else ("input_error" if r.returncode == 2 else "fail")
-    return {"result": result, "exit": r.returncode,
-            "detail": "\n".join(l for l in tail if l.strip())}
+    return {"result": "input_error" if rc == 2 else "fail", "exit": rc, "detail": "\n".join(outs)}
 
 
 def _get(obj, dotted: str):
@@ -400,6 +417,27 @@ def selftest() -> int:
         # 全部被 --skip → 没有任何一项真检查过，不能算通过
         r = check_gate(g([{"id": "a", "type": "cmd", "title": "x", "cmd": "python -c \"import sys; sys.exit(0)\""}]), proj, skill, skip_pattern="a")
         case("全部检查项被跳过 → 不判通过，退出码 2", r["verdict"] == "未执行" and exit_code(r) == 2)
+        # ---- && 串联（2026-12-12：G3-10/G3-17 的 cmd 用了 &&，原实现把整串当第一个脚本的参数）----
+        P0 = 'python -c "import sys; sys.exit(0)"'
+        P1 = 'python -c "import sys; sys.exit(1)"'
+        P2 = 'python -c "import sys; sys.exit(2)"'
+        MARKER = 'python -c "import sys; print(\'RAN_SECOND\'); sys.exit(0)"'
+        r = check_gate(g([{"id": "a", "type": "cmd", "title": "两条都过", "cmd": P0 + " && " + P0}]), proj, skill)
+        case("&& 两条都过 → 通过", r["verdict"] == "通过" and r["results"][0]["result"] == "pass")
+        # 第一条就失败 → 第二条不该跑（&& 语义），且门不通过
+        r = check_gate(g([{"id": "a", "type": "cmd", "title": "首条失败", "cmd": P1 + " && " + MARKER}]), proj, skill)
+        case("&& 首条失败 → 不通过，且第二条不执行",
+             r["results"][0]["result"] == "fail" and "RAN_SECOND" not in r["results"][0]["detail"])
+        # 第二条失败 → 也要抓（不能只查第一条）
+        r = check_gate(g([{"id": "a", "type": "cmd", "title": "次条失败", "cmd": P0 + " && " + P1}]), proj, skill)
+        case("&& 次条失败 → 不通过（不能只查第一条）", r["results"][0]["result"] == "fail")
+        # 第二条退出码 2 → 仍记「输入错误」（退出码语义不能因串联而丢）
+        r = check_gate(g([{"id": "a", "type": "cmd", "title": "次条输入错误", "cmd": P0 + " && " + P2}]), proj, skill)
+        case("&& 次条退出码 2 → 记「输入错误」", r["results"][0]["result"] == "input_error")
+        # 变异：把 && 换成 ||（旧实现不解析 ||，整串当参数 → 报 unrecognized arguments 而非真正执行）
+        #   只支持 &&：|| 语义是「任一过就过」，会让「自测不过但变异过」的项溜过去。
+        r = check_gate(g([{"id": "a", "type": "cmd", "title": "|| 不支持", "cmd": P1 + " || " + P0}]), proj, skill)
+        case("变异 || 不被支持 → 不得因「任一过」而放行", r["results"][0]["result"] != "pass")
     # ---- 第 45 个缺陷：证据新鲜度（2026-12-11）----
     with tempfile.TemporaryDirectory() as td2:
         pj = Path(td2); sk = Path(td2) / "skill"; sk.mkdir()
