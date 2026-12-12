@@ -67,6 +67,25 @@ ell = {"x": 0.0, "y": 0.0, "pad": ["ELLIPSE", 60.0, 40.0], "hole": None}
 s = R._pad_shape(ell)
 ok("ELLIPSE → circle d=max(w,h)=60", s[0] == "circle" and s[1] == 60.0, str(s))
 
+print("== 旋转矩形焊盘（#44-5 真 DRC 暴露：Q1_3 / D35_2 rot=-90.00000000000001）==")
+q1_3 = {"n": "3", "net": "BL_SW", "x": 5393.7, "y": 787.4, "rot": -90.00000000000001,
+        "pad": ["RECT", 39.4, 25.6, 0], "hole": None, "layer": 1}
+sq = R._pad_shape(q1_3)
+ok("Q1_3 rot=-90 → 宽高互换为 25.6×39.4", abs(sq[1] - 25.6) < 1e-3 and abs(sq[2] - 39.4) < 1e-3, str(sq))
+# 实测复现：VBUS 线在 y=760 距旋转后下缘 787.4-19.7=767.7 仅 2.7<6.0（真 DRC 报 2.7165）
+pads_q1 = [(q1_3["x"], q1_3["y"], sq, "BL_SW", [1], "Q1_3")]
+lines_q1 = [{"net": "VBUS", "layer": 1, "x1": 5350.0, "y1": 760.0, "x2": 5440.0, "y2": 760.0, "w": 10.0}]
+out_q1 = R.self_check(lines_q1, [], pads_q1, [], 6850.4, 2960.6)
+ok("旋转后 self_check 抓住 VBUS(y=760) ↔ Q1_3 间距 2.7<6.0", bool(out_q1["trace_pad"]), str(out_q1["trace_pad"]))
+# 反向对比：若不旋转(rot=0)，旧模型把 h 错当 25.6 → 下缘 774.6 → 间距 9.6 漏报
+q1_unrot = dict(q1_3); q1_unrot["rot"] = 0
+out_q1_old = R.self_check(lines_q1, [], [(q1_3["x"], q1_3["y"], R._pad_shape(q1_unrot), "BL_SW", [1], "Q1_3")], [], 6850.4, 2960.6)
+ok("旧模型(未旋转)确实漏报该违规（证明测试可区分新旧实现）", not out_q1_old["trace_pad"])
+# 兼容旧 JSON（无 pad.rot 时退回 comp_rot）
+q1_legacy = {k: v for k, v in q1_3.items() if k != "rot"}
+sq_leg = R._pad_shape(q1_legacy, comp_rot=270)
+ok("旧 JSON 无 pad.rot 时退回 comp_rot=270 → 25.6×39.4", abs(sq_leg[1] - 25.6) < 1e-3 and abs(sq_leg[2] - 39.4) < 1e-3, str(sq_leg))
+
 n = len(fails)
 print(f"\n{'ALL PASS' if not n else str(n) + ' 项失败'}")
 sys.exit(1 if fails else 0)

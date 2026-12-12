@@ -1,0 +1,9 @@
+{
+ "note": "pcb_drc.py 汇总（DRC 前已刷新飞线）",
+ "refreshed": true,
+ "real_violations": 0,
+ "n_no_connection": 0,
+ "by_path": [],
+ "no_connection": [],
+ "rows": []
+}

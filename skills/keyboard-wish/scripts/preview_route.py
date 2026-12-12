@@ -66,8 +66,17 @@ def _pt_seg(px, py, x1, y1, x2, y2):
     return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
 
 
-def _pad_shape(p):
-    """→ ('circle', cx, cy, r) 或 ('rect', x0, y0, x1, y1)。与 pcb_route._pad_shape 同规则（ELLIPSE = 内切圆包围；TH 孔径并入）。
+def _rot_wh(w, h, p, comp_rot=0.0):
+    rot = p["rot"] if p.get("rot") is not None else (comp_rot or 0.0)
+    if rot:
+        rad = math.radians(rot)
+        cr, sr = abs(math.cos(rad)), abs(math.sin(rad))
+        return w * cr + h * sr, w * sr + h * cr
+    return w, h
+
+
+def _pad_shape(p, comp_rot=0.0):
+    """→ ('circle', cx, cy, r) 或 ('rect', x0, y0, x1, y1)。与 pcb_route._pad_shape 同规则（ELLIPSE = 内切圆包围；TH 孔径并入；RECT 按 p.rot 旋转）。
     教训（首次运行即误报）：ELLIPSE 焊盘按矩形包围盒算距离 → 角点比圆弧近，报「过孔 COL1 ↔ SW33_1 铜间距 -4」，
     真实圆-圆距离 10.6 合规。复核器自己也必须按真实形状算，否则会误导人去改合规的布线。"""
     pad = p.get("pad") or []
@@ -87,6 +96,7 @@ def _pad_shape(p):
             w, h = max(w, hole[1]), max(h, hole[2])
         else:
             w, h = max(w, hole[1]), max(h, hole[1])
+    w, h = _rot_wh(w, h, p, comp_rot)
     return ("rect", p["x"] - w / 2, p["y"] - h / 2, p["x"] + w / 2, p["y"] + h / 2)
 
 
@@ -97,7 +107,7 @@ def _shape_dist(px, py, shp):
     return _pt_rect_dist(px, py, shp[1:])
 
 
-def _pad_rect(p):
+def _pad_rect(p, comp_rot=0.0):
     pad = p.get("pad") or []
     hole = p.get("hole")
     if not pad:
@@ -116,6 +126,7 @@ def _pad_rect(p):
                 w, h = max(w, hole[1]), max(h, hole[2])
             else:
                 w, h = max(w, hole[1]), max(h, hole[1])
+        w, h = _rot_wh(w, h, p, comp_rot)
         x0, y0, x1, y1 = p["x"] - w / 2, p["y"] - h / 2, p["x"] + w / 2, p["y"] + h / 2
     if hole and hole[0] != "SLOT":
         r = hole[1] / 2
@@ -241,7 +252,7 @@ def verify(route: dict, comps: list, place: dict, coppers=None, via_hole_min=Non
     for c in comps:
         for p in c["pads"]:
             th = bool(p.get("hole") or p.get("layer") == 12)
-            pads[f"{c['d']}_{p['n']}"] = {"x": p["x"], "y": p["y"], "rect": _pad_rect(p), "shape": _pad_shape(p),
+            pads[f"{c['d']}_{p['n']}"] = {"x": p["x"], "y": p["y"], "rect": _pad_rect(p, c.get("rot") or 0.0), "shape": _pad_shape(p, c.get("rot") or 0.0),
                                            "layers": [1, 2, 15, 16] if th else [1], "net": p.get("net") or "", "th": th}
     u1 = next((c for c in comps if c["d"] == "U1"), None)
     top_keep = None
@@ -355,7 +366,7 @@ def render_svg(route: dict, comps: list, place: dict, layers, scale: float = 6.0
          f'<rect x="{X(0):.1f}" y="{Y(place["board_mil"][1]):.1f}" width="{W * scale:.1f}" height="{H * scale:.1f}" fill="#0a1a2a" stroke="#d020f0" stroke-width="2"/>']
     for c in comps:                      # 焊盘（全部层叠加，浅色）
         for p in c["pads"]:
-            r = _pad_rect(p)
+            r = _pad_rect(p, c.get("rot") or 0.0)
             o.append(f'<rect x="{X(r[0]):.1f}" y="{Y(r[3]):.1f}" width="{(r[2] - r[0]) * MIL * scale:.1f}" '
                      f'height="{(r[3] - r[1]) * MIL * scale:.1f}" fill="#888" fill-opacity="0.55"/>')
     for k in [place["antenna_keepout_mil"]] + list(place.get("cutouts_mil", [])):

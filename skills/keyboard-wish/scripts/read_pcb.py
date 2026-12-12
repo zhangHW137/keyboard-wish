@@ -33,7 +33,7 @@ for (const c of comps) {
     d: c.designator, id: c.primitiveId, x: c.x, y: c.y, rot: c.rotation, layer: c.layer,
     fp: c.footprint && c.footprint.name, fpUuid: c.footprint && c.footprint.uuid,
     supplierId: c.supplierId, addIntoBom: c.addIntoBom,
-    pads: pins.map(p => ({n: p.padNumber, x: p.x, y: p.y, net: p.net, pad: p.pad, hole: p.hole,
+    pads: pins.map(p => ({n: p.padNumber, x: p.x, y: p.y, rot: p.rotation, net: p.net, pad: p.pad, hole: p.hole,
                           met: p.metallization, layer: p.layer, id: p.primitiveId}))
   });
 }

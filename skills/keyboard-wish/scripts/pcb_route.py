@@ -118,15 +118,15 @@ def _circles_for(c, coppers):
     return out
 
 
-def _pad_shape(p):
-    """返回 ('rect', w, h, rot) / ('circle', d) / ('poly', pts) 的近似：全部用轴对齐包围盒 + 内切圆保守处理。"""
+def _pad_shape(p, comp_rot=0.0):
+    """返回 ('rect', w, h, ox, oy) / ('circle', d, 0, 0) 的轴对齐包围盒近似。
+    2026-12-12 教训（#44-5 真 DRC 抓到 Q1_3 / D35_2 SMD Pad to Track）：
+      EDA 的 RECT 焊盘 ['RECT', w, h, r] 是局部尺寸，旋转角在 p.rotation（已含封装内旋转+器件旋转，浮点如 -90.00000000000001）。
+      未旋转时 90°/270° 焊盘宽和高全反，导致自检与复核双双漏报，真 DRC 实测 Q1_3 间距 2.72<6、D35_2 间距 3.39<6。
+      用三角外接矩形公式统一处理任意角度；旧 JSON 无 p['rot'] 时退回 comp_rot。"""
     pad = p.get("pad") or []
     hole = p.get("hole")
     if pad and pad[0] == "POLYGON":
-        # 【2026-12-07 bug 修复】顶点是板上绝对坐标（read_pcb 直接给 getState_Polygon 的结果）→ 偏移 = 包围盒中心 − pad 中心。
-        #   原式 (p.x + min + max)/2 − p.x 算出 ~3086mil，J1 的 4 个 POLYGON TH 脚（A1B12/B1A12/B4A9/A4B9）在栅格里被登记到板外，
-        #   A* 眼里这 4 个脚「不存在」整整 14 版。route_v14 独立复核器抓到 VBUS 过孔压在 B1A12(GND) 上 −10.6 才暴露。
-        #   教训：**自检与复核器共用被检者的 _pad_shape 就不独立**——preview_route 用自己的 _pad_rect 才抓到。
         v = [t for t in pad[1] if isinstance(t, (int, float))]
         xs, ys = v[0::2], v[1::2]
         return ("rect", max(xs) - min(xs), max(ys) - min(ys), (min(xs) + max(xs)) / 2 - p["x"],
@@ -140,6 +140,11 @@ def _pad_shape(p):
             w, h = max(w, hole[1]), max(h, hole[1])
     if pad and pad[0] in ("ELLIPSE",):
         return ("circle", max(w, h), 0.0, 0.0)
+    rot = p["rot"] if p.get("rot") is not None else (comp_rot or 0.0)
+    if rot:
+        rad = math.radians(rot)
+        cr, sr = abs(math.cos(rad)), abs(math.sin(rad))
+        w, h = w * cr + h * sr, w * sr + h * cr
     return ("rect", w, h, 0.0, 0.0)
 
 
@@ -1476,7 +1481,7 @@ def main(argv=None):
             # pads_all / GEO["pads"] 里多出 72 个假焊盘，复核器会把它们当真实铜盘报间距。
             if p.get("met") is False and not (p.get("n") or "") and not (p.get("net") or ""):
                 continue
-            shp = _pad_shape(p)
+            shp = _pad_shape(p, c.get("rot") or 0.0)
             # SMD 只在顶层；TH 焊盘贯穿全部铜层（4 层板时含内层）
             layers = list(ALL_LAYERS) if (p.get("hole") or p.get("layer") == 12) else [TOP]
             net = p.get("net") or ""

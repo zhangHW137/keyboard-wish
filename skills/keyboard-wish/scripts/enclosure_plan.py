@@ -44,9 +44,11 @@ LCD_BODY_REL = [-15.126, -10.425, 15.126, 27.325]     # 库 bodyBBox，rot=0（d
 USB_BODY_REL = [-4.596, -5.221, 4.598, 2.789]
 SMD_HEIGHT = 1.0          # 0805 / SOT-23-5 / SC-74-6 本体高 ≤1.0（保守常数）；坑内最高件在 plan() 里按 stackup 取 max
 # 顶面器件高度（mm，相对板顶）：压条要避开的「有高度」的东西。按封装名前缀匹配；没登记的按 SMD_HEIGHT
-TOP_HEIGHT_BY_FP = {"SOD-123": 1.5, "WIRELM-SMD_ESP32": 3.25, "USB-C_SMD": 3.26, "LCD-SMD": 1.66}
-# data/footprint_bodies.json 里每个封装只存了一个代表位号；用「位号 → 封装名」从 comps 现查，不写死封装名
-BODY_REP_DESIGNATORS = ["R1", "C1", "D00", "U1", "U2", "U3", "J1", "LCD1", "SW00"]
+#   2026-12-12 增补 ECR-003 新封装（均按官方规格书 A max 保守取值）：SOT-223(AMS1117 1.80)、SOT-26(BCR401UW6-7 1.45)、SOT-23-3(AO3400A 1.15)、Test-Point(0.10)
+TOP_HEIGHT_BY_FP = {"SOD-123": 1.5, "WIRELM-SMD_ESP32": 3.25, "USB-C_SMD": 3.26, "LCD-SMD": 1.66,
+                    "SOT-223": 1.80, "SOT-26": 1.45, "SOT-23-3": 1.15, "Test-Point": 0.10}
+# data/footprint_bodies.json 里每个封装只存了一个代表位号；用「位号 → 封装名」从 comps 现查，并合并 by_fp 索引
+BODY_REP_DESIGNATORS = ["R1", "C1", "D00", "U1", "U2", "U3", "Q1", "TP1", "J1", "LCD1", "SW00"]
 
 
 def load(path):
@@ -54,13 +56,16 @@ def load(path):
 
 
 def body_table(comps, bodies_doc):
-    """封装名 → 库 bodyBBox（rot=0，相对封装原点，mm）。用 footprint_bodies.json 的代表位号到 comps 里查它用的封装名。
-    代表位号不在板上（例如拆了 SW00）就跳过该封装，不会报错；缺的封装在 top_obstacles() 里用焊盘外廓兜底。"""
+    """封装名 → 库 bodyBBox（rot=0，相对封装原点，mm）。优先加载 footprint_bodies.json 的 by_fp 索引，
+    再以代表位号到 comps 查到的封装名补全（兼容旧版无 by_fp 的 JSON）。缺的封装在 top_obstacles() 里用焊盘外廓兜底。"""
     out = {}
+    for fp_name, entry in (bodies_doc.get("by_fp") or {}).items():
+        if isinstance(entry, dict) and "body_mm" in entry:
+            out[fp_name] = entry["body_mm"]
     fp = bodies_doc.get("footprints", {})
     for d in BODY_REP_DESIGNATORS:
         c = comps.get(d)
-        if c and d in fp and c.get("fp"):
+        if c and d in fp and c.get("fp") and c["fp"] not in out:
             out[c["fp"]] = fp[d]["body_mm"]
     return out
 
@@ -336,12 +341,35 @@ def plan(place, comps, ms, inputs=None, bodies_doc=None, via_list=None):
     # 【12-07 教训】ESP32 3.25 > 坑底 1.7，之前 R 只比定位板面 5.0 没抓到，顶进顶盖 1.55
     esp = ms["esp32s3_wroom1"]
     z["esp32_top_max"] = round(esp["height_mm"] + esp["height_tol_mm"], 3)
+    body_tbl = body_table(comps, bodies_doc or {"footprints": {}})
     relief_zones = []
     tall = []                                                   # (名字, 顶高, 本体矩形 EDA)
     if "U1" in comps:
         u1 = comps["U1"]
         ew, eh = esp["module_mm"]
         tall.append(("U1", z["esp32_top_max"], body_bbox_mm(u1, [-ew / 2, -eh / 2, ew / 2, eh / 2])))
+    # 2026-12-12 泛化断言 R（#44-5 教训）：除 U1/LCD1/J1/SW* 外，遍历其余所有顶面器件，
+    # 凡按 TOP_HEIGHT_BY_FP 查得高度 > relief_floor（如 AMS1117 SOT-223 1.80 > 1.70）者全部纳入 tall 核查，
+    # 不再硬编码只查 U1（避免换高封装时静默撞顶盖内底面）。
+    for d, c in sorted(comps.items()):
+        if d in ("U1", "LCD1", "J1") or d.startswith("SW"):
+            continue
+        fp = c.get("fp") or ""
+        h_part = SMD_HEIGHT
+        for k_fp, v_h in TOP_HEIGHT_BY_FP.items():
+            if fp.startswith(k_fp):
+                h_part = v_h
+                break
+        if h_part > relief_floor - 1e-9:
+            rel = body_tbl.get(fp) if fp else None
+            if rel:
+                bb_p = body_bbox_mm(c, rel)
+            else:
+                prs = pad_rects(c)
+                if not prs:
+                    continue
+                bb_p = [min(r[0] for r in prs), min(r[1] for r in prs), max(r[2] for r in prs), max(r[3] for r in prs)]
+            tall.append((d, h_part, bb_p))
     max_depth = top_total - mx["plate_thickness_mm"]
     for name, top_h, bb in tall:
         if top_h > relief_floor - 1e-9:
@@ -430,7 +458,6 @@ def plan(place, comps, ms, inputs=None, bodies_doc=None, via_list=None):
     outer_d = {"rect": [round(v, 3) for v in outer], "size": [round(outer[2], 3), round(outer[3], 3)],
                "pcb_origin": [round(v, 3) for v in pcb_origin],
                "cavity": [round(v, 3) for v in cavity]}          # 挡块规划要知道内壁位置
-    body_tbl = body_table(comps, bodies_doc or {"footprints": {}})
     obstacles = top_obstacles(comps, body_tbl) if (lcd_bb and usb_bb and n_keys) else []
     mount = (plan_mount(axes, key_cap, lcd_win, usb_bb, plug_channel, outer_d, cap, fdm, lm, mx, em, issues,
                         [rz["rect"] for rz in relief_zones], pcb_rect, W, H)
@@ -1095,6 +1122,13 @@ def selftest(ms):
     # 变异 R：ESP32 高度改成 4.8（需让位深 3.3 > 可用 1.8 → R）
     m10 = copy.deepcopy(ms); m10["esp32s3_wroom1"]["height_mm"] = 4.8
     i11 = plan(place, comps, m10)[1]; res["R"] = any(s.startswith("R ") for s in i11)
+    # 变异 R2（#44-5 泛化断言 R）：非 U1 器件换 SOT-223（1.80 > relief_floor 1.70）→ 必须自动检出 U2 让位坑
+    c_u2 = copy.deepcopy(comps)
+    c_u2["U2"] = {"d": "U2", "x": 121.0 / MIL, "y": 22.0 / MIL, "rot": 0, "fp": "SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR",
+                  "pads": [{"n": "1", "x": 121.0 / MIL, "y": 22.0 / MIL, "pad": ["RECT", 98.4, 43.3, 0], "met": True}]}
+    p_u2, _ = plan(place, c_u2, ms)
+    rz_parts = {rz["part"]: rz["depth"] for rz in p_u2["relief_zones"]}
+    res["R2_sot223"] = ("U2" in rz_parts) and abs(rz_parts["U2"] - 0.3) < 0.02
     # 变异 U：【复现 v1 真实故障场景】右留边退回 0.2（柱没法贴右壁）→ 3 根要进板外环带贪心；环带只有前/后 0.2 宽、
     # 左留边已被 2 柱占满，Ø9 凸台 + 两侧 0.8 放不下 → U。v1 在这个场景下把柱放进了板投影里（穿板）；
     # 现在板是 forbid，贪心找不到就报 U 而不是穿板

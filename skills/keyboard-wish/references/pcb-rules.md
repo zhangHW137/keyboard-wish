@@ -509,3 +509,14 @@ PCB 文档源码里器件记录是 `"footprintPrimitives":true`——**改库之
    - **ROW（TOP）**：每键从 `(+9.525, +1.70)` 竖上 2.80 mm 至 `y = +4.5`，横串同排 6 键（min NPTH +2.374、min SMD +2.672、ROW↔K +3.145，出线高度零改动）；
    - 矩阵区仍为 **零交叉、零过孔、IN1/IN2 完整 GND 平面**。
 5. **与右侧电路区协同**：S5 最右列（col 5）二极管焊盘框占至 `x = 114.77 mm`，右侧非轴体元件区左界须硬锁在 **`x ≥ 115.8 mm`**（预留 ≥ 1.0 mm 贴片间距）。
+
+## 18. 第 51–55 号教训：#44 全板布线、真 DRC 与外壳终验暴露的 5 项 Skill 根因缺陷（2026-12-12）
+
+| 编号 | 缺陷现象 | 根因 | 永久修法与回归证据 |
+|---|---|---|---|
+| **51** | 官方真 DRC 首跑报 3 条 `SMD Pad to Track`（`VBUS↔Q1_3` 2.72<5.98、`COL1↔D35_2` 3.39<5.98），自检与独立复核双双报 0 | `read_pcb.py` 漏读焊盘绝对旋转角 `p.rotation`（已含封装内旋转+器件旋转，浮点如 `-90.00000000000001`）；`_pad_shape` / `_pad_rect` 直接用局部 `w, h` 导致 90°/270° 焊盘宽高全反（含 `U1` 顶排 pin 15–26） | `read_pcb.py` 补读 `rot: p.rotation`；`pcb_route.py`、`preview_route.py`、`matrix_template.py` 统一用三角外接矩形 `w*\|cos\|+h*\|sin\|` 旋转（无 `p.rot` 时退回 `comp.rot`）；`test_pad_shape.py` 补 Q1_3 旋转正/反例；重跑真 DRC 立即 **0 未连接 / 0 违规** |
+| **52** | 所有进 `U1` 左右列焊盘的 A* 线都在焊盘内越界打回头钩，导致 `ROW1` 过孔偏移 30mil 挤死 `ROW0` | `astar()` 把 `goal_dirs`（`_exit_dirs` 返回的「离开焊盘开口方向」）直接当成了「走进目标的移动方向」，未取反 | `astar()` 对 `goal_dirs` 经 `OPP={"R":"L","L":"R","U":"D","D":"U"}` 取反；`test_pcb_route_core.py` 锁定左/右列直进不折返 |
+| **53** | `ROW3` 在路点衔接处连打 10mil 间距同网重叠加过孔（`via_via` -2.0） | `_route_via()` 分段调 `astar()` 时重置 `k = VIA_MIN_STEPS`，遗忘上一段末尾刚打过的过孔 | `astar()` 新增 `init_k` / `prev_vias`；`_route_via()` 自动统计前段已打过孔与末尾同层步数跨段继承；`test_pcb_route_core.py` 锁定跨段间距 ≥ `VIA_PITCH_MIN` |
+| **54** | `COL4` 45° 斜线贴 `C4_2` 膨胀角削出 `5.7 < 6.0`；`COL1–5` 引路路点折返绕圈 | ① `astar()` 45° 斜走只查两正交邻格 `or` 可通行，允许削障碍矩形尖角；② `W[("COLk", None, "U1_COLk_stub")]` 写成 `[yh, ya]` 方向反了 | ① 斜走改 `and` 要求两正交邻格均可通行；② 键区→stub 路点改为 `[ya, yh]`；`test_pcb_route_core.py` 6/6 全锁 |
+| **55** | 换装 `AMS1117 SOT-223`（`A max = 1.80 mm > 顶盖内底面 relief_floor 1.70 mm`）后，`enclosure_plan.py` 竟报 `issues=0` 且 `relief_zones` 未列出 `U2` | 断言 R 硬编码 `tall` 列表只检查 `U1` 一颗，未遍历 `TOP_HEIGHT_BY_FP` 中其他顶面高件 | `enclosure_plan.py` 登记 `SOT-223(1.80)`/`SOT-26(1.45)`/`SOT-23-3(1.15)`/`Test-Point(0.10)`，`body_table` 优先读 `by_fp`，断言 R 泛化遍历全部非开窗顶面器件并增补 `[变异 R2_sot223]`（48/48 通过），实测自动检出 `U2` 需 0.30 mm 顶盖让位坑 |
+

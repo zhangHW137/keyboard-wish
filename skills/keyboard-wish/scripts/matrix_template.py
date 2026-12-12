@@ -115,8 +115,11 @@ def _collect_obstacles(comps):
                 continue
             if pad[0] in ("RECT", "ELLIPSE", "OVAL") and len(pad) >= 3:
                 w, h = pad[1] * MIL, pad[2] * MIL
-                if abs(rot % 180) > 1:
-                    w, h = h, w
+                p_rot = p["rot"] if p.get("rot") is not None else rot
+                if p_rot:
+                    rad = math.radians(p_rot)
+                    cr, sr = abs(math.cos(rad)), abs(math.sin(rad))
+                    w, h = w * cr + h * sr, w * sr + h * cr
                 is_th = bool(hole and hole[1])
                 obs.append({"kind": "th" if is_th else "smd",
                             "d": c["d"], "n": str(p.get("n", "")), "net": net,

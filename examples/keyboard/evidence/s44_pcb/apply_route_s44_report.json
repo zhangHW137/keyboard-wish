@@ -1,0 +1,151 @@
+{
+ "route": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\s44_pcb\\route_s44.json",
+ "place": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\s44_pcb\\pcb_place_s44.json",
+ "n_plan_lines": 412,
+ "n_plan_vias": 89,
+ "n_nets": 54,
+ "dry_run": false,
+ "pour": true,
+ "pour_outline": [
+  [
+   10.0,
+   10.0
+  ],
+  [
+   5473.976377952756,
+   10.0
+  ],
+  [
+   5473.976377952756,
+   275.5905511811024
+  ],
+  [
+   6783.858267716536,
+   275.5905511811024
+  ],
+  [
+   6783.858267716536,
+   10.0
+  ],
+  [
+   6840.393700787402,
+   10.0
+  ],
+  [
+   6840.393700787402,
+   2950.629921259843
+  ],
+  [
+   10.0,
+   2950.629921259843
+  ],
+  [
+   10.0,
+   10.0
+  ]
+ ],
+ "rebuild": {
+  "pours": [
+   {
+    "name": "KW_GND_L1",
+    "layer": 1,
+    "net": "GND",
+    "nFills": 83,
+    "area_mil2": 18218795,
+    "bbox_mil": [
+     14.1,
+     14.1,
+     6836.3,
+     2946.5
+    ]
+   },
+   {
+    "name": "KW_GND_L2",
+    "layer": 2,
+    "net": "GND",
+    "nFills": 17,
+    "area_mil2": 19338528,
+    "bbox_mil": [
+     14.1,
+     14.1,
+     6836.3,
+     2946.5
+    ]
+   },
+   {
+    "name": "KW_GND_L15",
+    "layer": 15,
+    "net": "GND",
+    "nFills": 17,
+    "area_mil2": 19076317,
+    "bbox_mil": [
+     14.1,
+     14.1,
+     6836.3,
+     2946.5
+    ]
+   },
+   {
+    "name": "KW_GND_L16",
+    "layer": 16,
+    "net": "GND",
+    "nFills": 17,
+    "area_mil2": 19541354,
+    "bbox_mil": [
+     14.1,
+     14.1,
+     6836.3,
+     2946.5
+    ]
+   }
+  ],
+  "n": 4,
+  "ok": true
+ },
+ "before": {
+  "nLines": 413,
+  "nVias": 87,
+  "nPours": 4,
+  "nFills": 0
+ },
+ "apply": {
+  "dryRun": false,
+  "toDelete": {
+   "lines": 413,
+   "vias": 87,
+   "pours": 4,
+   "fills": 0
+  },
+  "created": {
+   "lines": 412,
+   "vias": 89,
+   "pours": 4
+  },
+  "errs": []
+ },
+ "after": {
+  "nLines": 410,
+  "nVias": 89,
+  "nPours": 4,
+  "nFills": 0
+ },
+ "problems": [],
+ "verify": {
+  "n_lines_board": 410,
+  "n_vias_board": 89,
+  "lines_matched": 412,
+  "vias_matched": 89,
+  "pour_area_mm2": {
+   "1": 11754.0,
+   "2": 12476.4,
+   "15": 12307.3,
+   "16": 12607.3
+  },
+  "pour_fills": {
+   "1": 83,
+   "2": 17,
+   "15": 17,
+   "16": 17
+  }
+ }
+}
