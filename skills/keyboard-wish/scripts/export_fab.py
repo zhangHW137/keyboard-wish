@@ -143,8 +143,11 @@ def check_gerber_zip(path: Path, n_copper_expect: int) -> dict:
     return r
 
 
-def check_bom(bom_path: Path, comps: list, plan_parts: list) -> dict:
-    """BOM 行数 = 板上进 BOM 的料号数；板上器件 ↔ 计划。"""
+def check_bom(bom_path: Path, comps: list, plan_parts: list, non_bom_designators: set | None = None) -> dict:
+    """BOM 行数 = 板上进 BOM 的料号数；板上器件 ↔ 计划。
+
+    non_bom_designators：计划 non_bom 段声明「不进贴片 BOM」的位号（TP1/TP2 测试焊盘），
+      透传给 bom_check.check 以免被误判 extra。见 bom_check.check 的 docstring。"""
     parsed = parse_bom_csv(bom_path)
     in_bom = [c for c in comps if c.get("addIntoBom") is not False]
     # BOM 按 (Supplier Part) 聚合；板上也按同一键聚合——两边分组方式一致才有可比性
@@ -162,7 +165,7 @@ def check_bom(bom_path: Path, comps: list, plan_parts: list) -> dict:
     designators_on_board = sorted(c["d"] for c in in_bom)
     r["designators_match"] = designators_in_bom == designators_on_board
     bc = bom_check_check([{"d": c["d"], "supplierId": c.get("supplierId"), "addIntoBom": c.get("addIntoBom")} for c in comps],
-                         plan_parts)
+                         plan_parts, non_bom_designators=non_bom_designators)
     r["bom_check"] = bc
     r["issues"] = bc["issues"]
     # 三条都要过：BOM↔板 数量、BOM↔板 位号、板↔计划。
@@ -209,7 +212,7 @@ def _copy_project(project_dir: Path, dst: Path) -> None:
 
 
 def export_all(cli, project_dir: Path, out_dir: Path, names: dict, plan_parts: list | None,
-               n_copper_expect: int = 4) -> dict:
+               n_copper_expect: int = 4, non_bom_designators: set | None = None) -> dict:
     """复制工程 → 开无头会话 → 激活 PCB → 导三件 + 读回器件 → 关会话 → 磁盘核对。返回报告 dict。"""
     project_dir, out_dir = Path(project_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=False)          # 已存在就抛 FileExistsError：防静默覆盖
@@ -265,7 +268,7 @@ def export_all(cli, project_dir: Path, out_dir: Path, names: dict, plan_parts: l
     # 2026-12-08 首跑：坐标文件表头判别写错 → 异常抛到 main 被吞 → 3 个文件落盘却没有 export_report.json。
     try:
         report["gerber"] = check_gerber_zip(files["gerber"], n_copper_expect)
-        report["bom"] = check_bom(files["bom"], comps, plan_parts or [])
+        report["bom"] = check_bom(files["bom"], comps, plan_parts or [], non_bom_designators)
         report["pnp"] = check_pnp(files["pnp"], comps)
         report["bom_issues"] = report["bom"]["issues"]
         report["checks"] = {k: report[k]["ok"] for k in ("gerber", "bom", "pnp")}
@@ -494,12 +497,17 @@ def main(argv=None) -> int:
         print("[FAIL] 输出目录已存在，拒跑（EDA 写盘对同名文件静默覆盖，见文件头注释）: %s" % out_dir, file=sys.stderr)
         return 2
     plan_parts = None
+    non_bom_ds = None
     if ns.plan:
         plan = json.loads(Path(ns.plan).read_text(encoding="utf-8"))
         plan_parts = plan["parts"] if isinstance(plan, dict) and "parts" in plan else plan
+        # non_bom 段：计划明确声明「不进贴片 BOM」的位号（测试焊盘等），透传给 bom_check 免误判 extra
+        if isinstance(plan, dict):
+            non_bom_ds = {d for e in (plan.get("non_bom") or []) for d in (e.get("designators") or [])}
     names = {"gerber": ns.name + "_Gerber", "bom": ns.name + "_BOM", "pnp": ns.name + "_PickAndPlace"}
     try:
-        report = export_all(find_cli(ns.cli), Path(ns.project), out_dir, names, plan_parts, ns.n_copper)
+        report = export_all(find_cli(ns.cli), Path(ns.project), out_dir, names, plan_parts, ns.n_copper,
+                            non_bom_designators=non_bom_ds)
     except (CliError, OSError, StopIteration, ValueError, KeyError) as e:
         print("[FAIL] 导出失败: %s" % e, file=sys.stderr)
         return 2

@@ -56,9 +56,21 @@ def _intended_qty(plan_part: dict):
     return None
 
 
-def check(comps: list, plan_parts: list, self_buy_no_bom_ok: bool = True) -> dict:
+def check(comps: list, plan_parts: list, self_buy_no_bom_ok: bool = True,
+          non_bom_designators: set | None = None) -> dict:
     """返回 {ok, issues:[{kind, lcsc, detail}], board_by_lcsc:{lcsc:[designators]}, planned:{lcsc:int|None}}。
-    kinds: extra / missing / qty / not_in_bom。"""
+    kinds: extra / missing / qty / not_in_bom。
+
+    non_bom_designators：计划里明确声明「不进贴片 BOM」的位号集合（如 TP1/TP2 测试焊盘）。
+      【2026-12-12 修】这些器件板上 supplierId 为空 → 聚合到 "(none)" 键 → 原实现一律报
+      extra「板上有 2 颗，计划里没有」，把 G5 门禁卡死，而它们本就不该进 BOM。
+      计划 bom_v2.json 的 non_bom 段早已写明「不进贴片 BOM（库件 Add into BOM 默认 yes，实施时改 No）」
+      —— 判定逻辑不知道 non_bom 的存在，是口径缺失，不是板子有问题。
+      传入后：这些位号**跳过 extra 判定**，但仍留在 board_by_lcsc 里供人看，且照常参与
+      not_in_bom 判定（若计划里某编号恰好要求进 BOM，仍会报）。
+      不传（None）保持旧行为，现有调用点一字不改。
+    """
+    skip = set(non_bom_designators or ())
     board = {}
     for c in comps:
         key = (c.get("supplierId") or "").strip() or "(none)"
@@ -85,7 +97,11 @@ def check(comps: list, plan_parts: list, self_buy_no_bom_ok: bool = True) -> dic
     # 1) 多出
     for lcsc, ds in sorted(board.items()):
         if lcsc not in planned:
-            issues.append({"kind": "extra", "lcsc": lcsc, "detail": f"板上有 {len(ds)} 颗，计划里没有: {ds[:8]}"})
+            # 计划声明不进 BOM 的位号（测试焊盘等）不判 extra；全被豁免则整键跳过
+            rest = [d for d in ds if d not in skip]
+            if not rest:
+                continue
+            issues.append({"kind": "extra", "lcsc": lcsc, "detail": f"板上有 {len(rest)} 颗，计划里没有: {rest[:8]}"})
     # 2) 缺失 3) 数量
     for lcsc in order:
         want = planned[lcsc]
@@ -269,6 +285,40 @@ def selftest() -> int:
     res.append(mutate("自购料编号与 eda_symbol_from 不符", m, plan_real, ["extra", "missing"]))
     n = sum(res)
     print(f"\n{n}/{len(res)} 通过")
+
+    # ---- non_bom 位号豁免（2026-12-12 修）：正例 + 三个反向变异 ----
+    #   真实场景：bom_v2.json 的 non_bom 段声明 TP1/TP2「不进贴片 BOM」，板上 supplierId 为空
+    #   → 聚合到 "(none)" → 旧实现报 extra，G5 门禁被卡死。豁免后应放行。
+    print("\nbom_check non_bom 豁免变异测试：")
+    nb = {"TP1", "TP2"}
+    base_nb = good + [{"d": "TP1", "supplierId": "", "addIntoBom": False},
+                      {"d": "TP2", "supplierId": "", "addIntoBom": False}]
+
+    def nbcase(label, comps, plan, skip, expect_ok, expect_kinds=()):
+        r = check(comps, plan, non_bom_designators=skip)
+        kinds = sorted({i["kind"] for i in r["issues"]})
+        ok = r["ok"] == expect_ok and all(k in kinds for k in expect_kinds)
+        print(f"  {'✓' if ok else '✗'} {label}: ok={r['ok']} kinds={kinds}"
+              + ("" if ok else "\n     " + "\n     ".join(i["detail"] for i in r["issues"][:4])))
+        return ok
+
+    nb_res = []
+    nb_res.append(nbcase("正例 TP1/TP2 声明不进 BOM → 放行", base_nb, plan_real, nb, True))
+    # 变异 1：不传豁免（复现修复前的行为）→ 必须仍报 extra，证明豁免确实是新加的、旧行为可复现
+    nb_res.append(nbcase("变异 不传豁免 → 复现旧行为报 extra", base_nb, plan_real, None, False, ("extra",)))
+    # 变异 2：豁免集漏掉 TP2 → 只剩 TP1 仍须报 extra，证明豁免是**逐位号**判定而非整键放行
+    nb_res.append(nbcase("变异 豁免集漏 TP2 → 仍报 extra", base_nb, plan_real, {"TP1"}, False, ("extra",)))
+    # 变异 3：计划外器件与 TP 同键（都被豁免的位号不该连累别人，也不该被别人连累）
+    m = copy.deepcopy(base_nb) + [{"d": "C9", "supplierId": "", "addIntoBom": True}]
+    nb_res.append(nbcase("变异 同键混入真计划外 C9 → 报 extra", m, plan_real, nb, False, ("extra",)))
+    # 变异 4：豁免位号的 supplierId 若真在计划里（说明它其实是采购料）→ 豁免不得掩盖 qty 判定
+    m = copy.deepcopy(good) + [{"d": "TP1", "supplierId": "C17414", "addIntoBom": True}]
+    nb_res.append(nbcase("变异 豁免位号用了计划内编号 → qty 仍须报（豁免不掩盖数量）",
+                         m, plan_real, nb, False, ("qty",)))
+    nb_n = sum(nb_res)
+    print(f"{nb_n}/{len(nb_res)} 通过")
+    n += nb_n
+    res += nb_res
 
     # ---- 选型依据（--require-basis）变异：每条判据都要有一个「应被抓」的样本和一个「应放行」的样本
     print("\nbom_check 选型依据变异测试：")
