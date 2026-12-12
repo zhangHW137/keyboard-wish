@@ -1,0 +1,187 @@
+{
+ "ok": false,
+ "reports": {
+  "scan": {
+   "ok": false,
+   "n_checked": 24,
+   "hits": [
+    {
+     "ref": "D00",
+     "k_net": "ROW0",
+     "a_net": "K00",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D01",
+     "k_net": "ROW0",
+     "a_net": "K01",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D02",
+     "k_net": "ROW0",
+     "a_net": "K02",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D03",
+     "k_net": "ROW0",
+     "a_net": "K03",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D04",
+     "k_net": "ROW0",
+     "a_net": "K04",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D05",
+     "k_net": "ROW0",
+     "a_net": "K05",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D10",
+     "k_net": "ROW1",
+     "a_net": "K10",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D11",
+     "k_net": "ROW1",
+     "a_net": "K11",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D12",
+     "k_net": "ROW1",
+     "a_net": "K12",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D13",
+     "k_net": "ROW1",
+     "a_net": "K13",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D14",
+     "k_net": "ROW1",
+     "a_net": "K14",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D15",
+     "k_net": "ROW1",
+     "a_net": "K15",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D20",
+     "k_net": "ROW2",
+     "a_net": "K20",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D21",
+     "k_net": "ROW2",
+     "a_net": "K21",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D22",
+     "k_net": "ROW2",
+     "a_net": "K22",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D23",
+     "k_net": "ROW2",
+     "a_net": "K23",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D24",
+     "k_net": "ROW2",
+     "a_net": "K24",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D25",
+     "k_net": "ROW2",
+     "a_net": "K25",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D30",
+     "k_net": "ROW3",
+     "a_net": "K30",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D31",
+     "k_net": "ROW3",
+     "a_net": "K31",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D32",
+     "k_net": "ROW3",
+     "a_net": "K32",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D33",
+     "k_net": "ROW3",
+     "a_net": "K33",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D34",
+     "k_net": "ROW3",
+     "a_net": "K34",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    },
+    {
+     "ref": "D35",
+     "k_net": "ROW3",
+     "a_net": "K35",
+     "kind": "level",
+     "why": "实测阳极在 COL 侧、阴极在 ROW 侧（A→K 只能 COL→ROW）；但声明 drive=COL/low-active + read=ROW/pull-up 要求源侧=ROW、汇侧=COL（需 ROW→COL）→ 该键按下时二极管反偏，读不到"
+    }
+   ],
+   "src_side": "ROW",
+   "snk_side": "COL",
+   "decl": {
+    "drive": "COL",
+    "read": "ROW",
+    "drive_level": "low-active",
+    "read_pull": "pull-up"
+   }
+  }
+ }
+}

@@ -219,16 +219,18 @@
     {
      "id": "G3-09",
      "type": "cmd",
-     "title": "二极管电流方向 ↔ 引脚分配表 _scan 声明相容（ECR-003 §1.2：区块标题写 ROW 扫描而阴极在行线侧 → 24 键失效）",
+     "title": "二极管电流方向 + 电平约定 ↔ 引脚分配表 _scan 声明相容（两个独立判据；源侧必须是阳极侧、汇侧必须是阴极侧）",
      "cmd": "python {skill}/scripts/check_matrix.py --netlist {project}/网表_P1_v1.json --pins {project}/引脚分配表.json --scan",
-     "ecr": "ECR-003"
+     "ecr": "ECR-003",
+     "note": "2026-12-12 升级（审计回复 v1.1 §2.2 / 第 57 号教训）。旧版只验「阳极在驱动侧」，隐含「驱动侧=源侧」，该假设只在 high-active+pull-down 下成立；low-active+pull-up 时驱动侧是汇、读取侧才是源 → 旧判据把读不到键的错误设计放行、把正确设计判死（ECR-003 §1.2 枚举表 4/4 登记反即此根因）。现要求 _scan 同时声明 drive/read/drive_level/read_pull，缺一即判不通过；同源同汇（低+下拉、高+上拉）声明级判不通过；单颗二极管接反逐颗精确报出。实测：当前工程声明 COL/low-active+ROW/pull-up → 24/24 FAIL（阳性证据 examples/keyboard/evidence/s44_pcb/check_matrix_scan_s44.json）；改 A1（ROW/low-active+COL/pull-up）→ 24/24 PASS"
     },
     {
      "id": "G3-10",
      "type": "cmd",
-     "title": "矩阵一致性检查脚本自身变异测试通过",
-     "cmd": "python {skill}/scripts/check_matrix.py --selftest",
-     "ecr": "ECR-003"
+     "title": "矩阵一致性检查脚本自测 + 反向变异测试通过（selftest 38 项 + 变异 16 条全抓）",
+     "cmd": "python {skill}/scripts/check_matrix.py --selftest && python {skill}/scripts/test_check_matrix_level.py",
+     "ecr": "ECR-003",
+     "note": "2026-12-12 新增反向变异脚本 test_check_matrix_level.py（16 条）：M1 源汇映射对调、M2 删电平判据、M3 源汇要求判反、M4 不报缺字段、M5 不报同源同汇、M6 不报非法取值、M7 命中第一颗即返回、M8 problems 不参与判定、M9 断链放行、M10 无 Dxx 放行、M12 不做类型校验、M13 kind 标错、M14 _run_main 异常收敛成 0、M15–M17 读盘/结构/写盘失败不收敛为 2。M11「main 参数校验后置」已删：main 补 try/except 后该变异与基线行为一字不变，属等价变异（纪律「等价变异直接删」）。判定口径：语法错=变异构造问题算漏网；运行期崩溃=判据移除的直接后果算抓到"
     },
     {
      "id": "G3-11",
