@@ -160,6 +160,16 @@
    "ecr": "ECR-003",
    "impact": "文档缺陷；需随 ECR-003 实施一并修订需求书 v0.7",
    "evidence": "reviews/ECR-003_原理图独立评审问题.md; reviews/原理图独立评审_2026-12-08_agent.md; evidence/ecr003_sch_review/需求书_v0.6.md L114/L143"
+  },
+  {
+   "id": "I-017",
+   "title": "24 颗二极管与 MX 轴体塑料下壳机械干涉（现值 (1.0,3.5) r180 净空 0.22 mm、ECR-002 (0,3.5) r0 净空 0.49 mm，均小于二极管实测高 1.45 mm，24/24 无法装轴）",
+   "found_by": "用户追问 + Agent 3D OBJ 逐面量测（2026-12-11）",
+   "severity": "high",
+   "status": "open",
+   "ecr": "ECR-004",
+   "impact": "阻塞硬件装配（轴体装不进去）；第 50 号教训：2D 封装无铜投影 != 3D 机械无干涉；已由 ECR-004 方案 S5 (+9.525, 0, rot=270°) 解决，外壳 v4 实测零改动",
+   "evidence": "reviews/ECR-004_二极管移至列间敞开带.md; evidence/ecr004_probe/"
   }
  ],
  "not_closed": [
@@ -178,6 +188,7 @@
   "I-013",
   "I-014",
   "I-015",
-  "I-016"
+  "I-016",
+  "I-017"
  ]
 }

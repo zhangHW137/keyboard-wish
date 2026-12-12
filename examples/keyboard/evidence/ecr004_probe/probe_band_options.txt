@@ -1,0 +1,13 @@
+需求：壳体净空 >= 1.75（二极管高 1.45 + 余量 0.30）；板边 >= 1.5；与非轴体器件 >= 1.0；简化判据缝 0.3
+方案                                 通过键数  失败键（前 6 个：原因）
+S0 现值        (1.0,3.5) r180         0/24     SW00[clear=0.22 edge=+4.55 gap=0.00 simplified=False]  SW01[clear=0.22 edge=+4.55 gap=0.00 simplified=False]  SW02[clear=0.22 edge=+4.55 gap=0.00 simplified=False]  SW03[clear=0.22 edge=+4.55 gap=0.00 simplified=False]  SW04[clear=0.22 edge=+4.55 gap=0.00 simplified=False]  SW05[clear=0.22 edge=+4.55 gap=0.00 simplified=False]
+S1 ECR-002     (0.0,3.5) r0         0/24     SW00[clear=0.21 edge=+4.55 gap=0.00 simplified=False]  SW01[clear=0.21 edge=+4.55 gap=0.00 simplified=False]  SW02[clear=0.21 edge=+4.55 gap=0.00 simplified=False]  SW03[clear=0.21 edge=+4.55 gap=0.00 simplified=False]  SW04[clear=0.21 edge=+4.55 gap=0.00 simplified=False]  SW05[clear=0.21 edge=+4.55 gap=0.00 simplified=False]
+S2 排间·全下方 (0,-9.525) r0            18/24     SW30[clear=open edge=-1.49 gap=11.19 simplified=True]  SW31[clear=open edge=-1.49 gap=11.19 simplified=True]  SW32[clear=open edge=-1.49 gap=11.19 simplified=True]  SW33[clear=open edge=-1.49 gap=11.19 simplified=True]  SW34[clear=open edge=-1.49 gap=11.19 simplified=True]  SW35[clear=open edge=-1.49 gap=11.19 simplified=True]
+S2b 排间·全上方 (0,+9.525) r0           18/24     SW00[clear=open edge=-1.48 gap=4.19 simplified=True]  SW01[clear=open edge=-1.48 gap=4.19 simplified=True]  SW02[clear=open edge=-1.48 gap=4.19 simplified=True]  SW03[clear=open edge=-1.48 gap=4.19 simplified=True]  SW04[clear=open edge=-1.48 gap=4.19 simplified=True]  SW05[clear=open edge=-1.48 gap=4.19 simplified=True]
+S3 排间·奇偶交替 ±4.75 r0                24/24     
+S3b 排间·奇偶交替 ±3.00 r0               24/24     
+S4 排间·奇偶交替 竖放 r90                   0/24     SW00[clear=5.45 edge=+8.03 gap=3.33 simplified=False]  SW01[clear=5.45 edge=+16.71 gap=3.33 simplified=False]  SW02[clear=5.45 edge=+16.71 gap=3.33 simplified=False]  SW03[clear=5.45 edge=+16.71 gap=3.33 simplified=False]  SW04[clear=5.45 edge=+16.71 gap=3.33 simplified=False]  SW05[clear=5.45 edge=+16.71 gap=3.33 simplified=False]
+S5 列间·右侧   (+9.525,0) r90          24/24     
+S6 列间·左侧   (-9.525,0) r90          20/24     SW00[clear=open edge=-1.50 gap=7.67 simplified=True]  SW10[clear=open edge=-1.50 gap=7.67 simplified=True]  SW20[clear=open edge=-1.50 gap=7.67 simplified=True]  SW30[clear=open edge=-1.50 gap=7.67 simplified=True]
+
+现有二极管实体高度：1.450；非轴体同高实体包围盒 48 个（最靠键区的 x 下界 116.55）

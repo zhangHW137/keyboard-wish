@@ -1,0 +1,38 @@
+Measured D00 rot=180 -> rot=0 local pads (mil): {'2': (66.8913, 0.0165000000006412, 'K00'), '1': (-66.90870000000001, 0.016500000000624813, 'ROW0')}
+S5 D00 center (mm): (18.540, 66.165) rot=270
+  pad 2 net=K00 pos=(18.540, 64.466) mm
+  pad 1 net=ROW0 pos=(18.540, 67.864) mm
+enclosure_plan.py rc=0
+STDOUT: 外壳规划：24 键，外形 193.2×80.6，顶盖总厚 3.30（台阶 1.5 + 让位 1.80），螺柱 5，压条 3，issues=0 → D:\dianzi\嘉立创大赛\Temp\jlc_contest\diode_q\plan_s5_probe.json
+
+=== DIFF plan_v4 vs plan_s5_probe ===
+v4 issues: []
+s5 issues: []
+  z              identical=True
+  outer          identical=True
+  mount          identical=True
+  supports       identical=True
+  stops          identical=True
+  relief_zones   identical=True
+  clamps         identical=True
+  clamp_check    identical=True
+=== MATRIX PROBE (rot=270) ===
+K (TOP, 24 segs): len=5.775..5.775 mm
+  min npth = +1.351 mm  (K11(K11)->SW11.npth)
+  min th   = +5.612 mm  (K00(K00)->SW00.1(COL0))
+  min smd  = +2.672 mm  (K00(K00)->D00.1(ROW0))
+  min edge = +6.347 mm  (K30(K30))
+
+COL (BOT, 6 trunks):
+  min npth = +0.410 mm  (COL5(COL5)->SW15.npth)
+  min th   = +5.123 mm  (COL0(COL0)->SW10.2(K10))
+  min smd  = +999.000 mm  ()
+  min edge = +3.807 mm  (COL0(COL0))
+
+ROW (TOP, 24 stubs + 4 trunks) scan Y_ROW rel axis_y:
+  y_off=+2.5: npth=+0.374(SW01.npth) th=+3.814(SW01.2(K01)) smd=+2.672(D00.2(K00)) edge=+6.408 row-k=+3.145
+  y_off=+3.0: npth=+0.874(SW01.npth) th=+4.314(SW01.2(K01)) smd=+2.672(D00.2(K00)) edge=+5.908 row-k=+3.145
+  y_off=+3.5: npth=+1.374(SW01.npth) th=+4.814(SW01.2(K01)) smd=+2.672(D00.2(K00)) edge=+5.408 row-k=+3.145
+  y_off=+4.0: npth=+1.874(SW01.npth) th=+5.314(SW01.2(K01)) smd=+2.672(D00.2(K00)) edge=+4.908 row-k=+3.145
+  y_off=+4.5: npth=+2.374(SW01.npth) th=+5.814(SW01.2(K01)) smd=+2.672(D00.2(K00)) edge=+4.408 row-k=+3.145
+  y_off=+5.0: npth=+2.874(SW01.npth) th=+5.888(SW00.2(K00)) smd=+2.672(D00.2(K00)) edge=+3.908 row-k=+3.145
