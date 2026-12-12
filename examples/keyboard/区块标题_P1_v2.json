@@ -1,0 +1,74 @@
+[
+ {
+  "kind": "title",
+  "text": "① USB-C 接口（16P 卧贴）",
+  "x": 45,
+  "y": 790
+ },
+ {
+  "kind": "note",
+  "text": "CC1/CC2 各 5.1kΩ 下拉；D+/D− 串阻 R2/R3 = 22Ω（C17561）",
+  "x": 45,
+  "y": 778,
+  "line": 0
+ },
+ {
+  "kind": "title",
+  "text": "② 电源：AMS1117-3.3 LDO（1A，SOT-223）",
+  "x": 445,
+  "y": 790
+ },
+ {
+  "kind": "note",
+  "text": "VBUS 5V → 3V3；输入/输出各 10µF；EN 上拉 10kΩ + 10µF 延时",
+  "x": 445,
+  "y": 778,
+  "line": 0
+ },
+ {
+  "kind": "title",
+  "text": "③ 主控 ESP32-S3-WROOM-1 N16R8",
+  "x": 45,
+  "y": 588
+ },
+ {
+  "kind": "note",
+  "text": "USB IO19/20；行 IO1/2/41/42；列 IO4–7/15/17；屏 SPI 4 线 IO39–48；背光 IO16",
+  "x": 45,
+  "y": 576,
+  "line": 0
+ },
+ {
+  "kind": "title",
+  "text": "④ 屏幕背光恒流 BCR401U（60mA）+ IO16 使能开关",
+  "x": 545,
+  "y": 580
+ },
+ {
+  "kind": "note",
+  "text": "VS(4)←VBUS；R4 跨 VS–REXT；OUT(2/3/5)→LEDA；LEDK→Q1 漏极",
+  "x": 545,
+  "y": 568,
+  "line": 0
+ },
+ {
+  "kind": "note",
+  "text": "Q1 源极接地、栅极 IO16 + 10kΩ 下拉（低侧开关，手册 Fig.3c）",
+  "x": 545,
+  "y": 556,
+  "line": 1
+ },
+ {
+  "kind": "title",
+  "text": "⑤ 屏幕 ZJY169T-IG01 1.69\" IPS 240×280 ST7789V2",
+  "x": 45,
+  "y": 252
+ },
+ {
+  "kind": "note",
+  "text": "SPI 四线 + RESET；FPC 12 针 0.7mm 直焊 PCB",
+  "x": 45,
+  "y": 240,
+  "line": 0
+ }
+]

@@ -1,0 +1,52 @@
+{
+ "_note": "主控 GPIO 分配（IO 名 -> 网络）。check_netlist.py --io-map 用它核对网表引脚号；PCB 阶段引脚表（A10）从它出。来源：需求书 v0.6 §5、BOM 定案 d4ccefd。禁用 IO9–14/IO35–37（S3 禁用/保留脚）。 【2026-12-08 新增 _scan】扫描方向是硬件↔固件接口，必须显式声明并由 check_matrix.py --scan 核对（G3-09）。",
+ "U1": {
+  "IO1": "ROW0",
+  "IO2": "ROW1",
+  "IO41": "ROW2",
+  "IO42": "ROW3",
+  "IO4": "COL0",
+  "IO5": "COL1",
+  "IO6": "COL2",
+  "IO7": "COL3",
+  "IO15": "COL4",
+  "IO17": "COL5",
+  "IO19": "USB_DN_MCU",
+  "IO20": "USB_DP_MCU",
+  "IO39": "LCD_SCL",
+  "IO40": "LCD_SDA",
+  "IO48": "LCD_CS",
+  "IO47": "LCD_DC",
+  "IO45": "LCD_RST",
+  "IO16": "BL_EN",
+  "IO0": "BOOT"
+ },
+ "_scan": {
+  "drive": "ROW",
+  "read": "COL",
+  "drive_level": "low-active",
+  "read_pull": "pull-up",
+  "diode": "COL → SW → A → K → ROW（阴极在行线侧；库符号 pin1=K、封装 pad1=K，四端对齐已核 2026-12-08）",
+  "note": "ECR-005 决议 02（2026-12-12 用户批准）：采纳 A1，硬件不翻二极管。固件：每次拉低一根 ROWn（其余 ROW 高阻），COLc 上拉输入，读到低=按下。依据：库符号 pin1=K/pin2=A、厂家手册 1=Cathode/2=Anode、网表 24 颗全量 Dxy.1(K)→ROWn，电流只能 COL→SW→A→K→ROW；旧声明 drive=COL/low-active 需要 ROW→COL（K→A 反偏），24 键全读不到。【旧 note 断言「禁止写成 ROW 拉低扫描——那样 24 键全读不到」本身是错的，已随本单更正。】check_matrix.py --scan 判定（两个独立判据）：源侧必须是阳极侧、汇侧必须是阴极侧。"
+ },
+ "_changes": [
+  {
+   "date": "2026-12-09",
+   "ecr": "ECR-003 v1.3 §1.6",
+   "what": "IO16 → BL_EN（背光 N-MOSFET Q1 栅极，10kΩ 下拉）",
+   "why": "用户 2026-12-08 批准背光加 N-MOSFET 使能；2026-12-09 指定 IO16",
+   "io16_before": "未用（悬空豁免 U1 pin9）"
+  },
+  {
+   "date": "2026-12-09",
+   "ecr": "ECR-003 v1.3 §1.7",
+   "what": "IO0 → BOOT（测试焊盘 TP1）",
+   "why": "用户 2026-12-08 批准加 BOOT/RESET 测试焊盘；2026-12-09 选 (a) 只供裸板调试"
+  },
+  {
+   "date": "2026-12-12",
+   "ecr": "ECR-005 决议 02",
+   "what": "_scan 由 drive=COL/read=ROW 改为 drive=ROW/read=COL（A1），电平 low-active/pull-up 不变"
+  }
+ ]
+}

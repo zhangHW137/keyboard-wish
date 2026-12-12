@@ -1,0 +1,502 @@
+{
+  "project": "会计键盘-v1",
+  "verified_at": "2026-12-12（ECR-005 决议 01 实施：R2/R3 → 22Ω C17561；板载料号三方矛盾已更正）",
+  "method": {
+    "eda_library": "lceda-pro invoke → eda.lib_Device.search / getByLcscIds（scripts/find_part.py）",
+    "smt_library": "Edge 宽窗口浏览器打开 https://www.jlc-smt.com/lcsc/search?q=<编号>，读首行精确匹配：库类型、可购买、操作按钮（scripts/smt_stock.py 解析 DOM 快照）",
+    "caveat": "贴片库存为 2026-12-05 页面快照，下单前须复核；扩展库每种料收一次换料费"
+  },
+  "parts": [
+    {
+      "id": 1,
+      "role": "主控",
+      "mpn": "ESP32-S3-WROOM-1-N16R8",
+      "lcsc": "C2913202",
+      "eda_device_uuid": "701a1177d7184d1bbf7f86d69d9385c2",
+      "eda_footprint_uuid": "bacdc9b3530d4b9ca5f35adac008b474",
+      "footprint": "WIRELM-SMD_ESP32-S3-WROOM-1",
+      "smt_class": "扩展库",
+      "smt_stock": 40919,
+      "price": 23.24,
+      "qty": 1,
+      "source": "smt",
+      "eda_symbol_uuid": "ab6d2b3511b74d39abd52c51ea67bd67",
+      "basis": "ESP32-S3-WROOM-1-N16R8：用户决定 2026-12-04（16MB Flash / 8MB PSRAM）；需求书 v0.5；ECR-003 §1.10 复核引脚未改",
+      "designators": [
+        "U1"
+      ]
+    },
+    {
+      "id": 2,
+      "role": "USB-C 母座 16P 卧贴",
+      "mpn": "TYPE-C-31-M-12",
+      "lcsc": "C165948",
+      "eda_device_uuid": "74d31c19993b4b9581f3175a7da4b280",
+      "eda_footprint_uuid": "6be549a13f5d4c07a7d9efa614d32ed9",
+      "footprint": "SMD",
+      "smt_class": "扩展库",
+      "smt_stock": 361455,
+      "price": 0.051,
+      "qty": 1,
+      "source": "smt",
+      "rejected": [
+        {
+          "lcsc": "C9900000202",
+          "reason": "库存 0，无图"
+        },
+        {
+          "lcsc": "C9900007549",
+          "reason": "库存 0"
+        }
+      ],
+      "eda_symbol_uuid": "8de51be61d8845edaaae6c1109a76c83",
+      "basis": "TYPE-C-31-M-12 16P 卧贴：用户决定 2026-12-04「仅 USB-C」；需求书 v0.5；EDA 库 C165948（12-05 检索）",
+      "designators": [
+        "J1"
+      ]
+    },
+    {
+      "id": 3,
+      "role": "LDO 3.3V 1A SOT-223",
+      "mpn": "AMS1117-3.3",
+      "lcsc": "C6186",
+      "eda_device_uuid": "9f9c6cb41c7449fd8acf96aceed2661a",
+      "eda_footprint_uuid": "20c29e37a9b84b4197418483096f9c05",
+      "footprint": "SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR",
+      "smt_class": "基础库",
+      "smt_stock": 266533,
+      "price": 0.31,
+      "qty": 1,
+      "source": "smt",
+      "rejected": [
+        {
+          "lcsc": "C82942",
+          "mpn": "ME6211C33M5G-N",
+          "reason": "ECR-003 I-009：SOT-23-5 θJA 500℃/W，HID 最坏工况 Tj 140℃ > 125℃；用户 2026-12-09 确认换料"
+        }
+      ],
+      "eda_symbol_uuid": "06f50e10ab7d460599b3fe3ee8717a78",
+      "basis": "拓锋 AMS1117 手册（sztuofeng.com/upload/1586940539.pdf，Feb.2018 V1.0）：p4 电气特性 Vdrop@100mA max 1.2V、Iq 5mA；p5 热阻 SOT223-3L 120℃/W；p1 脚位 1=GND 2=VOUT(TAB) 3=VIN；p1 典型应用 输入/输出各 10µF。用户指令 2026-12-08「常用的、参数够的」+ 2026-12-09 确认四颗选料；ECR-003 v1.3 §1.4.1",
+      "revoked_rejection": {
+        "lcsc": "C2891839",
+        "mpn": "AMS1117-3.3",
+        "old_reason": "有货 4,638 但静态电流大、压降大；USB 供电 500mA 上限用不到 1A",
+        "why_revoked": "ECR-003 v1.3 §1.4.1 第 5 条：热是硬约束（Tj 140℃），压降/静态电流在 USB 供电场景可接受；改选同型号的基础库热门料 C6186（非扩展库 C2891839）；用户 2026-12-09 裁决",
+        "decided_by": "用户 2026-12-09"
+      },
+      "designators": [
+        "U2"
+      ]
+    },
+    {
+      "id": 4,
+      "role": "背光线性恒流 60mA（停产料替代）",
+      "mpn": "BCR401UW6-7",
+      "lcsc": "C2678522",
+      "eda_device_uuid": "b182887c5952421db57ad3280578d67d",
+      "eda_footprint_uuid": "08fc4fa70c1d4a4d9e650253b0cba95c",
+      "footprint": "SOT-26_L3.0-W1.6-P0.95-LS2.8-BL",
+      "smt_class": "扩展库",
+      "smt_stock": null,
+      "price": null,
+      "qty": 1,
+      "source": "smt",
+      "note": "I_OUT = V_drop/(R_int∥R_EXT)，R_int 91Ω、V_drop 0.91V；60mA 需 R_EXT≈17.9Ω 取 18Ω；VBUS→LEDA，LEDK→OUT；范围 10–65mA。封装由 SC-74-6(LS2.5) 改 SOT-26(LS2.8)：脚距 0.95 不变，焊盘每侧外扩 0.265mm（2026-12-09 getGeometry 逐盘比对）",
+      "rejected": [
+        {
+          "lcsc": "C401007",
+          "mpn": "AW9364DNR",
+          "reason": "每路最大 20mA，本屏 3 LED 并联只引出 2 线只能走 1 路，不够 60mA；用户指出"
+        },
+        {
+          "lcsc": "C5160753",
+          "mpn": "SM3618CA",
+          "reason": "降压型，LED 3.0V/5V 供电压差不足，下限 60mA 无余量，照明用途"
+        },
+        {
+          "lcsc": "C9900014397",
+          "mpn": "PT4115",
+          "reason": "降压型，最低输入 5.5–6V，USB 5V 不能用"
+        }
+      ],
+      "eda_symbol_uuid": "ff9e7094e0e64e869bad991e380f5353",
+      "smt_stock_note": "2026-12-09 未在 jlc-smt.com 复核库存（内置浏览器视口受限）；下单前须复核",
+      "basis": "Diodes BCR401UW6-7 手册 DS38542 Rev.3：V_DROP 0.91V / R_INT 91Ω / Iout 10–100mA / V_SMIN 1.4V，公式同 BCR401U；ECR-003 v1.3 §1.4.2（原 C152631 厂商料号停产）；用户 2026-12-09 确认",
+      "designators": [
+        "U3"
+      ]
+    },
+    {
+      "id": "4b",
+      "role": "电阻 18Ω ±1%（BCR401U 电流设定 R4）",
+      "mpn": "0805W8F180JT5E",
+      "lcsc": "C17507",
+      "eda_device_uuid": "79a32404dc384729a3f65cbe742546b8",
+      "eda_footprint_uuid": "6cfdf2d0c1ca4752bd1a0125f55b71e9",
+      "footprint": "0805",
+      "smt_class": "扩展库",
+      "smt_stock": null,
+      "price": null,
+      "qty": 1,
+      "source": "smt",
+      "rejected_0805_upgrade": {
+        "lcsc": "C22830",
+        "mpn": "0603WAF180JT5E",
+        "footprint": "R0603",
+        "reason": "用户要求阻容统一 0805（2026-12-05 16:42）"
+      },
+      "eda_symbol_uuid": "15b21a32f420486f8390ee8d79eeffc5",
+      "smt_stock_note": "2026-12-09 未在 jlc-smt.com 复核库存；下单前须复核",
+      "basis": "按公式：I_LED = V_DROP/(R_INT∥R_EXT) = 0.91/(91∥R_EXT) = 60mA → R_EXT = 18.2Ω → 取 18Ω（backlight_switch_check.py G2-11）；库属性「阻值:18Ω 精度±1% 功率 125mW」（EDA getByLcscIds C17507）；ECR-001 v1.1 / ECR-003 §1.1；用户 2026-12-09 确认",
+      "rejected_wrong_part": {
+        "lcsc": "C25270",
+        "mpn": "0805W8F1800T5E",
+        "reason": "ECR-003 I-007：四位码 1800 = 180Ω，实际是 180Ω 不是 18Ω；板上现装此料 → 待 ECR-003 实施更换"
+      },
+      "designators": [
+        "R4"
+      ]
+    },
+    {
+      "id": "4c",
+      "role": "N-MOSFET 背光使能（低边开关）",
+      "mpn": "AO3400A",
+      "lcsc": "C20917",
+      "eda_device_uuid": "2b6cc05daeb34c16b9e00706a375fc9f",
+      "eda_footprint_uuid": "bdad16194d454cb292a50525f39c3ffd",
+      "footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+      "smt_class": "基础库",
+      "smt_stock": null,
+      "smt_stock_note": "2026-12-09 未在 jlc-smt.com 复核库存；下单前须复核",
+      "price": null,
+      "qty": 1,
+      "source": "smt",
+      "eda_symbol_uuid": "797c499756fa423ab81653205133cd20",
+      "basis": "AOS AO3400A 手册 Rev 3.1：Rds(on) ≤48mΩ @Vgs 2.5V（规格测试电压 2.5V ≤ 驱动 3.3V）；Vgs(th) 0.65–1.45V；backlight_switch_check.py：Vgs 余量 1.85V > 0.5V，P_Q1 0.178mW；排除 2N7002 的理由 = 其 Rds 规格在 10V 给出；ECR-003 v1.3 §1.6；用户 2026-12-08 批准加 MOSFET、2026-12-09 确认选型",
+      "designators": [
+        "Q1"
+      ]
+    },
+    {
+      "id": "4d",
+      "role": "电阻 10kΩ 1%（Q1 栅极下拉）",
+      "mpn": "0805W8F1002T5E",
+      "lcsc": "C17414",
+      "eda_device_uuid": "e9c34dedae26495c91dced1a655b8614",
+      "eda_footprint_uuid": "6cfdf2d0c1ca4752bd1a0125f55b71e9",
+      "footprint": "0805",
+      "smt_class": "基础库",
+      "smt_stock": null,
+      "smt_stock_note": "同 id8 料（12-05 快照 4,050,460）；下单前复核",
+      "price": null,
+      "qty": 1,
+      "source": "smt",
+      "eda_symbol_uuid": "77ef2a0f689c42309b6f2c668fcf3542",
+      "basis": "计算：枚举前 IO16 高阻，下拉保证 Q1 关断；10kΩ × 3.3V = 0.33mA，远小于 R1 同值先例；与 R1 同料 C17414（基础库）；ECR-003 v1.3 §1.6；用户 2026-12-09 确认",
+      "designators": [
+        "R7"
+      ]
+    },
+    {
+      "id": 5,
+      "role": "矩阵二极管",
+      "mpn": "1N4148W",
+      "lcsc": "C2892570",
+      "eda_device_uuid": "76d24ed7c48e4683a577694c4d221e92",
+      "eda_footprint_uuid": "1b8b3d7324614d54bbe2e659eb37cdec",
+      "footprint": "SOD-123",
+      "smt_class": "扩展库",
+      "smt_stock": 72941,
+      "price": 0.056,
+      "qty": 24,
+      "source": "smt",
+      "rejected": [
+        {
+          "lcsc": "C116002",
+          "reason": "库存 0（此前作为对照料，实为无货）"
+        },
+        {
+          "lcsc": "C129869",
+          "reason": "库存 4"
+        }
+      ],
+      "eda_symbol_uuid": "f20802161cc84cf7afa0374729360c95",
+      "basis": "1N4148W SOD-123：矩阵防鬼键串二极管，需求书 v0.5「每键串二极管」；用户决定 2026-12-04；ECR-002 方向 (a)",
+      "designators": [
+        "D00",
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D10",
+        "D11",
+        "D12",
+        "D13",
+        "D14",
+        "D15",
+        "D20",
+        "D21",
+        "D22",
+        "D23",
+        "D24",
+        "D25",
+        "D30",
+        "D31",
+        "D32",
+        "D33",
+        "D34",
+        "D35"
+      ]
+    },
+    {
+      "id": 6,
+      "role": "电容 100nF 50V",
+      "lcsc": "C1711",
+      "mpn": "CL21B104KBCNNNC",
+      "eda_device_uuid": "aa6f916383374785be390c4ddc7bf610",
+      "eda_footprint_uuid": "ccb32feceadc4298b406326a506ce8e7",
+      "footprint": "0805",
+      "smt_class": "基础库",
+      "smt_stock_buyable": 12910,
+      "smt_stock_total": 13096,
+      "price": 0.072,
+      "qty": 3,
+      "source": "smt",
+      "rejected_0805_upgrade": {
+        "lcsc": "C307331",
+        "mpn": "CL05B104KB54PNC",
+        "footprint": "0402",
+        "reason": "用户要求阻容统一 0805（2026-12-05 16:42）"
+      },
+      "eda_symbol_uuid": "c87b1e9db09f46928c872bf5f58a142d",
+      "smt_stock": 1362871,
+      "basis": "电容 100nF 50V 0805：ESP32-S3 硬件设计指南 §1.3.1（电源脚去耦）；用户要求 2026-12-05 阻容统一 0805",
+      "designators": [
+        "C1",
+        "C2",
+        "C5"
+      ]
+    },
+    {
+      "id": 7,
+      "role": "电容 10uF 10V 0805（LDO 输入 / 3V3 储能）",
+      "lcsc": "C15850",
+      "mpn": "CL21A106KAYNNNE",
+      "eda_device_uuid": "8c1f4a9e9d204b148b36ce719c891bd1",
+      "eda_footprint_uuid": "ccb32feceadc4298b406326a506ce8e7",
+      "footprint": "0805",
+      "smt_class": "基础库",
+      "smt_stock": 884139,
+      "price": 0.135,
+      "qty": 3,
+      "source": "smt",
+      "rejected_0805_upgrade": {
+        "lcsc": "C19702",
+        "mpn": "CL10A106KP8NNNC",
+        "footprint": "0603",
+        "reason": "用户要求阻容统一 0805（2026-12-05 16:42）"
+      },
+      "eda_symbol_uuid": "5f9529790e034d94aefbb6c46308260a",
+      "basis": "拓锋 AMS1117 手册 p1 典型应用电路：输入 C1 10µF、输出 C2 10µF；AMS 原厂手册 p5「A 10µF tantalum on the input is a suitable input bypassing」、p1「minimum of 10uF … at the output」；拓锋 p1 图上标 Note 1 但全文无正文（缺口已记）；用户 2026-12-09 批准 VBUS 新增 C6 10µF（换 AMS1117 的推荐工作条件）；阻容 0805 用户要求 2026-12-05",
+      "designators": [
+        "C3",
+        "C4",
+        "C6"
+      ]
+    },
+    {
+      "id": 8,
+      "role": "电阻 10kΩ 1%（EN 上拉 R1）",
+      "lcsc": "C17414",
+      "mpn": "0805W8F1002T5E",
+      "eda_device_uuid": "e9c34dedae26495c91dced1a655b8614",
+      "eda_footprint_uuid": "6cfdf2d0c1ca4752bd1a0125f55b71e9",
+      "footprint": "0805",
+      "smt_class": "基础库",
+      "smt_stock": 4050460,
+      "price": 0.015,
+      "qty": 1,
+      "source": "smt",
+      "rejected_0805_upgrade": {
+        "lcsc": "C25804",
+        "mpn": "0603WAF1002T5E",
+        "footprint": "0603",
+        "reason": "用户要求阻容统一 0805（2026-12-05 16:42）"
+      },
+      "eda_symbol_uuid": "77ef2a0f689c42309b6f2c668fcf3542",
+      "basis": "电阻 10kΩ EN 上拉 R1：ESP32-S3 硬件设计指南 §1.3.3 EN 引脚 RC（10kΩ 上拉 + 1µF）；用户确认 2026-12-05",
+      "designators": [
+        "R1"
+      ]
+    },
+    {
+      "id": 9,
+      "role": "电阻 22Ω ±1%（USB D+/D- 串阻 R2/R3）",
+      "lcsc": "C17561",
+      "mpn": "0805W8F220JT5E",
+      "eda_device_uuid": "b009c079c25f4a6599596de99a11b32e",
+      "eda_footprint_uuid": "6cfdf2d0c1ca4752bd1a0125f55b71e9",
+      "footprint": "0805",
+      "smt_class": "基础库",
+      "smt_stock": null,
+      "price": null,
+      "qty": 2,
+      "source": "smt",
+      "rejected_0805_upgrade": {
+        "lcsc": "C11702",
+        "mpn": "0402WGF1001TCE",
+        "footprint": "0402",
+        "reason": "用户要求阻容统一 0805（2026-12-05 16:42）"
+      },
+      "eda_symbol_uuid": "2f8c0ce385054d89bf87dbb9c64c8a0c",
+      "basis": "ECR-005 决议 01（2026-12-12 用户批准）：R2/R3 改 22Ω C17561。乐鑫 ESP32-S3 硬件设计指南 §1.3.13 写明 USB D+/D- 串阻 22/33Ω。库核实 2026-12-12：C17561=0805W8F220JT5E 阻值 22Ω（基础库）；C17557=0805W8F2200T5E 阻值 220Ω —— ECR-001 v1.1 误当作 22Ω，已作废。此前本项写 C17513/0805W8F1001T5E（1kΩ），与板上实装 C17414（10kΩ）、放置清单 C17414 三方矛盾，本次一并更正为 C17561。",
+      "designators": [
+        "R2",
+        "R3"
+      ],
+      "_changed_from": {
+        "lcsc": "C17513",
+        "mpn": "0805W8F1001T5E",
+        "eda_device_uuid": "bb42a40a4c514c729b3c2928e464ad80",
+        "eda_symbol_uuid": "e53e6dc510d04c78ab30b973136c05f9",
+        "role": "电阻 1kΩ 1%（USB D+/D- 串阻 R2/R3）",
+        "smt_stock": 2545235,
+        "price": 0.017,
+        "smt_stock_note": "换料时未重核库存/价格，2545235 与 0.017 是 C17513（1kΩ）的旧值，不是 C17561（22Ω）的值 —— 沿用旧值被误读成「已核」"
+      },
+      "smt_stock_unverified": "C17561 的库存与单价未核实。EDA 库接口（find_part.py）只返回身份与 UUID、不返回库存；2026-12-12 商城页确认参数（22Ω ±1% 125mW 0805 厚膜、SMT 基础库）但库存数字未抓到。须用 smt_stock.py --snapshot 走贴片库详情页补核。注意：ECR-005 §1.2 与 pcb-rules.md 第 58 号教训里写的「库存 1,343,100」同样未核到出处，不得当作已核事实引用。"
+    },
+    {
+      "id": "9b",
+      "role": "电阻 5.1kΩ 1%（USB-C CC1/CC2 下拉，UFP 必需）",
+      "mpn": "0805W8F5101T5E",
+      "lcsc": "C27834",
+      "eda_device_uuid": "aca5085151854f90b77a65ef46d8a1c1",
+      "eda_footprint_uuid": "6cfdf2d0c1ca4752bd1a0125f55b71e9",
+      "footprint": "0805",
+      "smt_class": "基础库",
+      "smt_stock": null,
+      "smt_stock_note": "贴片库库存未核实（放置时只查了 EDA 库）；下单前须在 jlc-smt.com/lcsc/search?q=C27834 复核",
+      "price": null,
+      "qty": 2,
+      "source": "smt",
+      "eda_symbol_uuid": "9aa085218aa34954ad0347060b0b5316",
+      "added": "原理图阶段补入（2026-12-05）",
+      "basis": "电阻 5.1kΩ CC 下拉 R5/R6：USB Type-C 规范受电端（UFP）Ra = 5.0–10kΩ；原理图阶段补入 2026-12-05",
+      "designators": [
+        "R5",
+        "R6"
+      ]
+    },
+    {
+      "id": 10,
+      "role": "按键轴 MX 5针 静音红",
+      "mpn": "CHERRY MX2A-71NB",
+      "lcsc": null,
+      "eda_symbol_from": "C3316924 (MX1A-11NW)",
+      "eda_footprint": "SW-TH_MX1A-11NW",
+      "eda_footprint_uuid": "a41cdc12bf0748959630a513edbd4ef6",
+      "smt_class": null,
+      "smt_stock": 0,
+      "qty": 24,
+      "source": "user_buy",
+      "note": "贴片库 MX2A 全系库存 0；淘宝自购；PCB 须补 3 个 NPTH",
+      "eda_symbol_uuid": "c70a436819754091bd5f3355289ff76f",
+      "eda_device_uuid": "2ef7b9bb72d74cad9da3bb7a8eca047d",
+      "basis": "CHERRY MX2A-71NB 静音红：用户决定 2026-12-04 自购；贴片库 MX2A 全系库存 0（12-05 检索）",
+      "designators": [
+        "SW00",
+        "SW01",
+        "SW02",
+        "SW03",
+        "SW04",
+        "SW05",
+        "SW10",
+        "SW11",
+        "SW12",
+        "SW13",
+        "SW14",
+        "SW15",
+        "SW20",
+        "SW21",
+        "SW22",
+        "SW23",
+        "SW24",
+        "SW25",
+        "SW30",
+        "SW31",
+        "SW32",
+        "SW33",
+        "SW34",
+        "SW35"
+      ]
+    },
+    {
+      "id": 11,
+      "role": "屏幕 1.69寸 IPS 240x280 ST7789V2",
+      "mpn": "ZJY169T-IG01",
+      "lcsc": "C9900183751",
+      "eda_device_uuid": "ac0844b2141d470dbbcddcc06d25e6c4",
+      "eda_footprint": "LCD-SMD_ZJY169T-IG01",
+      "eda_footprint_uuid": "49fded75ad4a483caaecbc529e67332e",
+      "smt_class": null,
+      "smt_stock": 0,
+      "qty": 1,
+      "source": "user_buy",
+      "note": "贴片库搜索 q=C9900183751 暂无结果（对照 C165948 有结果）；淘宝自购",
+      "eda_symbol_uuid": "e74e48c697d042ebabab94becbb436d7",
+      "basis": "ZJY169T-IG01 1.69寸：用户决定 2026-12-04；规格书 p7 背光 60mA / VDD 10mA；淘宝自购",
+      "designators": [
+        "LCD1"
+      ]
+    }
+  ],
+  "summary": {
+    "total_parts": 15,
+    "smt_parts": 13,
+    "user_buy_parts": 2,
+    "non_bom_parts": 1,
+    "smt_class_basic": 8,
+    "smt_class_extended": 5,
+    "note": "ECR-003 实施后：LDO 换 AMS1117 C6186、背光 IC 换 C2678522、R4 换 C17507、新增 Q1 + R7 + C6；测试焊盘 2 个（库件 φ0.5，不进贴片 BOM）；数量按原理图实际连接定稿"
+  },
+  "non_bom": [
+    {
+      "id": "TP",
+      "role": "测试焊盘 BOOT/RESET（裸板调试用）",
+      "mpn": null,
+      "lcsc": null,
+      "footprint": "Test-Point-0.5mm",
+      "qty": 2,
+      "source": "none",
+      "basis": "乐鑫 ESP32-S3 硬件设计指南：固件重新配置 USB 引脚或禁用 USB-Serial-JTAG 后，需拉低 GPIO0 并复位才能恢复下载；ECR-003 v1.3 §1.7；用户 2026-12-08 批准加测试盘、2026-12-09 选 (a) 只供裸板调试 + 选库件 φ0.5mm",
+      "designators": [
+        "TP1",
+        "TP2"
+      ],
+      "note": "不进贴片 BOM（库件 Add into BOM 默认 yes，实施时改 No）；板上落点属 PCB 实施阶段（IO0 可行但挤、EN 需挪线）",
+      "footprint_note": "系统库器件 Test-Point（device d45be48edf5f4f4eb9e20c75671b7f3b，fp e44e8913964d4a4db53eb387244727d6，sym 0ef2c756326f421eab3c316c79eda910）：单个圆形顶层焊盘 φ0.5mm，type=TEST，无孔，无实体。用户 2026-12-09 决定用库件 φ0.5（ECR-003 §1.7 提议的 φ1.5 不自建）",
+      "eda_device_uuid": "d45be48edf5f4f4eb9e20c75671b7f3b",
+      "eda_footprint_uuid": "e44e8913964d4a4db53eb387244727d6",
+      "eda_symbol_uuid": "0ef2c756326f421eab3c316c79eda910",
+      "lib_device_name": "Test-Point",
+      "lib_device_name_note": "系统库 Test-Point（无立创编号）；来源 sel/tp_device.json（getByLcscIds 外的库搜索留档）。放置清单 name 必须等于此值"
+    }
+  ],
+  "_decisions_2026_12_09": [
+    "四颗选料确认（含推翻 12-05 对 C2891839 的否决）",
+    "测试盘只供裸板调试，出问题拆壳 → 外壳 v4 不改",
+    "背光开关 GPIO = IO16",
+    "VBUS 新增 C6 10µF（AMS1117 输入电容，手册推荐）",
+    "测试盘用系统库 Test-Point φ0.5mm（不自建 φ1.5）",
+    "AMS1117 最小负载 5–10mA 记入 ECR 风险项，不改硬件"
+  ],
+  "_designators_note": "designators = 该料在原理图上的位号（2026-12-09 补齐；归属为设计意图，qty 必须等于位号数）。用途：check_sch_identity / check_placement_names 把「图上放的是哪颗料」钉到计划",
+  "_symbol_uuid_fix_2026_12_09": "id 4 / 4b 的 eda_symbol_uuid 曾是旧料（BCR401UE6327 / C25270）的；改为 candidates_raw.json exact 块值（C2678522→ff9e7094…，C17507→15b21a32…）",
+  "_decisions_2026_12_12": [
+    "ECR-005 决议 01：R2/R3 换 22Ω C17561（库核实；C17557=220Ω 为错料号）",
+    "BOM 第 9 项原写 C17513（1kΩ）与板上/放置清单 C17414（10kΩ）三方矛盾，一并更正",
+    "BOM 第 9 项换料时 smt_stock/price 沿用了 C17513 的旧值（2545235 / 0.017）未重核，已改为 null 并加 smt_stock_unverified 说明；旧值留档在 _changed_from"
+  ]
+}

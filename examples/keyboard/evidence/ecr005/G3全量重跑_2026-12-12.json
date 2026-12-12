@@ -1,0 +1,127 @@
+{
+ "_purpose": "ECR-005 原理图侧整改后的 G3 门禁全量重跑结果。v2 输入下的实跑 rc 与判据明细。",
+ "run_at": "2026-12-12",
+ "project": "会计键盘-v1（工作副本重放后同步入 examples/keyboard 的 v2 文件）",
+ "gate_count": {
+  "G3 总条数": 13,
+  "有命令可自动跑": 13,
+  "人工看图项": "G3-02/03/06/15 无命令，不在本文件范围"
+ },
+ "summary": {
+  "rc=0": 11,
+  "rc=1": 2,
+  "rc=2": 0
+ },
+ "results": [
+  {
+   "id": "G3-01",
+   "cmd": "python skills/keyboard-wish/scripts/check_netlist.py examples/keyboard/网表_P1_v2.json --geometry examples/keyboard/符号几何_全.json --allow-float-from examples/keyboard/悬空豁免_P1.json --io-map examples/keyboard/引脚分配表_v2.json",
+   "rc": 0,
+   "detail": "网络 54 个，引脚引用 187 个，允许悬空 19 个；无重复、无漏接、CC 下拉正确"
+  },
+  {
+   "id": "G3-04",
+   "cmd": "python skills/keyboard-wish/scripts/bom_check.py --comps examples/keyboard/pcb_comps_official_2026-12-07.json --plan examples/keyboard/bom_v1.json",
+   "rc": 1,
+   "detail": "10 处不一致，全部属 ECR-003/ECR-005 的 PCB 侧待办：extra 3（U2=C82942、U3=C152631、R4=C25270 旧料）、missing 5（C6186/C2678522/C17507/C20917/C17513）、qty 2（R1/R2/R3 计划 2 板上 3；C3/C4 计划 3 板上 2）。本项故意保持 v1 输入，理由见 gates.json note"
+  },
+  {
+   "id": "G3-05",
+   "cmd": "python skills/keyboard-wish/scripts/bom_check.py --selftest",
+   "rc": 0,
+   "detail": "bom_check 自身变异测试 7/7 通过（含 2 条恒真陷阱）"
+  },
+  {
+   "id": "G3-07",
+   "cmd": "python skills/keyboard-wish/scripts/bom_check.py --plan examples/keyboard/bom_v2.json --readback examples/keyboard/器件读回_全_v2.json --check-nominal",
+   "rc": 0,
+   "detail": "标称值对账 7 对全部一致；8 颗未解析出数值故未比对"
+  },
+  {
+   "id": "G3-08",
+   "cmd": "python skills/keyboard-wish/scripts/check_matrix.py --netlist examples/keyboard/网表_P1_v2.json --floating examples/keyboard/悬空豁免_P1.json",
+   "rc": 0,
+   "detail": "floating 反查 19 项通过"
+  },
+  {
+   "id": "G3-09",
+   "cmd": "python skills/keyboard-wish/scripts/check_matrix.py --netlist examples/keyboard/网表_P1_v2.json --pins examples/keyboard/引脚分配表_v2.json --scan",
+   "rc": 0,
+   "detail": "scan 24 项通过（drive=ROW / read=COL / low-active / pull-up，即 ECR-005 决议 02 的 A1）"
+  },
+  {
+   "id": "G3-10",
+   "cmd": "python skills/keyboard-wish/scripts/check_matrix.py --selftest && python skills/keyboard-wish/scripts/test_check_matrix_level.py",
+   "rc": 0,
+   "detail": "selftest 38 项 + 反向变异 16/16 抓到"
+  },
+  {
+   "id": "G3-11",
+   "cmd": "python skills/keyboard-wish/scripts/zone_layout.py --selftest",
+   "rc": 0,
+   "detail": "zone_layout selftest 33/33"
+  },
+  {
+   "id": "G3-12",
+   "cmd": "python skills/keyboard-wish/scripts/zone_layout.py --geometry examples/keyboard/符号几何_全.json --placement-meta examples/keyboard/放置清单_P1_v2.json examples/keyboard/放置清单_P2.json --out examples/keyboard/regen/放置清单_P1.regen.json --titles-out examples/keyboard/regen/区块标题_P1.regen.json --pages-out-dir examples/keyboard/regen/pages --comps examples/keyboard/器件读回_P1_v2.json examples/keyboard/器件读回_P2.json --attr-offsets examples/keyboard/位号锚点_P1.json examples/keyboard/位号锚点_P2.json --netlist examples/keyboard/网表_P1_v2.json",
+   "rc": 1,
+   "detail": "1 处重叠：值「U3=BCR401UW6-7」×网标「GND」（v1 输入下同一处，网标为「BL_SW」）。属待用户批准项（属性文字位置 = 设计信息可见性）。已实算验证：把 U3 值锚点从 [-25,-40] 改到 [-25,-50] 后 rc=0、0 处重叠（临时副本试跑，未动图面与入库文件）"
+  },
+  {
+   "id": "G3-13",
+   "cmd": "python skills/keyboard-wish/scripts/check_sch_identity.py --selftest",
+   "rc": 0,
+   "detail": "check_sch_identity selftest 15/15"
+  },
+  {
+   "id": "G3-14",
+   "cmd": "python skills/keyboard-wish/scripts/check_sch_identity.py --comps examples/keyboard/器件读回_全_v2.json --plan examples/keyboard/bom_v2.json --allow-deviation examples/keyboard/放置偏差_P1_v2.json --out examples/keyboard/身份核对_全_v2.json",
+   "rc": 0,
+   "detail": "身份核对 43 颗（另 26 颗无料号仅核 BOM 标志）：料号不一致 0 / BOM 标志问题 0 / 多 0 / 缺 0 → PASS"
+  },
+  {
+   "id": "G3-16",
+   "cmd": "python skills/keyboard-wish/scripts/check_backlight_topology.py --netlist examples/keyboard/网表_P1_v2.json",
+   "rc": 0,
+   "detail": "背光拓扑 6 条判据 T1–T6 全过（高侧恒流 + 低侧开关，ECR-005 决议 05）"
+  },
+  {
+   "id": "G3-17",
+   "cmd": "python skills/keyboard-wish/scripts/check_backlight_topology.py --selftest && python skills/keyboard-wish/scripts/test_check_backlight_topology.py",
+   "rc": 0,
+   "detail": "selftest 16/16 + 反向变异 17 条抓到 17 / 等价 0 / 漏网 0"
+  }
+ ],
+ "rc_nonzero_note": [
+  "G3-12 rc=1 的唯一原因是 U3 值叠字，属待用户批准项（属性文字位置 = 设计信息可见性），不是拓扑或数据缺陷。",
+  "G3-04 rc=1 的 10 处不一致全部属 ECR-003/ECR-005 的 PCB 侧待办（PCB 尚未换料/补件），原理图侧已由 G3-14 用 v2 核过并 PASS。本项故意保持 bom_v1 + 2026-12-07 旧版 PCB 探测输入，理由见 gates.json 的 G3-04 note。",
+  "判「检查器抓没抓到」不能只看 rc：rc=1 可能来自任何无关判据（本轮 G3-04 与 G3-12 各自只因单一已知原因非零）。见 pcb-rules.md §19.2.1 第 59 号教训。"
+ ],
+ "对照实验": {
+  "G3-12 用 v1 输入同跑": "rc=1，同样 1 处重叠，网标为「BL_SW」；v2 下网标为「GND」（ECR-005 决议 05：BL_SW 整网解散、U3.1 改直接接地）",
+  "G3-12 U3 值改位实算": "把 U3 Name 锚点 [-25,-40]→[-25,-50] 后 rc=0、0 处重叠、69 颗 6 区块无重叠无越界。仅用 Temp 临时副本试跑，未改图面、未改入库文件。",
+  "网表 v1 vs v2 逐网络比对": "网络数同为 54；v1 有 v2 无 = BL_SW；v2 有 v1 无 = BL_A；成员变化：GND（v1 独有 R4.2 / v2 独有 U3.1）、LEDK（v1 独有 U3.2/U3.3/U3.5 / v2 独有 Q1.3）、VBUS（v1 独有 LCD1.3 / v2 独有 R4.2）。与 ECR-005 决议 05 完全吻合。"
+ },
+ "input_md5": {
+  "网表_P1_v2.json": "b4a165e1f7a52ebe06d3613dd49d9136",
+  "网表_P1_v1.json": "cdd37610e2f58984f84842eb2f26918c",
+  "网表_按页/网表_P1_v2.json": "8ebad58be8fece7c8344658c2d1819cc",
+  "放置清单_P1_v2.json": "6c189ea49abae26881edd11326b57436",
+  "放置清单_P2.json": "bf371dece615c7c130e7e001b397710f",
+  "bom_v2.json": "3ae805624562d8df3bcd3e343bc33962",
+  "bom_v1.json": "9863f7b38785e8623953d3f98b182b2b",
+  "引脚分配表_v2.json": "f8638c1e26c8021910b3923aa848f4c3",
+  "器件读回_P1_v2.json": "5e3bd716ca176a68d50d49f2e1e41ca6",
+  "器件读回_全_v2.json": "002d257673157d31348e75c090515962",
+  "器件读回_P2.json": "c5e8eb04520338b504988cad896bf478",
+  "放置偏差_P1_v2.json": "58e0494c51d30eb3494f7c9198986bb9",
+  "区块标题_P1_v2.json": "0fbe16599eb46da2022ba3b99484c6b0",
+  "区块标题_P2_v2.json": "ca691cf0c5b37ec676c09d3c149f1d7e",
+  "符号几何_全.json": "c43243109fd4d19b480a4f8cc01b7129",
+  "悬空豁免_P1.json": "56395ad7eaede1d6e0311768aeb5e709",
+  "位号锚点_P1.json": "95d41ea633949907b0ebcbd82783a8d0",
+  "位号锚点_P2.json": "65ad77f16092c1d9718ae527a1286b0f",
+  "pcb_comps_official_2026-12-07.json": "e89d614473460f69eaaef141ea86d1d0"
+ },
+ "_input_note": "G3-04 用 bom_v1.json + pcb_comps_official_2026-12-07.json（旧版 PCB 只读探测，PCB1.epcb2 md5 904f8ae9、64 颗），其余用 v2 文件。"
+}

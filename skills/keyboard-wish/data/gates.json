@@ -79,13 +79,13 @@
      "id": "G2-06",
      "type": "cmd",
      "title": "计划 BOM 每颗料写明选型依据（来源 + 定位）；无出处的参数不能进 BOM",
-     "cmd": "python {skill}/scripts/bom_check.py --plan {project}/bom_v1.json --require-basis"
+     "cmd": "python {skill}/scripts/bom_check.py --plan {project}/bom_v2.json --require-basis"
     },
     {
      "id": "G2-07",
      "type": "cmd",
      "title": "计划 role 里的标称值 == 料号真实标称值（抓「算对值、选错料」：R4 写 18Ω 实选 180Ω）",
-     "cmd": "python {skill}/scripts/bom_check.py --plan {project}/bom_v1.json --readback {project}/器件读回_P1.json --check-nominal"
+     "cmd": "python {skill}/scripts/bom_check.py --plan {project}/bom_v2.json --readback {project}/器件读回_P1_v2.json --check-nominal"
     },
     {
      "id": "G2-08",
@@ -99,9 +99,9 @@
      "id": "G2-09",
      "type": "cmd",
      "title": "计划 LDO 在全部工况下结温不超上限、耗散不超额定（压差不足只 WARN 不计失败）",
-     "cmd": "python {skill}/scripts/ldo_check.py --ldo {skill}/data/ldo_candidates.json --load {skill}/data/loads_esp32s3_keyboard.json --from-plan {project}/bom_v1.json --vbus-min 4.40",
+     "cmd": "python {skill}/scripts/ldo_check.py --ldo {skill}/data/ldo_candidates.json --load {skill}/data/loads_esp32s3_keyboard.json --from-plan {project}/bom_v2.json --vbus-min 4.40",
      "ecr": "ECR-003",
-     "note": "2026-12-09 新增。LDO 型号不硬编码：--from-plan 按 bom_v1.json 里 role 含「LDO」那条的料号到登记表选颗，换料后门禁自动跟着变；换了料没登手册值会直接报错。现状：计划仍是 ME6211（C82942）→ 3 工况 Tj 超限，本项不通过，ECR-003 实施换 AMS1117 后转通过。压差按设备端最坏 4.40V 核（library-rules §17）"
+     "note": "2026-12-09 新增。LDO 型号不硬编码：--from-plan 按计划 BOM 里 role 含「LDO」那条的料号到登记表选颗，换料后门禁自动跟着变；换了料没登手册值会直接报错。压差按设备端最坏 4.40V 核（library-rules §17）。｜2026-12-12 改指向 bom_v2.json 并实跑：选到 AMS1117-3.3（C6186），5 工况 Tj 50.7–114.5℃ 全在上限内，允许 I3V3 ≤ 416.7mA，压差余量 @4.4V = −100mV 记 WARN（欠压、不损坏），rc=0。原 note 写的「计划仍是 ME6211（C82942）→ 3 工况 Tj 超限」已随 ECR-003 换料过期。"
     },
     {
      "id": "G2-10",
@@ -131,7 +131,7 @@
      "id": "G3-01",
      "type": "cmd",
      "title": "网表自检（唯一性/完备性/CC 下拉/IO 名核对）",
-     "cmd": "python {skill}/scripts/check_netlist.py {project}/网表_P1_v1.json --geometry {project}/符号几何_全.json --allow-float-from {project}/悬空豁免_P1.json --io-map {project}/引脚分配表.json",
+     "cmd": "python {skill}/scripts/check_netlist.py {project}/网表_P1_v2.json --geometry {project}/符号几何_全.json --allow-float-from {project}/悬空豁免_P1.json --io-map {project}/引脚分配表_v2.json",
      "note": "2026-12-11 #65：多页后几何须覆盖全工程（P1 21 颗 + P2 48 颗 = 69）。只给 P1 时矩阵 48 颗报「器件不在符号几何中」——那是清单没跟上分页，不是设计缺陷。check_netlist 的 --geometry 与 zone_layout 的一样是【单值】参数（无 nargs），所以喂 符号几何_全.json（两页位号无交集求并，见第 47 个缺陷）。本项没有 selftest：逻辑全在 main() 里，不可测。"
     },
     {
@@ -189,7 +189,8 @@
      "id": "G3-04",
      "type": "cmd",
      "title": "板上料号与 BOM 计划逐颗一致（R2/R3 教训）",
-     "cmd": "python {skill}/scripts/bom_check.py --comps {project}/pcb_comps_official_2026-12-07.json --plan {project}/bom_v1.json"
+     "cmd": "python {skill}/scripts/bom_check.py --comps {project}/pcb_comps_official_2026-12-07.json --plan {project}/bom_v1.json",
+     "note": "2026-12-12 说明：本项【故意保持 bom_v1.json + pcb_comps_official_2026-12-07.json】不改指向 v2。原因：本项核的是【PCB 侧】料号，而输入 pcb_comps_official_2026-12-07.json 是 2026-12-07 对【旧版 PCB】（PCB1.epcb2 md5 904f8ae9、64 颗）的只读探测，与当前工作副本 PCB（md5 F4A4F706…59C1、69 颗）不是同一版。若把 --plan 改成 bom_v2.json，R2/R3 会从「qty 计划 2 颗板上 3 颗」变成「计划要 C17561 2 颗、板上 0 颗」，把【PCB 尚未换料】误报成【计划与板不一致】，两类问题混在一起无法区分。PCB 侧重布线（ECR-005 §4 第 7 步）完成后，须重新对当前 PCB 读回，再同时更新 --comps 与 --plan。当前实测：rc=1，10 处不一致（U2/U3/R4 料号、C3/C4 数量、R1/R2/R3 数量），全部属 ECR-003 与 ECR-005 的 PCB 侧待办，原理图侧已由 G3-14 用 v2 核过并通过。"
     },
     {
      "id": "G3-05",
@@ -207,20 +208,20 @@
      "id": "G3-07",
      "type": "cmd",
      "title": "原理图器件读回的标称值与计划 role 一致（R4 教训：料号对、数量对，但值差 10 倍）",
-     "cmd": "python {skill}/scripts/bom_check.py --plan {project}/bom_v1.json --readback {project}/器件读回_全.json --check-nominal"
+     "cmd": "python {skill}/scripts/bom_check.py --plan {project}/bom_v2.json --readback {project}/器件读回_全_v2.json --check-nominal"
     },
     {
      "id": "G3-08",
      "type": "cmd",
      "title": "悬空豁免表 ↔ 网表反查：写「悬空」的脚不得接信号网（ECR-003 S-09：J1 B7/B6 写悬空实际接 USB）",
-     "cmd": "python {skill}/scripts/check_matrix.py --netlist {project}/网表_P1_v1.json --floating {project}/悬空豁免_P1.json",
+     "cmd": "python {skill}/scripts/check_matrix.py --netlist {project}/网表_P1_v2.json --floating {project}/悬空豁免_P1.json",
      "ecr": "ECR-003"
     },
     {
      "id": "G3-09",
      "type": "cmd",
      "title": "二极管电流方向 + 电平约定 ↔ 引脚分配表 _scan 声明相容（两个独立判据；源侧必须是阳极侧、汇侧必须是阴极侧）",
-     "cmd": "python {skill}/scripts/check_matrix.py --netlist {project}/网表_P1_v1.json --pins {project}/引脚分配表.json --scan",
+     "cmd": "python {skill}/scripts/check_matrix.py --netlist {project}/网表_P1_v2.json --pins {project}/引脚分配表_v2.json --scan",
      "ecr": "ECR-003",
      "note": "2026-12-12 升级（审计回复 v1.1 §2.2 / 第 57 号教训）。旧版只验「阳极在驱动侧」，隐含「驱动侧=源侧」，该假设只在 high-active+pull-down 下成立；low-active+pull-up 时驱动侧是汇、读取侧才是源 → 旧判据把读不到键的错误设计放行、把正确设计判死（ECR-003 §1.2 枚举表 4/4 登记反即此根因）。现要求 _scan 同时声明 drive/read/drive_level/read_pull，缺一即判不通过；同源同汇（低+下拉、高+上拉）声明级判不通过；单颗二极管接反逐颗精确报出。实测：当前工程声明 COL/low-active+ROW/pull-up → 24/24 FAIL（阳性证据 examples/keyboard/evidence/s44_pcb/check_matrix_scan_s44.json）；改 A1（ROW/low-active+COL/pull-up）→ 24/24 PASS"
     },
@@ -244,9 +245,9 @@
      "id": "G3-12",
      "type": "cmd",
      "title": "图面文字框不重叠：位号/值/网标两两不相交（锚点 = EDA 读回，字宽 6/6 标定；多页按页读回后合并）",
-     "cmd": "python {skill}/scripts/zone_layout.py --geometry {project}/符号几何_全.json --placement-meta {project}/放置清单_P1.json {project}/放置清单_P2.json --out {project}/regen/放置清单_P1.regen.json --titles-out {project}/regen/区块标题_P1.regen.json --pages-out-dir {project}/regen/pages --comps {project}/器件读回_P1.json {project}/器件读回_P2.json --attr-offsets {project}/位号锚点_P1.json {project}/位号锚点_P2.json --netlist {project}/网表_P1_v1.json",
+     "cmd": "python {skill}/scripts/zone_layout.py --geometry {project}/符号几何_全.json --placement-meta {project}/放置清单_P1_v2.json {project}/放置清单_P2.json --out {project}/regen/放置清单_P1.regen.json --titles-out {project}/regen/区块标题_P1.regen.json --pages-out-dir {project}/regen/pages --comps {project}/器件读回_P1_v2.json {project}/器件读回_P2.json --attr-offsets {project}/位号锚点_P1.json {project}/位号锚点_P2.json --netlist {project}/网表_P1_v2.json",
      "ecr": "ECR-003",
-     "note": "2026-12-09 新增，登记时【不通过】：矩阵区 84 处 + U3 值×BL_SW 1 处（单页布局）。同日用户决议矩阵单独一页（ECR-003 v1.4）：矩阵 48 颗迁 P2，列距 110 × 行高 80 × 偏移 50。位号锚点_P1/P2.json 由 attr_text_offsets.py --session 按页读回产生；器件读回_P1/P2.json 由 read_sch.py --page 产生（重放工作副本时落盘）；【缺口】--lib-devices（料号→库 Device 名核对）暂不接入：仓库里没有生成这份名单的脚本（帮助文本提到的 lookup_devices.py 不存在），现有名单是 12-09 临时探针产出、未入库。接入前须先补脚本并入 examples/keyboard/。--placement-meta / --comps / --attr-offsets 均接受多份，按位号合并，同位号内容冲突 → 退出码 2。退出码 1=设计不通过、2=输入错误（library-rules §18）。重放前 P2 的三个输入文件尚不存在 → 本项如实记「输入错误」。对应 schematic-rules §13｜2026-12-11 #49 重放后复评：第 44 个缺陷（zone_layout 把两页 comps 合并喂 wire_sch.build，跨页引线被当同页比对 → 假阳性 SW02.1(P2)×C6.1(P1)）已修（build_labels_by_page 复用 sch_pages.split_nets；selftest 28→33，反向变异 MD44-1～5 全命中）。修后真实读回锚点下【仍不通过】，剩 2 处真实叠字：位号「TP1」×网标「EN」、值「U3=BCR401UW6-7」×网标「BL_SW」。改法候选已实算（TP1 位号 [25,-10]→[25,+5]；U3 值 [-25,-40]→[-25,-50]；两处都改 → 0 处）。⚠ 属性文字位置属设计信息可见性，须用户批准后才动图面。对应 schematic-rules §13.11。"
+     "note": "2026-12-09 新增，登记时【不通过】：矩阵区 84 处 + U3 值×BL_SW 1 处（单页布局）。同日用户决议矩阵单独一页（ECR-003 v1.4）：矩阵 48 颗迁 P2，列距 110 × 行高 80 × 偏移 50。位号锚点_P1/P2.json 由 attr_text_offsets.py --session 按页读回产生；器件读回_P1/P2.json 由 read_sch.py --page 产生（重放工作副本时落盘）；【缺口】--lib-devices（料号→库 Device 名核对）暂不接入：仓库里没有生成这份名单的脚本（帮助文本提到的 lookup_devices.py 不存在），现有名单是 12-09 临时探针产出、未入库。接入前须先补脚本并入 examples/keyboard/。--placement-meta / --comps / --attr-offsets 均接受多份，按位号合并，同位号内容冲突 → 退出码 2。退出码 1=设计不通过、2=输入错误（library-rules §18）。重放前 P2 的三个输入文件尚不存在 → 本项如实记「输入错误」。对应 schematic-rules §13｜2026-12-11 #49 重放后复评：第 44 个缺陷（zone_layout 把两页 comps 合并喂 wire_sch.build，跨页引线被当同页比对 → 假阳性 SW02.1(P2)×C6.1(P1)）已修（build_labels_by_page 复用 sch_pages.split_nets；selftest 28→33，反向变异 MD44-1～5 全命中）。修后真实读回锚点下【仍不通过】，剩 2 处真实叠字：位号「TP1」×网标「EN」、值「U3=BCR401UW6-7」×网标「BL_SW」。改法候选已实算（TP1 位号 [25,-10]→[25,+5]；U3 值 [-25,-40]→[-25,-50]；两处都改 → 0 处）。⚠ 属性文字位置属设计信息可见性，须用户批准后才动图面。对应 schematic-rules §13.11。｜2026-12-12 改指向 v2 输入后实跑（v1 输入同跑作对照）：两版输入都只报 1 处重叠，rc=1 —— 值「U3=BCR401UW6-7」×网标，v1 下网标是「BL_SW」、v2 下是「GND」（ECR-005 决议 05：BL_SW 整网解散、U3.1 改直接接地）。本 note 前文写的「剩 2 处真实叠字（位号 TP1×网标 EN、值 U3×网标 BL_SW）」已过期：TP1 那处当前不再报出，原因是入库的 位号锚点_P1.json 里 TP1 Designator 实际是 [25,10]，与本 note 记的「原值 [25,-10]」不符（该文件只在 cf299fe 入库过一次，值一直是 [25,10]）；因此「TP1 位号 [25,-10]→[25,+5]」这条改法候选不再适用。U3 值 [-25,-40]→[-25,-50] 仍有效（锚点现值确为 [-25,-40]），改后 0 处；⚠ 属性文字位置属设计信息可见性，须用户批准后才动图面。"
     },
     {
      "id": "G3-13",
@@ -260,7 +261,7 @@
      "id": "G3-14",
      "type": "cmd",
      "title": "原理图上每颗器件的料号 ↔ BOM 计划逐颗一致；位号不多不少、未被静默改名（G3-04 核的是 PCB 侧，本项核原理图侧）",
-     "cmd": "python {skill}/scripts/check_sch_identity.py --comps {project}/器件读回_全.json --plan {project}/bom_v1.json --allow-deviation {project}/放置偏差_P1.json --out {project}/身份核对_全.json",
+     "cmd": "python {skill}/scripts/check_sch_identity.py --comps {project}/器件读回_全_v2.json --plan {project}/bom_v2.json --allow-deviation {project}/放置偏差_P1_v2.json --out {project}/身份核对_全_v2.json",
      "ecr": "ECR-003",
      "note": "2026-12-09 新增，登记时【不通过】，且原因全在 ECR-003 范围内（计划已改、图未重放）：U2 图 C82942≠计划 C6186；U3 图 C152631≠计划 C2678522；R4 图 C25270≠计划 C17507；缺 C6/Q1/R7/TP1/TP2。R2/R3 走偏差豁免（不带豁免则多 2 处不一致，证明豁免起作用）。重放工作副本后复评。什么错误会让它失败：放错料（返回 ok 但料号不对）、位号冲突被编辑器静默改名（多一颗 + 少一颗，报「疑似改名」）、多放/漏放、测试盘 Add into BOM≠no。｜2026-12-11 #49 重放 + set_bom_flag（TP1/TP2 Add into BOM→no）后复评：【通过】料号不一致 0 / BOM 标志问题 0 / 多 0 / 缺 0。⚠ --comps 只收一份文件：多页工程须先用 read_sch --designators-from（多份放置清单）产出【合并读回】再喂；单喂 P1 会误报「缺 48 颗」（矩阵在 P2）——那是用法问题不是设计缺陷。"
     },
@@ -299,12 +300,12 @@
      "id": "G3-16",
      "type": "cmd",
      "title": "背光回路拓扑：高侧恒流 + 低侧开关（6 条判据；源侧必须是 LED 阳极、开关必须在低侧）",
-     "cmd": "python {skill}/scripts/check_backlight_topology.py --netlist {project}/网表_P1_v1.json",
+     "cmd": "python {skill}/scripts/check_backlight_topology.py --netlist {project}/网表_P1_v2.json",
      "ecr": "ECR-005",
      "note": "2026-12-12 新增（ECR-005 决议 05）。为什么需要：backlight_switch_check.py 只做电气计算（R→I_LED→Q1 压降/功耗→枚举前电流），读的是【参数文件】、【不读网表】，接法错误一个都抓不到；verify_sch 的几何校验也只证明「网表里写的接法画到图上了」，不证明「网表写的接法对不对」。实际事故：v1.0 把 R4 当对地电阻（REXT–GND），又把 BCR401U 的 GND 脚当开关串进 LED 串——两个错误单独看都「像是有接」，恒流源方向却是反的。判据依据 DS38542 Rev.6 Figure 1（p5：Rext 与 RINT 并联跨在 VS 与 Rext 节点之间→REXT 接 VS、不是接 GND）与 Figure 3c（p6：低侧负载开关，MOS 串在 LED 串下方、源极接地），改前已逐脚对照 EDA 库符号（U3 pin1=GND/2,3,5=OUT/4=VS/6=REXT；Q1 pin1=G/2=S/3=D；LCD1 pin2=LEDK/pin3=LEDA）。六条判据：T1 R4 必须跨 VS–REXT；T2 U3 OUT 必须接 LCD1.3(LEDA)；T3 LCD1.2(LEDK) 必须接 Q1.3(D)；T4 Q1.2(S) 必须接地；T5 U3.1(GND) 必须直接接地（不得串开关）；T6 REXT 节点成员必须恰为 U3.6 + R4 一端。退出码守约：0 通过 / 1 拓扑不成立 / 2 读盘·JSON·结构·写盘失败。真实工程双向验证：v1.0 旧接法 FAIL（T1/T2/T3/T5 + 4 条历史错法归因）= 阳性对照；改后网表 PASS = 阴性对照。",
      "freshness": {
       "sources": [
-       "网表_P1_v1.json"
+       "网表_P1_v2.json"
       ]
      }
     },
