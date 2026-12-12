@@ -61,20 +61,21 @@ SW_ROT = 0                               # rot=0：固定脚在轴心左右 (±5
 #   中心在轴心外 (1.27, −7.62)mm → 用它推「顶行轮廓顶边离板顶 1.2mm」会让轴心落到离板顶仅 1.5mm，Ø4.0 中心孔超出板顶 19.5mil。
 #   v1–v4 全部建立在这个偏框上。结论：库 bodyBBox 只能当「存在性/焊盘范围」参考，与机械本体相关的边距一律用厂商规格。
 SW_BODY_MM = 15.63                       # 厂商规格（datasheets/MX2A 数据表 Dimensions）
-# 二极管相对轴心 (mm)。用户决定（2026-12-06）：放轴体轮廓内空带。
-#   rot=0 时轴体全部引脚/铜圆都在轴心下方（y −2.54 … −9.6，见 sw_obstacles_rel_axis_mm），轴心上方 ±7.815 的本体投影内无任何铜。
-#   v4 及之前 DIODE_OFF_MM=(1.0, −11.8) 是建立在偏框上的：真实 15.63 方体下它在 y −11.8 已伸出本体、底排超板底、中排侵入下一排本体（断言 I 抓出）。
-#   v5：(1.0, +3.5) —— 焊盘框 y +2.52…+4.48，距 pad2 上缘(−1.44) 3.96mm，距上一排轴体最近引脚(本轴 +6.41) 1.93mm ≥ DFM_SMD_TO_TH_GAP。
-#   comps 实测（D00 rot=180 状态）：K00 pad 在 −x、ROW0 pad 在 +x → rot=0 时 K 脚在 +x，正对轴体 pad2（轴心 +3.81）。
-#   （教训：rot=0 时曾凭猜测写注释；引脚朝向一律读 comps 焊盘坐标，不猜。）
-# v7（ECR-002，用户决定 2026-12-08「二极管在按键正中间的安装孔上面、正好对齐」）：x 1.0 → 0.0，rot 180 → 0。
-#   为什么必须转 180→0：居中后 K 脚落在轴心 (−1.70, 3.5)，K 线到 pad2 (+3.81, −2.54) 的直线穿过 Ø4.0 中心孔（距孔缘 −1.02）。
-#   rot=0 后 K 脚 (+1.70, 3.5) → pad2 一段直线 6.40mm，距中心孔缘 0.632、距固定脚孔缘 1.059（≥ 0.35）。
-#   y=3.5 不动：焊盘下缘 3.025 距中心孔上缘 2.0 有 1.025；y=3.0 只剩 0.525。
-DIODE_OFF_MM = (0.0, 3.5)
-DIODE_ROT = 0                           # K 脚朝 +x（rot=0），对准轴体 pad2（轴心 +3.81）；断言 Q 强制
-DFM_D_TO_NPTH_MM = 0.5                  # 二极管焊盘 ↔ 本键 NPTH 孔缘（本 Skill 取值；嘉立创孔到铜 ≥0.3）
-DIODE_CENTER_TOL_MM = 0.01              # 断言 O：二极管中心 x 与轴心 x 允差
+# 二极管相对轴心 (mm)。
+#   【第 50 号教训 / I-017，2026-12-11 3D 实体量测证伪旧方案】
+#   旧 v5 (1.0, 3.5) r180 与 ECR-002 v7 (0.0, 3.5) r0 均把二极管放在轴体 15.63×15.63 投影内：
+#   立创库 MX1A-11NW 轴体塑料下壳底面离板顶仅 0.49 mm（靠屏一侧低台 0.22 mm），二极管实测高 1.45 mm → 24/24 机械干涉无法装轴。
+#   2D 封装「上方无铜」≠ 3D 无塑料壳体占位；断言 B 旧有的 is_pair 豁免已彻底废除。
+#   【ECR-004，用户批准 2026-12-12】采用 S5 列间右侧敞开带 (+9.525, 0.0) mm、rot=270°：
+#   - 24 键位置完全一致（5 条列间带 + 最右列外侧），距相邻轴体壳体双侧净缝 0.73 mm ≥ 0.30 mm；
+#   - rot=270° 由 comps 实测焊盘经 _rot() 推导并探针实测（严禁口算）：pad2(阳极/K网) 在下方 (axis+(9.525,-1.70))
+#     正对轴体 pad2（K 线一段直线 5.775 mm，min NPTH +1.351 mm）；pad1(阴极/ROW网) 在上方 (axis+(9.525,+1.70))
+#     向上短引 2.80 mm 汇入 y=+4.5 ROW 横干线（min NPTH +2.374、ROW↔K +3.145）；
+#   - 外壳 v4 实跑 enclosure_plan.py：8 项核心结构逐字节一致、issues=0（1.45 < relief_floor 1.70）。
+DIODE_OFF_MM = (9.525, 0.0)
+DIODE_ROT = 270                         # pad2(K网) 朝 -y、pad1(ROW网) 朝 +y；断言 Q 强制
+DFM_D_TO_SW_BODY_MM = 0.30              # 断言 O：二极管焊盘框 ↔ 任意轴体塑料壳体（15.63 方框）最小净缝
+DFM_D_TO_NPTH_MM = 0.5                  # 断言 P：二极管焊盘 ↔ 任意轴体 NPTH 孔缘（嘉立创孔到铜 ≥0.3；本 Skill 取 0.5）
 D_PAD_HALF_MM = (90.552 * MIL, 38.565 * MIL)   # SOD-123 焊盘包围盒半宽（mil→mm，实测 fp fullBBox）
 LCD_X_MM = 134.0                         # 屏幕中心 x（布线教训：右移让 DC/CS/RST 脚靠近 U1 顶 pin）
 LCD_TOP_GAP_MM = 2.0                     # 屏顶距 J1 本体后端
@@ -415,14 +416,10 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
         for e, v in edges.items():
             if v < lim - 0.01:
                 issues.append(f"{d} 本体距{e}边 {v:.2f}mm < {lim}mm")
-    # B. 本体两两不重叠。唯一例外：二极管 ↔ 轴体轮廓（轴体轮廓内允许放 D，但 D 必须避开轴体真实障碍，见 I）
-    def is_pair(d, e):
-        return (place[d]["kind"], place[e]["kind"]) in (("diode", "switch"), ("switch", "diode"))
+    # B. 本体两两不重叠（R8 无豁免；ECR-004 废除旧的 diode↔switch 豁免——轴体塑料下壳离板仅 0.22/0.49mm < 二极管高 1.45mm）
     for i in range(len(names)):
         for j in range(i + 1, len(names)):
             a, b = names[i], names[j]
-            if is_pair(a, b):
-                continue
             if gap(place[a]["bbox_mil"], place[b]["bbox_mil"]) < 0:
                 issues.append(f"{a} 与 {b} 本体重叠")
     # B2. 贴片间距：SMD↔SMD ≥ DFM_SMD_GAP_MM（含轴体时按 DFM_SMD_TO_TH，但轴体不在此查，见 I）；大件 ↔ 任意 ≥ BIG_GAP
@@ -560,21 +557,16 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
         got = sorted((round(cx, 1), round(cy, 1)) for (cx, cy, r) in place[d]["obstacles_mil"][:len(sw_pads_rel)])   # 前 N 个是焊盘圆，其后是铜圆
         if exp != got:
             issues.append(f"{d} 障碍表焊盘 {got} ≠ 由 comps 推导 {exp}")
-    # I. 二极管 ↔ 轴体真实障碍：D 焊盘矩形（用 bbox）与每个轴体的引脚焊盘圆、铜圆圆圆-矩间距 ≥ DFM_D_TO_PAD_MM；
-    #    且 D 不得与「非本键」轴体轮廓相交（只允许待在自己那颗的轮廓里）
+    # I. 二极管 ↔ 轴体铜障碍：D 焊盘矩形与本键铜障碍 ≥ DFM_D_TO_PAD_MM，与其他键铜障碍 ≥ DFM_SMD_TO_TH_GAP_MM
+    #    （塑料壳体不重叠由断言 B 守，壳体留缝 ≥ DFM_D_TO_SW_BODY_MM 由断言 O 守）
     for d in [n for n in names if place[n]["kind"] == "diode"]:
         key = "SW" + d[1:]
         db = place[d]["bbox_mil"]
-        for k in keymap["keys"]:
-            sw = f"SW{k['row']}{k['col']}"
-            if sw != key and gap(db, place[sw]["bbox_mil"]) < 0:
-                issues.append(f"{d} 侵入 {sw} 轮廓")
         for (cx, cy, r) in place[key]["obstacles_mil"]:
             nx = min(max(cx, db[0]), db[2]); ny = min(max(cy, db[1]), db[3])
             dist = math.hypot(cx - nx, cy - ny) * MIL - r * MIL
             if dist < DFM_D_TO_PAD_MM - 1e-6:
                 issues.append(f"{d} 与 {key} 障碍(圆心 {cx*MIL:.1f},{cy*MIL:.1f} r{r*MIL:.1f}) 间距 {dist:.2f}mm < {DFM_D_TO_PAD_MM}mm")
-        # D 与相邻轴体（右/下）的贴片-插件间距
         for k in keymap["keys"]:
             sw = f"SW{k['row']}{k['col']}"
             if sw == key:
@@ -584,45 +576,60 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
                 dist = math.hypot(cx - nx, cy - ny) * MIL - r * MIL
                 if dist < DFM_SMD_TO_TH_GAP_MM - 1e-6:
                     issues.append(f"{d} 与 {sw} 焊盘/铜圆 间距 {dist:.2f}mm < {DFM_SMD_TO_TH_GAP_MM}mm")
-    # O/P/Q（ECR-002，用户决定 2026-12-08「二极管在按键正中间的安装孔上面、正好对齐」）。
-    #   断言 I 只查二极管 ↔ 轴体【铜障碍】，中心孔/固定脚孔这类 NPTH 无人查——v6c 的 x=1.0 偏置正是从这个漏洞通过的。
-    #   变异（selftest）：O←DIODE_OFF x 改 1.0；P←DIODE_OFF y 改 2.6；Q←DIODE_ROT 改 180。三条各只触发自己那条。
+    # O/P/Q（ECR-004，用户批准 2026-12-12：二极管移至 S5 列间右侧 (+9.525, 0) rot=270°）。
+    #   O：二极管焊盘框 ↔ 全板任意轴体塑料壳体（SW_BODY_MM=15.63）净缝 ≥ DFM_D_TO_SW_BODY_MM（防 I-017 下壳压件）
+    #   P：二极管焊盘框 ↔ 全板任意轴体 NPTH 孔缘 ≥ DFM_D_TO_NPTH_MM
+    #   Q：引脚朝向（K 网脚在 ROW 网脚下方）且 K 脚 → 本键 pad2 直线段距本键全部 NPTH 孔缘 ≥ 0.35mm（抓 rot=90 踩 fixA 孔与 ROW 穿 K 焊盘）
+    all_sw = [f"SW{k['row']}{k['col']}" for k in keymap["keys"]]
     for d in [n for n in names if place[n]["kind"] == "diode"]:
         key = "SW" + d[1:]
-        ax_, ay_ = place[key]["axis_mil"]
         db = place[d]["bbox_mil"]
-        # O. 二极管中心 x == 轴心 x（「正好对齐」）
-        if abs((place[d]["x"] - ax_) * MIL) > DIODE_CENTER_TOL_MM:
-            issues.append(f"{d} 中心 x 偏离 {key} 轴心 {(place[d]['x']-ax_)*MIL:.3f}mm > {DIODE_CENTER_TOL_MM}mm（未居中）")
-        # P. 二极管焊盘 ↔ 本键全部 NPTH 孔缘 ≥ DFM_D_TO_NPTH_MM（圆-矩真实距离，不用外接圆）
-        for (cx, cy, drill) in place[key]["npth_mil"]:
-            r_ = mm(drill) / 2
-            nx = min(max(cx, db[0]), db[2]); ny = min(max(cy, db[1]), db[3])
-            dist = math.hypot(cx - nx, cy - ny) * MIL - r_ * MIL
-            if dist < DFM_D_TO_NPTH_MM - 1e-6:
-                issues.append(f"{d} 焊盘 ↔ {key} NPTH Ø{drill} 孔缘 {dist:.3f}mm < {DFM_D_TO_NPTH_MM}mm")
-        # Q. K 脚在轴心右侧：K 脚 → 轴体 pad2 (+3.81,−2.54) 的直线段不穿 Ø4.0 中心孔（孔缘净空 ≥ 0.35，嘉立创 NPTH 补偿 0.15+距线 0.2）
-        #    从 comps 读 D 的 K 脚相对偏移（rot=0 状态），经 DIODE_ROT 旋转；轴体 pad2 相对偏移取自 obstacles 里 x 最大的那颗引脚。
+        # O. 二极管 ↔ 全部 24 颗轴体塑料壳体净缝 ≥ DFM_D_TO_SW_BODY_MM
+        min_sw_g, min_sw_name = 999.0, ""
+        for sw in all_sw:
+            g_sw = gap(db, place[sw]["bbox_mil"])
+            if g_sw < min_sw_g:
+                min_sw_g, min_sw_name = g_sw, sw
+        if min_sw_g < DFM_D_TO_SW_BODY_MM - 1e-6:
+            issues.append(f"{d} 距 {min_sw_name} 轴体塑料壳体净缝 {min_sw_g:.3f}mm < {DFM_D_TO_SW_BODY_MM}mm（下壳离板仅 0.22/0.49mm，机械干涉风险）")
+        # P. 二极管焊盘 ↔ 全板任意轴体 NPTH 孔缘 ≥ DFM_D_TO_NPTH_MM（圆-矩真实距离）
+        for sw in all_sw:
+            for (cx, cy, drill) in place[sw]["npth_mil"]:
+                r_ = mm(drill) / 2
+                nx = min(max(cx, db[0]), db[2]); ny = min(max(cy, db[1]), db[3])
+                dist = math.hypot(cx - nx, cy - ny) * MIL - r_ * MIL
+                if dist < DFM_D_TO_NPTH_MM - 1e-6:
+                    issues.append(f"{d} 焊盘 ↔ {sw} NPTH Ø{drill} 孔缘 {dist:.3f}mm < {DFM_D_TO_NPTH_MM}mm")
+        # Q. 引脚朝向（K 网脚在 ROW 网脚下方）+ K 脚 → pad2 直线段到本键全部 NPTH 孔缘净空 ≥ 0.35mm（扣线半宽 0.127）
         _dc = by[d]
         _k_rel = next(((p_["x"] - _dc["x"], p_["y"] - _dc["y"]) for p_ in _dc["pads"] if (p_.get("net") or "").startswith("K")), None)
-        if _k_rel is None:
-            issues.append(f"{d} comps 里找不到 K 网焊盘")
+        _r_rel = next(((p_["x"] - _dc["x"], p_["y"] - _dc["y"]) for p_ in _dc["pads"] if (p_.get("net") or "").startswith("ROW")), None)
+        if _k_rel is None or _r_rel is None:
+            issues.append(f"{d} comps 里找不到 K/ROW 网焊盘")
         else:
-            # comps 读数是当时 rot 下的偏移：先按 −读数rot 转回 rot=0，再按目标 rot 转
-            k0 = _rot(_k_rel[0], _k_rel[1], -(_dc.get("rot", 0) or 0))
+            _drot_src = _dc.get("rot", 0) or 0
+            k0 = _rot(_k_rel[0], _k_rel[1], -_drot_src)
+            r0 = _rot(_r_rel[0], _r_rel[1], -_drot_src)
             kx, ky = _rot(k0[0], k0[1], place[d]["rot"])
+            rx, ry = _rot(r0[0], r0[1], place[d]["rot"])
             k_abs = (place[d]["x"] + kx, place[d]["y"] + ky)
+            r_abs = (place[d]["x"] + rx, place[d]["y"] + ry)
             _pads_rel = sorted(place[key]["obstacles_mil"][:2], key=lambda o: -o[0])     # x 最大的是 pad2（网 K）
             px_, py_, pr_ = _pads_rel[0]
-            cx_, cy_ = place[key]["axis_mil"]
-            # 线段 K脚→pad2 到中心孔圆心 (轴心) 的最近距离 − 孔半径 2.0mm − 线半宽 0.127
             vx_, vy_ = px_ - k_abs[0], py_ - k_abs[1]
             L2 = vx_ * vx_ + vy_ * vy_
-            t_ = 0.0 if L2 == 0 else max(0.0, min(1.0, ((cx_ - k_abs[0]) * vx_ + (cy_ - k_abs[1]) * vy_) / L2))
-            nearest = math.hypot(k_abs[0] + t_ * vx_ - cx_, k_abs[1] + t_ * vy_ - cy_)
-            clear = nearest * MIL - 2.0 - 0.127
-            if not (k_abs[0] > cx_ and clear >= 0.35):
-                issues.append(f"{d} rot={place[d]['rot']}：K 脚 ({(k_abs[0]-cx_)*MIL:+.2f},{(k_abs[1]-cy_)*MIL:+.2f})mm 直连 {key} pad2 距中心孔缘 {clear:.3f}mm（需 K 脚在轴心右侧且 ≥0.35）")
+            min_npth_clear = 999.0
+            for (cx_, cy_, drill_) in place[key]["npth_mil"]:
+                t_ = 0.0 if L2 == 0 else max(0.0, min(1.0, ((cx_ - k_abs[0]) * vx_ + (cy_ - k_abs[1]) * vy_) / L2))
+                nearest = math.hypot(k_abs[0] + t_ * vx_ - cx_, k_abs[1] + t_ * vy_ - cy_)
+                c_val = nearest * MIL - drill_ / 2.0 - 0.127
+                if c_val < min_npth_clear:
+                    min_npth_clear = c_val
+            if not (k_abs[1] < r_abs[1] - 1e-3 and min_npth_clear >= 0.35):
+                issues.append(
+                    f"{d} rot={place[d]['rot']}：K 脚 y={k_abs[1]*MIL:.2f} / ROW 脚 y={r_abs[1]*MIL:.2f}，"
+                    f"K 线距 {key} NPTH 孔缘最小 {min_npth_clear:.3f}mm（需 K 脚在 ROW 脚下方且 ≥0.35mm）"
+                )
     # M. 孔缘到板边：轴体全部 NPTH（中心孔 Ø4.0 + 两固定脚 Ø1.7，几何从 holes_spec 读）孔缘距板边 ≥ DFM_HOLE_TO_EDGE_MM。
     #    教训（2026-12-06）：A2 只查器件 bbox（焊盘+铜圆）到板边 ≥1.2，没查 NPTH 孔缘；真 DRC 抓出顶排 6 个中心孔超板顶 19.5mil。
     #    任何「器件带 NPTH/槽孔」的布局都要单独查孔缘——bbox 不含 NPTH。
@@ -674,7 +681,7 @@ def plan(comps, keymap, bodies, coppers, holes_spec, freeze=None):
             "sw_obstacles_rel_axis_mm": [[v * MIL for v in o] for o in sw_obstacles_rel], "sw_obstacles_rel_axis_mil": sw_obstacles_rel,
             "antenna_keepout_mil": keepout, "sw_rot": SW_ROT, "sw_axis_rot_mil": list(sw_axis),
             "dfm": {"body_to_edge": DFM_BODY_TO_EDGE_MM, "conn_to_edge": DFM_CONN_TO_EDGE_MM, "smd_gap": DFM_SMD_GAP_MM,
-                    "smd_to_th": DFM_SMD_TO_TH_GAP_MM, "d_to_pad": DFM_D_TO_PAD_MM, "copper_to_edge": DFM_COPPER_TO_EDGE_MM,
+                    "smd_to_th": DFM_SMD_TO_TH_GAP_MM, "d_to_pad": DFM_D_TO_PAD_MM, "d_to_sw_body": DFM_D_TO_SW_BODY_MM, "copper_to_edge": DFM_COPPER_TO_EDGE_MM,
                     "hole_to_edge": DFM_HOLE_TO_EDGE_MM, "sw_body_mm": SW_BODY_MM}, "notes": notes}
     return place, issues, meta
 
@@ -692,34 +699,46 @@ def _load_inputs(ns):
 
 
 def selftest(ns):
-    """断言 O/P/Q 的变异测试（规则：加断言必须同时加变异；新检查先在正常数据跑）。
+    """断言 B/O/P/Q 的正反例与历史回归变异测试（规则：加断言必加变异；覆盖 I-017 历史干涉样本）。
     前提：--comps 是【布局后】读数（板上器件已摆好），配合 freeze 全部非二极管件。
-    正例：新常量 (0.0, 3.5) rot 0 → issues 0。
-    变异：只改一个模块常量 → 只触发对应那一条（其余断言不报）。"""
+    严格正交用例（strict=True）：只触发目标断言，其它断言不报；
+    级联/回归用例（strict=False）：要求目标关键词全部达到预期条数（如压进轴体必然同时触发 B+O）。"""
     comps, keymap, bodies, coppers, holes_spec = _load_inputs(ns)
     by = {c["d"]: c for c in comps}
     freeze = {d: c for d, c in by.items() if not d.startswith("D")}
+    # (名称, 常量覆盖, 期望总条数或None(非严格), [(关键词, 最小命中条数), ...], strict)
     cases = [
-        ("正例 (0.0,3.5) rot0", {"DIODE_OFF_MM": (0.0, 3.5), "DIODE_ROT": 0}, 0, ()),
-        ("变异O x=1.0", {"DIODE_OFF_MM": (1.0, 3.5), "DIODE_ROT": 0}, 24, ("未居中",)),
-        ("变异P y=2.6", {"DIODE_OFF_MM": (0.0, 2.6), "DIODE_ROT": 0}, 24, ("NPTH",)),
-        ("变异Q rot=180", {"DIODE_OFF_MM": (0.0, 3.5), "DIODE_ROT": 180}, 24, ("K 脚",)),
+        ("正例 S5 (+9.525,0) rot270", {"DIODE_OFF_MM": (9.525, 0.0), "DIODE_ROT": 270}, 0, [], True),
+        ("变异O 靠轴过近 (+9.0,0) rot270", {"DIODE_OFF_MM": (9.0, 0.0), "DIODE_ROT": 270}, 24, [("轴体塑料壳体", 24)], True),
+        ("变异Q 旋转反了 (+9.525,0) rot90", {"DIODE_OFF_MM": (9.525, 0.0), "DIODE_ROT": 90}, 24, [("K 脚", 24)], True),
+        ("变异横放 (+9.525,0) rot0", {"DIODE_OFF_MM": (9.525, 0.0), "DIODE_ROT": 0}, None, [("本体重叠", 24), ("轴体塑料壳体", 24), ("K 脚", 24)], False),
+        ("变异P 压近NPTH (+6.2,0) rot270", {"DIODE_OFF_MM": (6.2, 0.0), "DIODE_ROT": 270}, None, [("NPTH", 24), ("轴体塑料壳体", 24)], False),
+        ("回归I-017 ECR-002旧案 (0.0,3.5) rot0", {"DIODE_OFF_MM": (0.0, 3.5), "DIODE_ROT": 0}, None, [("本体重叠", 24), ("轴体塑料壳体", 24)], False),
+        ("回归I-017 板上现值 (1.0,3.5) rot180", {"DIODE_OFF_MM": (1.0, 3.5), "DIODE_ROT": 180}, None, [("本体重叠", 24), ("轴体塑料壳体", 24), ("K 脚", 24)], False),
     ]
     saved = {k: globals()[k] for k in ("DIODE_OFF_MM", "DIODE_ROT")}
     n_ok = 0
     try:
-        for name, patch, n_expect, needles in cases:
+        for name, patch, n_expect, reqs, strict in cases:
             globals().update(patch)
             place, issues, meta = plan(comps, keymap, bodies, coppers, holes_spec, freeze=freeze)
-            hit = [i for i in issues if any(nd in i for nd in needles)] if needles else []
-            other = [i for i in issues if not any(nd in i for nd in needles)] if needles else list(issues)
-            ok = (len(issues) == n_expect) and (len(hit) == n_expect) and not other
-            # 板框三键必须与冻结前一致（用户约束：板尺寸不变）
+            counts = {nd: sum(1 for i in issues if nd in i) for nd, _ in reqs}
+            req_ok = all(counts[nd] >= mn for nd, mn in reqs)
+            if strict:
+                needles = [nd for nd, _ in reqs]
+                other = [i for i in issues if not any(nd in i for nd in needles)] if needles else list(issues)
+                ok = (len(issues) == n_expect) and req_ok and not other
+            else:
+                other = []
+                ok = req_ok and len(issues) > 0
+            # 板框必须与冻结前一致（用户约束：板尺寸不变）
             ok = ok and meta["board_mm"] == [BOARD_W_MM, BOARD_H_MM]
             n_ok += bool(ok)
-            print(f"  [{'PASS' if ok else 'FAIL'}] {name}: issues={len(issues)} 命中={len(hit)} 其它={len(other)}")
-            for i in (other[:3] if needles else issues[:3]):
-                print("       ·", i)
+            detail = ", ".join(f"{nd}={counts[nd]}" for nd, _ in reqs) if reqs else "0"
+            print(f"  [{'PASS' if ok else 'FAIL'}] {name}: issues={len(issues)} [{detail}] 其它={len(other)}")
+            if not ok:
+                for i in (other[:3] if other else issues[:5]):
+                    print("       ·", i)
     finally:
         globals().update(saved)
     print(f"selftest {n_ok}/{len(cases)}")
@@ -737,7 +756,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=None)
     ap.add_argument("--freeze-all-but", default=None,
                     help="ECR-002：逗号分隔的位号前缀，这些前缀的器件由本脚本重新规划，其余全部沿用 comps 现值（如 D 表示只动二极管）")
-    ap.add_argument("--selftest", action="store_true", help="断言 O/P/Q 变异测试（需 --comps 为布局后读数）")
+    ap.add_argument("--selftest", action="store_true", help="断言 B/O/P/Q 正反例与 I-017 历史回归变异测试（需 --comps 为布局后读数）")
     ns = ap.parse_args(argv)
     try:
         self_test()

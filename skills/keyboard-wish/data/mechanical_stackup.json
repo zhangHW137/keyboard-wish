@@ -1,6 +1,6 @@
 {
  "_note": "外壳设计用的机械常数（mm）。每项带来源；『未核实』的项首件必须实物复测。写进 enclosure_plan.py 的断言，不心算。",
- "_updated": "2026-12-08",
+ "_updated": "2026-12-12",
  "mx_switch": {
   "_src": "Cherry MX2A 数据表（kapycad.com 汇总表逐项引用，2026-12-07 核对；catalog.cherry.de MX2A 页：总高 18.5、宽深 15.63）",
   "body_mm": 15.63,
@@ -19,7 +19,10 @@
   "relief_size_mm": 15.0,
   "relief_note": "加厚定位板背面让位方坑（14 < 尺寸 < 15.6），给卡扣张开留空间；kapycad 推荐 15",
   "keycap_1u_mm": 18.0,
-  "keycap_note": "键帽外廓约 18（社区值，随键帽_PROFILE 变）；未核实，按实物量"
+  "keycap_note": "键帽外廓约 18（社区值，随键帽_PROFILE 变）；未核实，按实物量",
+  "bottom_housing_clear_mm": 0.49,
+  "bottom_housing_low_step_mm": 0.22,
+  "bottom_housing_clear_src": "立创库 MX1A-11NW 3D 模型实体量测（2026-12-11，KWB_3D.obj，竖直射线法与面法线朝下面积交叉验证）：下壳主底面 z=0.48–0.50（面积 ~84 mm²），靠屏一侧低台 z=0.19–0.22（面积 32.7 mm²）。远小于 SOD-123 二极管高度 1.45 mm → 轴体 15.63×15.63 投影内禁止放置贴片件（I-017 / ECR-004）"
  },
  "pcb": {
   "_src": "嘉立创 4 层板常规 1.6（JLCPCB 标准工艺）；本工程未指定板厚",
@@ -97,7 +100,8 @@
   ],
   "height_mm": 1.35,
   "height_max_mm": 1.5,
-  "unverified": "首件用卡尺量实物；D00–D35 在顶盖让位坑（轴心 ±7.5）内，顶盖不能压到"
+  "unverified": "首件用卡尺量实物；按 ECR-004（2026-12-12）D00–D35 已移至列间敞开带（轴心 +9.525, 0, rot=270°），位于顶盖非坑区 relief_floor=1.70 mm 下方（1.45 < 1.70 不顶顶盖），不在轴体让位坑内",
+  "height_measured_obj_mm": 1.45
  },
  "_smd_top_rule": "板上最高贴片件 = max(0805 1.0, SOD-123 1.5max, ESP32 3.25max)；按所在分区分别算净空，不能用一个常数包打天下",
  "below_pcb": {

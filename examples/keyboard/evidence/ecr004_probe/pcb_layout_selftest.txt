@@ -1,0 +1,18 @@
+=== pcb_layout.py --selftest (2026-12-12) ===
+  [PASS] 正例 S5 (+9.525,0) rot270: issues=0 [0] 其它=0
+  [PASS] 变异O 靠轴过近 (+9.0,0) rot270: issues=24 [轴体塑料壳体=24] 其它=0
+  [PASS] 变异Q 旋转反了 (+9.525,0) rot90: issues=24 [K 脚=24] 其它=0
+  [PASS] 变异横放 (+9.525,0) rot0: issues=92 [本体重叠=44, 轴体塑料壳体=24, K 脚=24] 其它=0
+  [PASS] 变异P 压近NPTH (+6.2,0) rot270: issues=96 [NPTH=24, 轴体塑料壳体=24] 其它=0
+  [PASS] 回归I-017 ECR-002旧案 (0.0,3.5) rot0: issues=72 [本体重叠=24, 轴体塑料壳体=24] 其它=0
+  [PASS] 回归I-017 板上现值 (1.0,3.5) rot180: issues=72 [本体重叠=24, 轴体塑料壳体=24, K 脚=24] 其它=0
+selftest 7/7
+selftest_rc=0
+
+=== pcb_layout.py --freeze-all-but D ===
+冻结 40 颗（沿用现值），重新规划 24 颗：前缀 ('D',)
+规划 64 颗，板框 174.0×75.2 mm → D:/dianzi/嘉立创大赛/Temp/jlc_contest/diode_q/place_v8_s5_frozen.json
+  ℹ 库封装 bodyBBox 中心偏离轴心 1.27,-7.62 mm（不可用于机械边距，已改用厂商规格 15.63mm）
+  ℹ R5/R6 冻结（沿用板上现值，不从 J1 焊盘重推）
+断言： 全部通过
+freeze_rc=0
