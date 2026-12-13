@@ -189,8 +189,8 @@
      "id": "G3-04",
      "type": "cmd",
      "title": "板上料号与 BOM 计划逐颗一致（R2/R3 教训）",
-     "cmd": "python {skill}/scripts/bom_check.py --comps {project}/pcb_comps_official_2026-12-12.json --plan {project}/bom_v2.json",
-     "note": "2026-12-12 说明（已兑现）：本项曾【故意保持 bom_v1.json + pcb_comps_official_2026-12-07.json】不改指向 v2——因为当时核的是【PCB 侧】料号，而那份读回是 2026-12-07 对【旧版 PCB】（md5 904f8ae9、64 颗）的探测，与工作副本不是同一版；若只把 --plan 改成 v2，R2/R3 会从「qty 计划 2 颗板上 3 颗」变成「计划要 C17561 2 颗、板上 0 颗」，把【PCB 尚未换料】误报成【计划与板不一致】，两类问题混在一起无法区分。本 note 原文写明「PCB 侧重布线（ECR-005 §4 第 7 步）完成后，须重新对当前 PCB 读回，再同时更新 --comps 与 --plan」。｜2026-12-12 已兑现：PCB 重布线完成（工作副本 md5 c14eafa56887b4ecdad23415c5dd76cd，A4 布局 + 全板新走线，官方 DRC 未连接 0 / 实质违规 0），用 read_pcb.py 重新读回 69 颗器件、286 焊盘、54 网络，入库为 pcb_comps_official_2026-12-12.json；--plan 同时改指 bom_v2.json。实跑 rc=0：14 个料号逐颗一致（R2/R3=C17561 各 2、C15850=3、C17414=2、C2892570=24、C3316924=24、C1711=3、C27834=2，其余各 1）；TP1/TP2 走 non_bom 豁免（见 bom_check.check 的 non_bom_designators 参数）不再被误判 extra。教训：门禁项的输入文件会随工程推进而过期，note 里写清「什么时候该换」比写清「现在为什么不换」更有用——否则下次仍要重新判断一遍。"
+     "cmd": "python {skill}/scripts/bom_check.py --comps {project}/pcb_comps_official_2026-12-13.json --plan {project}/bom_v2.json",
+     "note": "2026-12-12 说明（已兑现）：本项曾【故意保持 bom_v1.json + pcb_comps_official_2026-12-07.json】不改指向 v2——因为当时核的是【PCB 侧】料号，而那份读回是 2026-12-07 对【旧版 PCB】（md5 904f8ae9、64 颗）的探测，与工作副本不是同一版；若只把 --plan 改成 v2，R2/R3 会从「qty 计划 2 颗板上 3 颗」变成「计划要 C17561 2 颗、板上 0 颗」，把【PCB 尚未换料】误报成【计划与板不一致】，两类问题混在一起无法区分。本 note 原文写明「PCB 侧重布线（ECR-005 §4 第 7 步）完成后，须重新对当前 PCB 读回，再同时更新 --comps 与 --plan」。｜2026-12-12 已兑现：PCB 重布线完成（工作副本 md5 c14eafa56887b4ecdad23415c5dd76cd，A4 布局 + 全板新走线，官方 DRC 未连接 0 / 实质违规 0），用 read_pcb.py 重新读回 69 颗器件、286 焊盘、54 网络，入库为 pcb_comps_official_2026-12-12.json；--plan 同时改指 bom_v2.json。实跑 rc=0：14 个料号逐颗一致（R2/R3=C17561 各 2、C15850=3、C17414=2、C2892570=24、C3316924=24、C1711=3、C27834=2，其余各 1）；TP1/TP2 走 non_bom 豁免（见 bom_check.check 的 non_bom_designators 参数）不再被误判 extra。教训：门禁项的输入文件会随工程推进而过期，note 里写清「什么时候该换」比写清「现在为什么不换」更有用——否则下次仍要重新判断一遍。｜2026-12-13 ECR-006 v1.1 同步 OneDrive 正式工程后，在全新无头会话上重读 69 器件 / 286 焊盘 / 54 网络入库为 pcb_comps_official_2026-12-13.json，更新本项指向。"
     },
     {
      "id": "G3-05",
@@ -338,11 +338,17 @@
      "id": "G4-02",
      "type": "assert",
      "title": "布线真 DRC：未连接 0、实质违规 0",
-     "file": "project://evidence/05b_route/v17_final/official_drc_routed.json",
+     "file": "project://evidence/ecr006/DRC_PCB_official_20261213.json",
      "equals": {
       "real_violations": 0,
       "n_no_connection": 0
-     }
+     },
+     "freshness": {
+      "sources": [
+       "project/pcb/PCB1.epcb2"
+      ]
+     },
+     "note": "2026-12-13 更新：原指向 12-08 v17_final 旧 DRC 且无 freshness（第 45 号教训同源）；现改指 ECR-006 v1.1 同步 OneDrive 正式工程后在全新无头会话（716e5e61，已销毁）上刷新飞线后跑出的真 DRC 报告，并绑定 project/pcb/PCB1.epcb2 md5 新鲜度。"
     },
     {
      "id": "G4-03",

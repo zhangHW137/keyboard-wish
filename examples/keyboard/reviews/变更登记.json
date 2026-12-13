@@ -83,8 +83,8 @@
   {
    "id": "ECR-006",
    "title": "投板复审假绿守卫与 PCB/外壳整改（P1 USB 9/11/20+45°+5 地孔 / P2 23 盘中孔归零 / P3 外壳 v6 下沉 0.12+USB 护套让位）",
-   "version": "v1.1",
-   "status": "已实施待外部收口（2026-12-13）：P1–P3 全部落地并验收（PCB1.epcb2 MD5 1cf899772c6215a4c7da73f160ca3477，官方真 DRC 0/0，Gerber 独立复算全 PASS；外壳 v6 完整 297-solid STEP 终验 PASS，实质干涉 0.0000 mm³，v5 阳性对照 47.5225 mm³ FAIL，Z 盘 8 件交付）；剩余外部关闭动作：关窗同步 OneDrive 正式工程、PLA 首件试片实测、投板勾选 90Ω 阻抗复核",
+   "version": "v1.2",
+   "status": "正式工程已同步并通过全链验收（2026-12-13）：OneDrive 正式工程 7/7 与仓库逐字节一致（PCB1.epcb2 MD5 1cf899772c6215a4c7da73f160ca3477）；正式路径全新无头会话真 DRC 0/0、69 器件/412 线/90 孔/72 NPTH/0 盘中孔；正式路径重导出制造包三项全 PASS 并归置 D:/claw/会计键盘_ECR006_投板制造包/ 与 examples/keyboard/fab/；G2/G3/G4/G5 自动项全部 0 失败（均待人工确认）。剩余外部关闭动作：PLA 首件试片实测、投板勾选 90Ω 阻抗复核",
    "gates_to_rerun": [
     "G4",
     "G5",
@@ -99,7 +99,10 @@
     "I-022"
    ],
    "deliverables": [
+    "D:/OneDrive/Desktop/00.dianzi/会计键盘-v1/pcb/PCB1.epcb2",
     "examples/keyboard/project/pcb/PCB1.epcb2",
+    "D:/claw/会计键盘_ECR006_投板制造包/",
+    "examples/keyboard/fab/",
     "examples/keyboard/evidence/ecr006/",
     "examples/keyboard/evidence/05c_enclosure/v6/",
     "Z:/03.3D打印文件/会计键盘外壳/大赛v6/"
