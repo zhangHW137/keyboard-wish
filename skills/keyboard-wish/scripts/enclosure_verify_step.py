@@ -1,28 +1,129 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""外壳与 PCB 的独立干涉核对（在 FreeCAD execute_code 里跑）。
+"""外壳与 PCB 的独立干涉核对（在 FreeCAD execute_code 里跑；纯判定守卫可直接 --selftest）。
 
 为什么独立于 build：enclosure_build 的 S1–S12 用的「板」是我自己按 plan 拼的盒（pcb_box_seated），
 板长宽高、板底 z 都来自同一份数据链——代数自洽 ≠ 几何正确（12-07 教训）。
-本脚本的板 = 用户从嘉立创 EDA 导出的 PCB 3D STEP（含全部器件实体），壳 = 导出的壳体 STEP，
+本脚本的板 = 用户从嘉立创 EDA 导出的 PCB 3D STEP（**必须含全部器件与轴体实体**），壳 = 导出的壳体 STEP，
 两者只靠「板坐实在板托上」这一条装配关系对齐，其余全是布尔结果。
+
+【2026-12-13 第 64 号教训 — 裸板假绿守卫】：
+  2026-12-08 导出的 3D_PCB1_2026-12-08.step 仅有 1 个实体（裸板，无器件/轴体），
+  脚本仍输出 VERIFY PASS（ok=True），导致外壳 v5 顶盖压 24 颗轴肩共 47.522 mm³（高差 0.106 mm）被漏掉。
+  现增加 PCB STEP 实体数门槛守卫（check_pcb_step_completeness / evaluate_verify_result）：
+  实体数低于门槛（默认 max(2, plan.n_keys + 1)，无 n_keys 时为 2）一律判定输入不完整、强制 ok=False。
 
 用法（FreeCAD execute_code）：
     lib = r"...\\enclosure_verify_step.py"
     with open(lib, encoding="utf-8") as f: exec(compile(f.read(), lib, "exec"))
     r = verify(pcb_step, case_step, plan_json, out_dir)
 
+用法（脱离 FreeCAD 运行判定守卫自测）：
+    python enclosure_verify_step.py --selftest
+
 对齐：PCB STEP 坐标系 = 板左下角原点、板顶 z=0（嘉立创导出约定）；壳体坐标 = 外壳左下角底面。
       平移 = (pcb_origin.x, pcb_origin.y, 板托顶) ；板托顶 = plan.z.eda_to_case + plan.z.pcb_bottom − fit。
       这三个数是「装配关系」，不是板的几何——板的几何（含器件）全部来自 STEP。
 """
+import argparse
 import json
 import os
+import sys
 
-import FreeCAD as App
-import Part
+try:
+    import FreeCAD as App
+    import Part
+    V = App.Vector
+except ImportError:
+    App = None
+    Part = None
+    V = None
 
-V = App.Vector
+DEFAULT_MIN_PCB_SOLIDS = 2    # 至少 1 个板体 + ≥1 个器件实体；禁止裸板(1 solid)出 ok=True
+
+
+def required_pcb_solids(plan=None, min_pcb_solids=None):
+    """推导 PCB STEP 至少应包含的实体数门槛。"""
+    if min_pcb_solids is not None:
+        return int(min_pcb_solids)
+    n_keys = 0
+    if isinstance(plan, dict):
+        try:
+            n_keys = int(plan.get("n_keys") or 0)
+        except (TypeError, ValueError):
+            n_keys = 0
+    if n_keys > 0:
+        return max(DEFAULT_MIN_PCB_SOLIDS, n_keys + 1)
+    return DEFAULT_MIN_PCB_SOLIDS
+
+
+def check_pcb_step_completeness(n_solids, plan=None, min_pcb_solids=None):
+    """检查 PCB STEP 实体数是否满足完整装配门槛。返回 (ok, req_min, why_code, message)。"""
+    req_min = required_pcb_solids(plan, min_pcb_solids)
+    if n_solids < 1:
+        return False, req_min, "pcb_step_empty", f"PCB STEP 实体数为 {n_solids}（空模型）"
+    if n_solids < req_min:
+        return (
+            False,
+            req_min,
+            "pcb_step_incomplete",
+            f"PCB STEP 仅含 {n_solids} 个实体 < 门槛 {req_min}（疑似裸板或缺少器件/轴体 3D 模型，无法验证器件干涉，拒绝 ok=True）",
+        )
+    return True, req_min, "", ""
+
+
+def evaluate_verify_result(
+    pcb_solids,
+    plan,
+    *,
+    size_ok,
+    base_x_pcb_mm3,
+    lid_x_pcb_mm3,
+    boss_hits,
+    bars,
+    framed,
+    side_stops_step=None,
+    min_pcb_solids=None,
+):
+    """统一判定 verify 结果（纯逻辑函数，verify() 与 --selftest 共用）。"""
+    step_ok, req_min, step_code, step_msg = check_pcb_step_completeness(pcb_solids, plan, min_pcb_solids)
+    n_bars = len(bars)
+    bars_ok = n_bars >= 2 and all(b.get("gap_mm") is not None and b["gap_mm"] >= 0.1 for b in bars)
+    ok = (
+        step_ok
+        and size_ok
+        and base_x_pcb_mm3 == 0
+        and lid_x_pcb_mm3 == 0
+        and not boss_hits
+        and bars_ok
+        and framed
+    )
+    why = []
+    if not step_ok:
+        why.append(step_msg)
+    if not size_ok:
+        why.append("V1 板框/板厚")
+    if base_x_pcb_mm3:
+        why.append("底壳∩PCB %.3f mm³" % base_x_pcb_mm3)
+    if lid_x_pcb_mm3:
+        why.append("顶盖∩PCB %.3f mm³" % lid_x_pcb_mm3)
+    if boss_hits:
+        why.append("柱穿板 %s" % [b[0] for b in boss_hits])
+    if n_bars < 2:
+        why.append("压条 %d 条 < 2" % n_bars)
+    if any(b.get("gap_mm") is None or b["gap_mm"] < 0.1 for b in bars):
+        why.append("压条间隙不足")
+    if not framed:
+        longest_map = {e: v["longest"] for e, v in (side_stops_step or {}).items()}
+        why.append("V8 底壳没框住板 %s" % longest_map)
+    return {
+        "ok": ok,
+        "pcb_solids": pcb_solids,
+        "min_pcb_solids": req_min,
+        "pcb_step_complete": step_ok,
+        "why_code": step_code if not step_ok else ("" if ok else "geometry_fail"),
+        "why": why,
+    }
 
 
 def _load_step(path):
@@ -41,7 +142,9 @@ def _solid_boxes(shape):
     return out
 
 
-def verify(pcb_step, case_step, plan_path, out_dir):
+def verify(pcb_step, case_step, plan_path, out_dir, min_pcb_solids=None):
+    if App is None or Part is None:
+        raise RuntimeError("verify() 需要在 FreeCAD 环境中运行")
     with open(plan_path, encoding="utf-8") as f:
         p = json.load(f)
     os.makedirs(out_dir, exist_ok=True)
@@ -52,7 +155,22 @@ def verify(pcb_step, case_step, plan_path, out_dir):
 
     pcb_raw = _load_step(pcb_step)
     case = _load_step(case_step)
-    say("PCB STEP solids=%d  case STEP solids=%d" % (len(pcb_raw.Solids), len(case.Solids)))
+    n_pcb_solids = len(pcb_raw.Solids)
+    say("PCB STEP solids=%d  case STEP solids=%d" % (n_pcb_solids, len(case.Solids)))
+
+    # ---- 0. PCB STEP 实体完整性守卫（2026-12-13 第 64 号教训：拒绝裸板假绿）----
+    step_ok, req_min, step_code, step_msg = check_pcb_step_completeness(n_pcb_solids, p, min_pcb_solids)
+    say("V0 PCB STEP 完整性（solids=%d, 门槛≥%d）：%s" % (
+        n_pcb_solids, req_min, "是" if step_ok else "否 ←←← " + step_msg))
+    if n_pcb_solids < 1:
+        res = {"ok": False, "why": step_code, "why_detail": [step_msg],
+               "pcb_solids": n_pcb_solids, "min_pcb_solids": req_min, "pcb_step_complete": False,
+               "lines": lines, "pcb_step": pcb_step, "case_step": case_step, "plan": plan_path}
+        with open(os.path.join(out_dir, "verify_step.json"), "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1)
+        with open(os.path.join(out_dir, "verify_step.txt"), "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        return res
 
     # ---- 1. 从 STEP 自身读板的几何（不信 plan） ----
     bb_all = pcb_raw.BoundBox
@@ -114,8 +232,8 @@ def verify(pcb_step, case_step, plan_path, out_dir):
     res["lid_x_pcb_mm3"] = round(il.Volume, 4)
     res["base_x_pcb_solids"] = len(ib.Solids)
     res["lid_x_pcb_solids"] = len(il.Solids)
-    say("底壳 ∩ PCB 裸板(STEP) = %.4f mm³ (%d solids)" % (res["base_x_pcb_mm3"], res["base_x_pcb_solids"]))
-    say("顶盖 ∩ PCB 裸板(STEP) = %.4f mm³ (%d solids)" % (res["lid_x_pcb_mm3"], res["lid_x_pcb_solids"]))
+    say("底壳 ∩ PCB(STEP, %d solids) = %.4f mm³ (%d solids)" % (n_pcb_solids, res["base_x_pcb_mm3"], res["base_x_pcb_solids"]))
+    say("顶盖 ∩ PCB(STEP, %d solids) = %.4f mm³ (%d solids)" % (n_pcb_solids, res["lid_x_pcb_mm3"], res["lid_x_pcb_solids"]))
     if ib.Volume > 0:
         for s in ib.Solids[:10]:
             b = s.BoundBox
@@ -141,8 +259,8 @@ def verify(pcb_step, case_step, plan_path, out_dir):
     say("5 柱 Ø%.1f ∩ 板本体盒：%s" % (sc["boss_od"], ["#%d %.3f" % (b[0], b[2]) for b in per_boss]))
 
     # ---- 6. 压条：底面到坐实板顶的间隙（用 STEP 板顶 z 量，不用 plan 的 gap）----
-    # 【范围说明】用户导出的 STEP 只有裸板（1 个 solid、无器件），所以这里核对的是「壳 ∩ 板本体」与「柱 ∩ 板本体」；
-    # 板上/板下器件的干涉由规划层 top_obstacles 禁区 + 建模层 S12 守，不在本脚本
+    # 【2026-12-13 更新】旧注释曾声称「裸板 STEP 够用、器件靠规划层守」——已被 24 颗轴肩 47.522 mm³ 干涉证伪。
+    # 现由 V0 实体完整性守卫强制要求完整装配 STEP（含器件/轴体），裸板 STEP 一律判 FAIL。
     top_z = seated_bottom + bt
     bars = []
     for it in (p.get("clamps") or {}).get("items") or []:
@@ -203,19 +321,25 @@ def verify(pcb_step, case_step, plan_path, out_dir):
     res["framed_by_base_alone"] = framed
     say("V8 底壳单独框住板（左/右/后/前 各有 ≥%.0f 长贴板挡块）：%s" % (min_len, "是" if framed else "否 ←←← 板能平移（v1/v2 形态：只托不框）"))
 
-    # ---- 7. 判定 ----
-    res["ok"] = (size_ok and res["base_x_pcb_mm3"] == 0 and res["lid_x_pcb_mm3"] == 0 and not res["boss_hits"]
-                 and res["n_bars"] >= 2
-                 and all(b["gap_mm"] is not None and b["gap_mm"] >= 0.1 for b in bars)
-                 and framed)
-    why = []
-    if not size_ok: why.append("V1 板框/板厚")
-    if res["base_x_pcb_mm3"]: why.append("底壳∩板 %.3f mm³" % res["base_x_pcb_mm3"])
-    if res["lid_x_pcb_mm3"]: why.append("顶盖∩板 %.3f mm³" % res["lid_x_pcb_mm3"])
-    if res["boss_hits"]: why.append("柱穿板 %s" % [b[0] for b in res["boss_hits"]])
-    if res["n_bars"] < 2: why.append("压条 %d 条 < 2" % res["n_bars"])
-    if any(b["gap_mm"] is None or b["gap_mm"] < 0.1 for b in bars): why.append("压条间隙不足")
-    if not framed: why.append("V8 底壳没框住板 %s" % {e: v["longest"] for e, v in res["side_stops_STEP"].items()})
+    # ---- 7. 判定（经统一函数 evaluate_verify_result，确保 V0 实体完整性守卫不可绕过） ----
+    verdict = evaluate_verify_result(
+        n_pcb_solids,
+        p,
+        size_ok=size_ok,
+        base_x_pcb_mm3=res["base_x_pcb_mm3"],
+        lid_x_pcb_mm3=res["lid_x_pcb_mm3"],
+        boss_hits=res["boss_hits"],
+        bars=bars,
+        framed=framed,
+        side_stops_step=res["side_stops_STEP"],
+        min_pcb_solids=min_pcb_solids,
+    )
+    res["ok"] = verdict["ok"]
+    res["pcb_solids"] = verdict["pcb_solids"]
+    res["min_pcb_solids"] = verdict["min_pcb_solids"]
+    res["pcb_step_complete"] = verdict["pcb_step_complete"]
+    res["why_code"] = verdict["why_code"]
+    why = verdict["why"]
 
     say("VERIFY %s" % ("PASS" if res["ok"] else "FAIL"))
     if why: say("FAIL 原因：" + "；".join(why))
@@ -226,3 +350,95 @@ def verify(pcb_step, case_step, plan_path, out_dir):
     with open(os.path.join(out_dir, "verify_step.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     return res
+
+
+def selftest() -> int:
+    """判定层正例 + 反向变异（无需 FreeCAD 即可运行）。"""
+    cases = []
+
+    def chk(name, cond, detail=""):
+        cases.append((name, cond, detail))
+
+    plan_24 = {"n_keys": 24}
+    bars_ok = [{"edge": "right", "gap_mm": 0.2}, {"edge": "back", "gap_mm": 0.2}]
+    stops_ok = {e: {"longest": 20.0} for e in ("left", "right", "back", "front")}
+
+    # S1 正例（复现 2026-12-08 假绿）：裸板 1 solid，其余全部满足，必须 FAIL 且标记 pcb_step_incomplete
+    r1 = evaluate_verify_result(
+        1, plan_24,
+        size_ok=True, base_x_pcb_mm3=0.0, lid_x_pcb_mm3=0.0,
+        boss_hits=[], bars=bars_ok, framed=True, side_stops_step=stops_ok,
+    )
+    chk("S1 正例 裸板 1 solid（即使 0 干涉）必须 FAIL（pcb_step_incomplete）",
+        (not r1["ok"]) and (not r1["pcb_step_complete"]) and r1["why_code"] == "pcb_step_incomplete",
+        f"ok={r1['ok']}, code={r1['why_code']}, min={r1['min_pcb_solids']}")
+
+    # S2 正例：只有部分器件（10 < 25），必须 FAIL
+    r2 = evaluate_verify_result(
+        10, plan_24,
+        size_ok=True, base_x_pcb_mm3=0.0, lid_x_pcb_mm3=0.0,
+        boss_hits=[], bars=bars_ok, framed=True, side_stops_step=stops_ok,
+    )
+    chk("S2 正例 残缺装配 10 solids < 25 必须 FAIL",
+        (not r2["ok"]) and r2["why_code"] == "pcb_step_incomplete",
+        f"ok={r2['ok']}, code={r2['why_code']}")
+
+    # S3 反向变异：完整装配 297 solids 且 0 干涉 → PASS
+    r3 = evaluate_verify_result(
+        297, plan_24,
+        size_ok=True, base_x_pcb_mm3=0.0, lid_x_pcb_mm3=0.0,
+        boss_hits=[], bars=bars_ok, framed=True, side_stops_step=stops_ok,
+    )
+    chk("S3 反向变异 完整装配 297 solids 且 0 干涉应 PASS",
+        r3["ok"] and r3["pcb_step_complete"] and not r3["why"],
+        f"ok={r3['ok']}, complete={r3['pcb_step_complete']}")
+
+    # S4 反向变异（复现 2026-12-13 真实复审）：297 solids 但顶盖压轴肩 49.523 mm³ → FAIL（geometry_fail）
+    r4 = evaluate_verify_result(
+        297, plan_24,
+        size_ok=True, base_x_pcb_mm3=0.0, lid_x_pcb_mm3=49.5226,
+        boss_hits=[], bars=bars_ok, framed=True, side_stops_step=stops_ok,
+    )
+    chk("S4 反向变异 完整装配 297 solids + 顶盖干涉 49.523mm³ 应报 geometry_fail",
+        (not r4["ok"]) and r4["pcb_step_complete"] and r4["why_code"] == "geometry_fail"
+        and any("顶盖∩PCB" in w for w in r4["why"]),
+        f"ok={r4['ok']}, code={r4['why_code']}, why={r4['why']}")
+
+    # S5 反向变异（守卫失效对照）：拆除实体数守卫（min_pcb_solids=1）后，裸板 1 solid 会放出假 PASS，
+    #   证明 S1 拦截是实体数守卫真实生效
+    r5 = evaluate_verify_result(
+        1, plan_24,
+        size_ok=True, base_x_pcb_mm3=0.0, lid_x_pcb_mm3=0.0,
+        boss_hits=[], bars=bars_ok, framed=True, side_stops_step=stops_ok,
+        min_pcb_solids=1,
+    )
+    chk("S5 反向变异 拆除守卫(min_pcb_solids=1)裸板会假绿（证明 S1 守卫真实生效）",
+        r5["ok"] is True,
+        f"ok={r5['ok']}")
+
+    # S6 边界条件：空 STEP(0)、无 n_keys 默认门槛 2（1 FAIL / 2 PASS）、n_keys=24 门槛 25（24 FAIL / 25 PASS）
+    ok0, _, c0, _ = check_pcb_step_completeness(0, plan_24)
+    ok_d1, _, _, _ = check_pcb_step_completeness(1, {})
+    ok_d2, _, _, _ = check_pcb_step_completeness(2, {})
+    ok_k24, _, _, _ = check_pcb_step_completeness(24, plan_24)
+    ok_k25, _, _, _ = check_pcb_step_completeness(25, plan_24)
+    chk("S6 阈值边界 0→empty / 默认 1→F,2→T / 24键 24→F,25→T",
+        (not ok0) and c0 == "pcb_step_empty" and (not ok_d1) and ok_d2 and (not ok_k24) and ok_k25,
+        f"0:{c0}, def(1,2):({ok_d1},{ok_d2}), 24k(24,25):({ok_k24},{ok_k25})")
+
+    ok = True
+    for name, cond, detail in cases:
+        print(("  ✓ " if cond else "  ✗ ") + name + (" → " + detail if detail else ""))
+        ok = ok and cond
+    print(f"selftest {'全部通过' if ok else '有失败'}（{len(cases)} 例）")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--selftest", action="store_true")
+    ns = ap.parse_args()
+    if ns.selftest:
+        sys.exit(selftest())
+    print("请在 FreeCAD 中调用 verify(...)，或运行 --selftest 执行守卫自测。")
+    sys.exit(2)

@@ -614,8 +614,10 @@ J1_FANOUT_MAX_STUB = max(J1_FANOUT_ROLE.values())  # 70：布局脚本 pcb_layou
 #   内层铜 t=0.5984 mil（0.0152 mm），Core Er=4.6 —— 叠层取嘉立创公布的 JLC04161H-7628。
 #   （工程 getStackup() 原样输出判定不可用：Dielectric2/3=0.0118 mm 物理上不成立，已留证 pcb_stackup_raw.json。）
 #
-# 线宽/线距（diff_impedance.py 计算，见 examples/keyboard/evidence/ 阻抗记录）：
-#   w=13.5 mil / s=6.5 mil / 中心距 20.0 mil → Zdiff=90.93 Ω（+1.03%），Z0=59.67 Ω。
+# 线宽/线距（【2026-12-13 复审证伪提醒】）：
+#   当前保持 13.5/6.5 mil（中心距 20.0 mil），未改动（待板厂复算及 ECR-006 用户拍板）。
+#   原记录「Zdiff=90.93 Ω（+1.03%）」系 diff_impedance.py 误用对称带状线公式（h2/h1=5.18>3）的假结论，已废弃；
+#   2D 准静态场求解实测约 68.4–68.5 Ω（同层地净距 0.25654 mm），90 Ω 候选为 9/11 mil（≈90.0 Ω）或 8.5/11.5 mil（≈92.8 Ω）。
 #   嘉立创 4 层板常规能力 3.5 mil 线宽/线距，不加价（<6 mil 线宽/线隙才加价 20%）。
 #
 # 同层（本轮修正的既有错误）：

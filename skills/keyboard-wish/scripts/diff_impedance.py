@@ -10,24 +10,41 @@
       该原始输出已留证于 Temp/.../pcb_stackup_raw.json 并标注疑点，本脚本不采用。
     - 嘉立创阻抗页公布的 JLC04161H-7628（本工程 1.6mm 四层默认叠构）才是阻抗计算的依据。
 
-公式（IPC-2141A 边缘耦合微带线，工程近似，非场求解）：
-  Z0    = (87 / sqrt(Er + 1.41)) * ln(5.98h / (0.8w + t))            单端微带
-  Zdiff = 2 * Z0 * (1 - 0.48 * exp(-0.96 * s / h))                    边缘耦合差分
+公式与适用边界（IPC-2141A 工程近似，非场求解）：
+  1. 外层微带线（top）：
+     Z0    = (87 / sqrt(Er + 1.41)) * ln(5.98h / (0.8w + t))            单端微带
+     Zdiff = 2 * Z0 * (1 - 0.48 * exp(-0.96 * s / h))                    边缘耦合差分
+  2. 内层带状线（inner）：
+     Z0    = (60 / sqrt(Er)) * ln(1.9 * (h1 + h2 + t) / (0.8w + t))     仅适用于对称/弱非对称带状线
+     适用边界：近/远参考面介质厚度比 max(h1, h2) / min(h1, h2) <= 3.0（MAX_STRIPLINE_ASYM_RATIO）。
+     当 h2/h1 > 3.0 时，近参考面主导电容，把 h1 与 h2 直接相加会严重高估等效介质厚度与阻抗——
+     本脚本强制拒绝计算并返回退出码 1，须改用 2D 场求解器或板厂阻抗计算器。
   精度约 ±5~10%，最终以下单时的阻抗计算器/板厂工程确认与 TDR 实测为准。
+
+【2026-12-13 复审证伪记录（第 64 号教训）】：
+  - 此前对 JLC04161H-7628 Inner1（h1=8.1 mil，h2=41.93 mil，比值 5.18 > 3.0）误用对称带状线公式，
+    算出 w=13.5 mil / s=6.5 mil → Zdiff=90.93 Ω（+1.03%），该结论已证伪并废弃。
+  - 经 2D 准静态场求解独立复核（见 examples/keyboard/reviews/USB侧地与过孔复核更正_2026-12-13.md）：
+    Inner1 13.5/6.5 mil（同层地净距 0.25654 mm）实际约 68.42–68.52 Ω；
+    90 Ω 候选为 9/11 mil（≈89.89–90.02 Ω）或 8.5/11.5 mil（≈92.72–92.86 Ω），
+    最终线宽/线距须以板厂工程复算与 TDR 为准。
 
 用法：
   python diff_impedance.py --target 90 --layer top          # 外层（参考 Inner1）
-  python diff_impedance.py --target 90 --layer inner        # 内层带状线（参考相邻两层）
+  python diff_impedance.py --target 90 --layer inner        # 内层带状线（仅对称/弱非对称叠层允许）
   python diff_impedance.py --selftest
-退出码：0 找到解；1 无解（需改叠层）；2 输入错误。
+退出码：0 找到解；1 无解或公式不适用（需换叠层或改用 2D 场求解器）；2 输入错误。
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import math
 import sys
 
 MIL = 1 / 39.37007874015748
+MAX_STRIPLINE_ASYM_RATIO = 3.0    # 对称带状线公式 b=h1+h2+t 的最大允许参考面非对称比
 
 # ---- 嘉立创公布参数（来源：https://jlcpcb.com/hk/impedance/ ，2026-12-12 查证）----
 STACKUPS = {
@@ -41,10 +58,10 @@ STACKUPS = {
         # 官方原文（https://cart.jlcpcb.com/client/template/placeOrder/impedance.html）：
         #   "Use 7.1 mil as the thickness when the controlled impedance tracks are on top/bottom,
         #    use 8.1 mil when tracks are inside."
-        # 【2026-12-12 教训】内层带状线的近参考介质厚必须取 h_inner_mil(8.1)，不能取 h_outer_mil(7.1)。
-        #   曾有人拿 7.1 算出 Zdiff=90.29 Ω（+0.32%），比 8.1 的 90.93 Ω（+1.03%）「更接近 90」，
-        #   于是判定原记录要更正——**这是错的**：口径由厂商按「线在哪一层」规定，不由「哪个数更好看」决定。
-        #   本脚本 solve() 第 89 行对内层取 h_inner_mil 是对的，见 selftest E8/E9。
+        # 【2026-12-12 教训】内层介质厚口径必须取 h_inner_mil(8.1)，不能取 h_outer_mil(7.1)：
+        #   口径由厂商按「线在哪一层」规定，不由「哪个数更好看」决定（见 selftest E8/E9）。
+        # 【2026-12-13 补充】此前用对称带状线公式算出的 90.93 Ω（及 90.29 Ω）均已证伪废弃——
+        #   JLC04161H-7628 内层 h2/h1=41.93/8.1=5.18 > 3.0，不适用对称公式，现由适用边界守卫拦截。
         "h_outer_mil": 7.1, "h_inner_mil": 8.1,
     },
     "JLC04161H-3313": {
@@ -72,20 +89,58 @@ def zdiff_edge_coupled(w, s, h, t, er):
     return 2.0 * z0 * (1.0 - 0.48 * math.exp(-0.96 * s / h))
 
 
-def z0_stripline(w, h1, h2, t, er):
-    """非对称带状线单端阻抗（mil 输入）。IPC-2141A 近似。"""
+def check_stripline_applicability(h1: float, h2: float, max_ratio: float = MAX_STRIPLINE_ASYM_RATIO):
+    """检查对称带状线公式（b = h1 + h2 + t）的适用边界。
+
+    返回 (ok, ratio, reason)。当 max(h1, h2) / min(h1, h2) > max_ratio 时判定不适用。
+    """
+    if h1 <= 0 or h2 <= 0:
+        return False, float("inf"), f"参考面介质厚度必须为正（h1={h1}, h2={h2}）"
+    ratio = max(h1, h2) / min(h1, h2)
+    if ratio > max_ratio:
+        return (
+            False,
+            ratio,
+            f"近/远参考面厚度比 {ratio:.2f} > {max_ratio:.1f}（h1={h1:.2f}mil, h2={h2:.2f}mil），"
+            f"对称带状线公式 b=h1+h2+t 不适用，请改用 2D 场求解器或板厂阻抗计算器",
+        )
+    return True, ratio, ""
+
+
+def z0_stripline(w, h1, h2, t, er, *, max_asym_ratio=MAX_STRIPLINE_ASYM_RATIO):
+    """对称/弱非对称带状线单端阻抗（mil 输入）。IPC-2141A 近似。
+
+    注意：公式把 b = h1 + h2 + t 简单相加，仅在 max(h1, h2)/min(h1, h2) <= max_asym_ratio 时允许调用；
+    强非对称叠层（如 4 层板内层 h1=8.1 / h2=41.93 mil，比值 5.18）会抛出 ValueError。
+    """
+    if max_asym_ratio is not None:
+        ok, _ratio, reason = check_stripline_applicability(h1, h2, max_asym_ratio)
+        if not ok:
+            raise ValueError(reason)
     b = h1 + h2 + t
     return (60.0 / math.sqrt(er)) * math.log(1.9 * b / (0.8 * w + t))
 
 
-def zdiff_stripline(w, s, h1, h2, t, er):
-    """带状线差分阻抗（mil 输入）。"""
-    z0 = z0_stripline(w, h1, h2, t, er)
+def zdiff_stripline(w, s, h1, h2, t, er, *, max_asym_ratio=MAX_STRIPLINE_ASYM_RATIO):
+    """对称/弱非对称带状线差分阻抗（mil 输入）。强非对称时抛 ValueError。"""
+    z0 = z0_stripline(w, h1, h2, t, er, max_asym_ratio=max_asym_ratio)
     return 2.0 * z0 * (1.0 - 0.347 * math.exp(-2.9 * s / (h1 + h2)))
 
 
-def solve(target, layer, stackup_name=DEFAULT_STACKUP, w_lo=MIN_W_MIL, w_hi=30.0, step=0.01):
-    """在给定线宽范围内搜索使 Zdiff=target 的线距。返回候选列表（按线宽升序）。"""
+def solve(
+    target,
+    layer,
+    stackup_name=DEFAULT_STACKUP,
+    w_lo=MIN_W_MIL,
+    w_hi=30.0,
+    step=0.01,
+    max_asym_ratio=MAX_STRIPLINE_ASYM_RATIO,
+):
+    """在给定线宽范围内搜索使 Zdiff=target 的线距。返回候选列表（按线宽升序）。
+
+    内层带状线分支会先检查参考面非对称比：若 max(h1, h2)/min(h1, h2) > max_asym_ratio，
+    拒绝套用对称公式并返回空列表 []。
+    """
     sp = STACKUPS[stackup_name]
     t = sp["outer_cu_mm"] / MIL if layer == "top" else sp["inner_cu_mm"] / MIL
     er = sp["prepreg_er"] if layer == "top" else sp["core_er"]
@@ -95,7 +150,11 @@ def solve(target, layer, stackup_name=DEFAULT_STACKUP, w_lo=MIN_W_MIL, w_hi=30.0
     else:
         h1 = sp["h_inner_mil"]
         h2 = sp["core_mm"] / MIL
-        fn = lambda w, s: zdiff_stripline(w, s, h1, h2, t, er)
+        if max_asym_ratio is not None:
+            ok, _ratio, _reason = check_stripline_applicability(h1, h2, max_asym_ratio)
+            if not ok:
+                return []
+        fn = lambda w, s: zdiff_stripline(w, s, h1, h2, t, er, max_asym_ratio=max_asym_ratio)
     out = []
     w = w_lo
     while w <= w_hi:
@@ -112,8 +171,13 @@ def solve(target, layer, stackup_name=DEFAULT_STACKUP, w_lo=MIN_W_MIL, w_hi=30.0
             else:
                 hi = mid
         s = (lo + hi) / 2
+        z0_val = (
+            z0_microstrip(w, h, t, er)
+            if layer == "top"
+            else z0_stripline(w, h1, h2, t, er, max_asym_ratio=max_asym_ratio)
+        )
         out.append({"w_mil": round(w, 2), "s_mil": round(s, 2),
-                    "zdiff": round(fn(w, s), 2), "z0": round(z0_microstrip(w, h if layer == "top" else h1, t, er), 2) if layer == "top" else round(z0_stripline(w, h1, h2, t, er), 2)})
+                    "zdiff": round(fn(w, s), 2), "z0": round(z0_val, 2)})
         w += step
     return out
 
@@ -154,57 +218,86 @@ def selftest() -> int:
             f"7628 最窄 {w7628}mil vs 3313 最窄 {w3313}mil")
     else:
         chk("E6 变异 3313 叠层 90Ω 需更窄线（PP 更薄）", False, "某叠层无解")
-    # 变异：内层（带状线，介质厚得多）90Ω 需明显更窄的线
-    # E7：内层带状线上下都有参考平面（b = PP + 芯板 1.065mm ≈ 50mil），单位长度电容更大、
-    #   阻抗更低 → 要达到同样的 90Ω 必须用【更宽】的线。初版期望写成「更窄」是错的。
-    sin = solve(90.0, "inner")
-    if sin and s7628:
-        w_in, w_out = min(x["w_mil"] for x in sin), min(x["w_mil"] for x in s7628)
-        chk("E7 变异 内层带状线 90Ω 需更宽线（上下参考面，阻抗更低）", w_in > w_out,
-            f"内层最窄 {w_in}mil vs 外层最窄 {w_out}mil")
-    else:
-        chk("E7 变异 内层带状线 90Ω 需更宽线（上下参考面，阻抗更低）", False, "内层无解")
-
-    # E8/E9：内层口径守卫（2026-12-12 教训，见 STACKUPS 注释）
-    #   E8 正例：solve("inner") 必须用 h_inner_mil —— 用板厂内层解出的 90Ω 线距，
-    #            反代回 zdiff_stripline 复算必须落回 90Ω（自洽即证明 h1 口径与 solve 一致）。
-    #   E9 反向变异（**运行时字段守卫，哨兵法**）：把 h_inner_mil/h_outer_mil 临时换成两个可区分的
-    #            哨兵值（30.0 / 1.0）再跑 solve("inner")，看它解出的线距反代回哪个哨兵才是 90Ω。
-    #   【为什么不用真实值做数值守卫】实测 h1 8.1→7.1 只让 Zdiff 偏低 **0.71%**，远在 ±5% 容差内——
-    #     带状线 h2=41.93mil 远大于 h1，h1 的影响被稀释，纯数值断言**根本抓不住**这个口径错误。
-    #     这正是当初误判「90.29Ω 比 90.93Ω 更准」的根因：错的口径恰好落在容差内，看起来更像对的。
-    #     教训：**当错误的后果落在容差内时，守卫必须查「实现用了哪个字段」，而不是查结果数值**。
+    # E7–E9：在对称/弱非对称临时叠层上验证内层物理方向与字段口径守卫
+    #   （真实 JLC04161H-7628 的 h2/h1=5.18 > 3.0 会被 E10 适用边界守卫拒绝，故此处临时把 core_mm 设为 0.30mm≈11.81mil）
     sp = STACKUPS[DEFAULT_STACKUP]
-    t_in, h2_in, er_in = sp["inner_cu_mm"] / MIL, sp["core_mm"] / MIL, sp["core_er"]
-    if sin:
-        cand = min((x for x in sin if x["s_mil"] >= PRACTICAL_MIN_MIL), key=lambda v: v["w_mil"], default=sin[0])
-        w_c, s_c = cand["w_mil"], cand["s_mil"]
-        z_ok = zdiff_stripline(w_c, s_c, sp["h_inner_mil"], h2_in, t_in, er_in)
-        z_bad = zdiff_stripline(w_c, s_c, sp["h_outer_mil"], h2_in, t_in, er_in)
-        chk("E8 内层 solve 用 h_inner_mil（反代复算回到 90Ω）", abs(z_ok - 90.0) < 0.5,
-            f"w={w_c}/s={s_c} 复算 {z_ok:.2f}Ω")
-        chk("E9a 事实记录 真实 h1 8.1→7.1 仅偏 0.71%（落在 ±5% 内 → 数值守卫抓不住）",
-            0.0 < (z_ok - z_bad) / z_ok < 0.05,
-            f"h1=8.1→{z_ok:.2f}Ω  h1=7.1→{z_bad:.2f}Ω  偏低 {(z_ok - z_bad) / z_ok * 100:.2f}%")
-        keep = (sp["h_inner_mil"], sp["h_outer_mil"])
-        sp["h_inner_mil"], sp["h_outer_mil"] = 30.0, 1.0
-        try:
+    t_in, er_in = sp["inner_cu_mm"] / MIL, sp["core_er"]
+    keep_all = (sp["core_mm"], sp["h_inner_mil"], sp["h_outer_mil"])
+    sp["core_mm"] = 0.30   # h2 ≈ 11.81 mil，与 h1=8.1 mil 之比 1.46 <= 3.0（合法弱非对称）
+    try:
+        h2_sym = sp["core_mm"] / MIL
+        sin = solve(90.0, "inner")
+        # E7：带状线介质总厚 b = h1+h2 = 19.91 mil（大于外层 h=7.1 mil），但同时有双参考面，
+        #   检验的是合法弱非对称叠层下求解器能收敛到 90Ω
+        chk("E7 弱非对称内层（h2/h1=1.46≤3）90Ω 有解且收敛",
+            bool(sin) and all(abs(x["zdiff"] - 90.0) < 0.5 for x in sin),
+            f"{len(sin)} 个候选" if sin else "无解")
+        if sin:
+            cand = min((x for x in sin if x["s_mil"] >= PRACTICAL_MIN_MIL), key=lambda v: v["w_mil"], default=sin[0])
+            w_c, s_c = cand["w_mil"], cand["s_mil"]
+            z_ok = zdiff_stripline(w_c, s_c, sp["h_inner_mil"], h2_sym, t_in, er_in)
+            chk("E8 内层 solve 用 h_inner_mil（反代复算回到 90Ω）", abs(z_ok - 90.0) < 0.5,
+                f"w={w_c}/s={s_c} 复算 {z_ok:.2f}Ω")
+            # E9 反向变异（运行时字段守卫，哨兵法）：h_inner=12.0 vs h_outer=6.0（均满足与 h2=11.81 的非对称比 <=3）
+            sp["h_inner_mil"], sp["h_outer_mil"] = 12.0, 6.0
             sent = solve(90.0, "inner")
             if sent:
                 c2 = sent[0]
-                z_sent_in = zdiff_stripline(c2["w_mil"], c2["s_mil"], 30.0, h2_in, t_in, er_in)
-                z_sent_out = zdiff_stripline(c2["w_mil"], c2["s_mil"], 1.0, h2_in, t_in, er_in)
+                z_sent_in = zdiff_stripline(c2["w_mil"], c2["s_mil"], 12.0, h2_sym, t_in, er_in)
+                z_sent_out = zdiff_stripline(c2["w_mil"], c2["s_mil"], 6.0, h2_sym, t_in, er_in)
                 chk("E9 变异 内层误取 h_outer_mil 会被哨兵守卫抓住（solve 实际取 h_inner_mil）",
                     abs(z_sent_in - 90.0) < 0.5 and abs(z_sent_out - 90.0) > 1.0,
                     f"哨兵 w={c2['w_mil']}/s={c2['s_mil']}：按 h_inner 复算 {z_sent_in:.2f}Ω / 按 h_outer 复算 {z_sent_out:.2f}Ω")
             else:
                 chk("E9 变异 内层误取 h_outer_mil 会被哨兵守卫抓住（solve 实际取 h_inner_mil）", False, "哨兵下无解")
-        finally:
-            sp["h_inner_mil"], sp["h_outer_mil"] = keep
-    else:
-        chk("E8 内层 solve 用 h_inner_mil（反代复算回到 90Ω）", False, "内层无解")
-        chk("E9a 事实记录 真实 h1 8.1→7.1 仅偏 0.71%（落在 ±5% 内 → 数值守卫抓不住）", False, "内层无解")
-        chk("E9 变异 内层误取 h_outer_mil 会被哨兵守卫抓住（solve 实际取 h_inner_mil）", False, "内层无解")
+        else:
+            chk("E8 内层 solve 用 h_inner_mil（反代复算回到 90Ω）", False, "内层无解")
+            chk("E9 变异 内层误取 h_outer_mil 会被哨兵守卫抓住（solve 实际取 h_inner_mil）", False, "内层无解")
+    finally:
+        sp["core_mm"], sp["h_inner_mil"], sp["h_outer_mil"] = keep_all
+
+    # E10–E13：公式适用边界守卫（2026-12-13 第 64 号教训：对称带状线公式禁止用于 h2/h1 > 3.0）
+    s7628_in = solve(90.0, "inner", "JLC04161H-7628")
+    s3313_in = solve(90.0, "inner", "JLC04161H-3313")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc_inner = main(["--target", "90", "--layer", "inner", "--stackup", "JLC04161H-7628"])
+    direct_raised = False
+    try:
+        z0_stripline(13.5, sp["h_inner_mil"], sp["core_mm"] / MIL, t_in, er_in)
+    except ValueError:
+        direct_raised = True
+    chk("E10 正例 真实 7628(比 5.18)/3313(比 11.07) 内层必须被适用边界守卫拒绝（rc=1）",
+        (not s7628_in) and (not s3313_in) and rc_inner == 1 and direct_raised and ("不适用" in buf.getvalue()),
+        f"7628_len={len(s7628_in)}, 3313_len={len(s3313_in)}, rc={rc_inner}, direct_ValueError={direct_raised}")
+
+    # E11 反向变异：把真实 7628 的 core_mm 临时改小使 h2/h1 <= 3 → 必须放行（证明不是写死拒绝所有内层）
+    keep_core = sp["core_mm"]
+    sp["core_mm"] = 0.45   # h2 ≈ 17.72 mil，ratio = 2.19 <= 3.0
+    try:
+        buf_ok = io.StringIO()
+        with contextlib.redirect_stdout(buf_ok):
+            rc_sym = main(["--target", "90", "--layer", "inner", "--stackup", "JLC04161H-7628"])
+        chk("E11 反向变异 core_mm=0.45mm(比 2.19≤3) 内层应放行并返回 rc=0",
+            rc_sym == 0, f"rc={rc_sym}")
+    finally:
+        sp["core_mm"] = keep_core
+
+    # E12 反向变异（守卫失效对照）：放宽 max_asym_ratio=10.0 后真实 7628 会放出假解（复现 90.93Ω 假结论），
+    #   证明 E10 是适用边界守卫真实拦截，而非无解巧合
+    s_bypass = solve(90.0, "inner", "JLC04161H-7628", max_asym_ratio=10.0)
+    z_fake = zdiff_stripline(13.5, 6.5, sp["h_inner_mil"], sp["core_mm"] / MIL, t_in, er_in, max_asym_ratio=10.0)
+    chk("E12 反向变异 拆除守卫(max_asym_ratio=10)会放出假解并复现 90.93Ω 误算",
+        bool(s_bypass) and abs(z_fake - 90.93) < 0.2,
+        f"拆除守卫候选={len(s_bypass)}，13.5/6.5 误算={z_fake:.2f}Ω（2D 真实约 68.4Ω）")
+
+    # E13 阈值边界：恰好 3.0 放行，3.01 拒绝，非正数拒绝
+    ok_at, _, _ = check_stripline_applicability(8.0, 24.0)
+    ok_over, _, _ = check_stripline_applicability(8.0, 24.08)
+    ok_zero, _, _ = check_stripline_applicability(0.0, 10.0)
+    chk("E13 阈值边界 ratio=3.0 放行 / 3.01 拒绝 / h1<=0 拒绝",
+        ok_at and (not ok_over) and (not ok_zero),
+        f"3.0→{ok_at}, 3.01→{ok_over}, 0→{ok_zero}")
 
     ok = True
     for name, cond, detail in cases:
@@ -229,6 +322,11 @@ def main(argv=None) -> int:
           f"芯板 {sp['core_mm']}mm Er={sp['core_er']} | 阻焊 Er={sp['mask_er']}")
     print(f"  受控阻抗线介质厚：外层 {sp['h_outer_mil']}mil / 内层 {sp['h_inner_mil']}mil（下单页注明值）")
     print(f"目标 {ns.target} Ω，{'外层微带（参考 Inner1）' if ns.layer == 'top' else '内层带状线'}：")
+    if ns.layer == "inner":
+        ok_app, _ratio, reason = check_stripline_applicability(sp["h_inner_mil"], sp["core_mm"] / MIL)
+        if not ok_app:
+            print(f"  ✗ 拒绝计算：{reason}")
+            return 1
     sols = solve(ns.target, ns.layer, ns.stackup)
     if not sols:
         print("  ✗ 在 3.5–30 mil 线宽内无解（需换叠层）")
