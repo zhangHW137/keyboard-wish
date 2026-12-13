@@ -1,0 +1,199 @@
+{
+  "zip_path": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_rev1\\fab\\KWB_Gerber",
+  "via_count_drl": 90,
+  "gtp_check": {
+    "n_vias": 90,
+    "n_flashes": 122,
+    "n_regions": 42,
+    "drill_intersect_count": 0,
+    "center_inside_count": 0,
+    "min_drill_to_opening_mm": 0.1313,
+    "drill_hits": [],
+    "closest_5": [
+      {
+        "clr_mm": 0.1313,
+        "x_mm": 134.62,
+        "y_mm": 41.148,
+        "x_mil": 5300.0,
+        "y_mil": 1620.0
+      },
+      {
+        "clr_mm": 0.1366,
+        "x_mm": 131.549,
+        "y_mm": 36.576,
+        "x_mil": 5179.1,
+        "y_mil": 1440.0
+      },
+      {
+        "clr_mm": 0.1373,
+        "x_mm": 134.62,
+        "y_mm": 36.576,
+        "x_mil": 5300.0,
+        "y_mil": 1440.0
+      },
+      {
+        "clr_mm": 0.1618,
+        "x_mm": 139.014,
+        "y_mm": 13.487,
+        "x_mil": 5473.0,
+        "y_mil": 531.0
+      },
+      {
+        "clr_mm": 0.1702,
+        "x_mm": 161.239,
+        "y_mm": 60.477,
+        "x_mil": 6348.0,
+        "y_mil": 2381.0
+      }
+    ]
+  },
+  "gts_check": {
+    "n_vias": 90,
+    "n_flashes": 282,
+    "n_regions": 4,
+    "drill_intersect_count": 0,
+    "center_inside_count": 0,
+    "min_drill_to_opening_mm": 0.0462,
+    "drill_hits": [],
+    "closest_5": [
+      {
+        "clr_mm": 0.0462,
+        "x_mm": 129.794,
+        "y_mm": 25.908,
+        "x_mil": 5110.0,
+        "y_mil": 1020.0
+      },
+      {
+        "clr_mm": 0.0805,
+        "x_mm": 134.62,
+        "y_mm": 41.148,
+        "x_mil": 5300.0,
+        "y_mil": 1620.0
+      },
+      {
+        "clr_mm": 0.0865,
+        "x_mm": 134.62,
+        "y_mm": 36.576,
+        "x_mil": 5300.0,
+        "y_mil": 1440.0
+      },
+      {
+        "clr_mm": 0.1366,
+        "x_mm": 131.549,
+        "y_mm": 36.576,
+        "x_mil": 5179.1,
+        "y_mil": 1440.0
+      },
+      {
+        "clr_mm": 0.1495,
+        "x_mm": 163.984,
+        "y_mm": 16.046,
+        "x_mil": 6456.05,
+        "y_mil": 631.75
+      }
+    ]
+  },
+  "gbs_check": {
+    "n_vias": 90,
+    "n_flashes": 124,
+    "n_regions": 0,
+    "drill_intersect_count": 0,
+    "center_inside_count": 0,
+    "min_drill_to_opening_mm": 2.0862,
+    "drill_hits": [],
+    "closest_5": [
+      {
+        "clr_mm": 2.0862,
+        "x_mm": 112.014,
+        "y_mm": 10.668,
+        "x_mil": 4410.0,
+        "y_mil": 420.0
+      },
+      {
+        "clr_mm": 2.4679,
+        "x_mm": 15.494,
+        "y_mm": 3.81,
+        "x_mil": 610.0,
+        "y_mil": 150.0
+      },
+      {
+        "clr_mm": 3.3641,
+        "x_mm": 160.749,
+        "y_mm": 66.838,
+        "x_mil": 6328.7,
+        "y_mil": 2631.4
+      },
+      {
+        "clr_mm": 3.6258,
+        "x_mm": 161.925,
+        "y_mm": 65.151,
+        "x_mil": 6375.0,
+        "y_mil": 2565.0
+      },
+      {
+        "clr_mm": 3.7892,
+        "x_mm": 159.25,
+        "y_mm": 66.076,
+        "x_mil": 6269.7,
+        "y_mil": 2601.4
+      }
+    ]
+  },
+  "usb_inner1_check": {
+    "trunks": [
+      {
+        "x_mm": 164.9882,
+        "x_mil": 6495.6,
+        "y1_mm": 29.718,
+        "y2_mm": 65.532,
+        "len_mm": 35.814,
+        "w_mm": 0.2286,
+        "w_mil": 9.0
+      },
+      {
+        "x_mm": 165.4962,
+        "x_mil": 6515.6,
+        "y1_mm": 30.988,
+        "y2_mm": 65.742,
+        "len_mm": 34.754,
+        "w_mm": 0.2286,
+        "w_mil": 9.0
+      }
+    ],
+    "spacing": {
+      "pitch_mm": 0.508,
+      "pitch_mil": 20.0,
+      "gap_mm": 0.2794,
+      "gap_mil": 11.0,
+      "coplanar_gnd_left_mm": 0.2565,
+      "coplanar_gnd_right_mm": 0.2566
+    },
+    "return_via_dist": {
+      "J1_DP_1": {
+        "nearest_other_via_mm": 1.116,
+        "nearest_other_via_mil": 43.9
+      },
+      "J1_DP_2": {
+        "nearest_other_via_mm": 1.73,
+        "nearest_other_via_mil": 68.1
+      },
+      "J1_DN_1": {
+        "nearest_other_via_mm": 2.013,
+        "nearest_other_via_mil": 79.3
+      },
+      "J1_DN_2": {
+        "nearest_other_via_mm": 2.056,
+        "nearest_other_via_mil": 80.9
+      },
+      "R2_DP": {
+        "nearest_other_via_mm": 1.031,
+        "nearest_other_via_mil": 40.6
+      },
+      "R3_DN": {
+        "nearest_other_via_mm": 1.026,
+        "nearest_other_via_mil": 40.4
+      }
+    }
+  },
+  "all_pass": true
+}
