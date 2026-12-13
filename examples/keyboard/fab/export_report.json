@@ -1,20 +1,20 @@
 {
- "generated_at": "2026-12-08T17:59:05",
+ "generated_at": "2026-12-13T14:36:03",
  "project_dir": "D:\\OneDrive\\Desktop\\00.dianzi\\会计键盘-v1",
  "project_fingerprint": {
-  "会计键盘-v1.eprj3": "c8c2fb7a34e8c7915726e8445a8888ea",
-  "pcb/PCB1.epcb2": "20d781e415be1caf7e0fc29f2eab61f5"
+  "会计键盘-v1.eprj3": "98b046477534d0373391165fc7f48eb9",
+  "pcb/PCB1.epcb2": "1cf899772c6215a4c7da73f160ca3477"
  },
- "out_dir": "examples\\keyboard\\fab",
+ "out_dir": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official",
  "n_copper_expect": 4,
- "ok": false,
- "session": "998a699b-5e9d-4e9b-9a2f-883a4386daa9",
+ "ok": true,
+ "session": "dea10be2-51d0-4dd1-91f4-4330f523d8bf",
  "pcb_active": {
   "ok": true,
-  "tabId": "e0d72c0b74e56bf1@268bcaa7ba141b30af0e5ec4bcdc293f440de4e5393d9462a7f7d795fb2c56cd",
+  "tabId": "e0d72c0b74e56bf1@9b531aabe6bcb1b3a0e8de8965beb3e511daaf7c155deba37a4984b09f0bf1c5",
   "uuid": "e0d72c0b74e56bf1",
   "activated": true,
-  "comps": 64,
+  "comps": 69,
   "waitedMs": 4000
  },
  "eda": {
@@ -27,17 +27,17 @@
   "gerber": {
    "name": "KWB_Gerber",
    "type": "application/zip",
-   "size": 276086
+   "size": 248752
   },
   "bom": {
    "name": "KWB_BOM.csv",
    "type": "text/csv",
-   "size": 2508
+   "size": 2792
   },
   "pnp": {
    "name": "KWB_PickAndPlace",
    "type": "text/csv",
-   "size": 26682
+   "size": 28262
   },
   "comps": [
    {
@@ -71,6 +71,13 @@
    {
     "d": "C5",
     "supplierId": "C1711",
+    "addIntoBom": true,
+    "fp": "C0805",
+    "layer": 1
+   },
+   {
+    "d": "C6",
+    "supplierId": "C15850",
     "addIntoBom": true,
     "fp": "C0805",
     "layer": 1
@@ -258,6 +265,13 @@
     "layer": 1
    },
    {
+    "d": "Q1",
+    "supplierId": "C20917",
+    "addIntoBom": true,
+    "fp": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+    "layer": 1
+   },
+   {
     "d": "R1",
     "supplierId": "C17414",
     "addIntoBom": true,
@@ -266,21 +280,21 @@
    },
    {
     "d": "R2",
-    "supplierId": "C17414",
+    "supplierId": "C17561",
     "addIntoBom": true,
     "fp": "R0805",
     "layer": 1
    },
    {
     "d": "R3",
-    "supplierId": "C17414",
+    "supplierId": "C17561",
     "addIntoBom": true,
     "fp": "R0805",
     "layer": 1
    },
    {
     "d": "R4",
-    "supplierId": "C25270",
+    "supplierId": "C17507",
     "addIntoBom": true,
     "fp": "R0805",
     "layer": 1
@@ -295,6 +309,13 @@
    {
     "d": "R6",
     "supplierId": "C27834",
+    "addIntoBom": true,
+    "fp": "R0805",
+    "layer": 1
+   },
+   {
+    "d": "R7",
+    "supplierId": "C17414",
     "addIntoBom": true,
     "fp": "R0805",
     "layer": 1
@@ -468,6 +489,20 @@
     "layer": 1
    },
    {
+    "d": "TP1",
+    "supplierId": "",
+    "addIntoBom": false,
+    "fp": "Test-Point-0.5mm",
+    "layer": 1
+   },
+   {
+    "d": "TP2",
+    "supplierId": "",
+    "addIntoBom": false,
+    "fp": "Test-Point-0.5mm",
+    "layer": 1
+   },
+   {
     "d": "U1",
     "supplierId": "C2913202",
     "addIntoBom": true,
@@ -476,52 +511,52 @@
    },
    {
     "d": "U2",
-    "supplierId": "C82942",
+    "supplierId": "C6186",
     "addIntoBom": true,
-    "fp": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BL",
+    "fp": "SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR",
     "layer": 1
    },
    {
     "d": "U3",
-    "supplierId": "C152631",
+    "supplierId": "C2678522",
     "addIntoBom": true,
-    "fp": "SC-74-6_L2.9-W1.6-P0.95-LS2.5-BL",
+    "fp": "SOT-26_L3.0-W1.6-P0.95-LS2.8-BL",
     "layer": 1
    }
   ]
  },
- "n_comps": 64,
+ "n_comps": 69,
  "files": {
   "gerber": {
-   "path": "examples\\keyboard\\fab\\KWB_Gerber",
+   "path": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_Gerber",
    "exists": true,
-   "bytes": 276086,
-   "eda_size": 276086,
+   "bytes": 248752,
+   "eda_size": 248752,
    "size_match": true,
-   "md5": "9b9f944883b947430c76772305500f51",
+   "md5": "29108196315ef5b4e4ca3c8c9a2a2534",
    "mime": "application/zip"
   },
   "bom": {
-   "path": "examples\\keyboard\\fab\\KWB_BOM.csv",
+   "path": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_BOM.csv",
    "exists": true,
-   "bytes": 2508,
-   "eda_size": 2508,
+   "bytes": 2792,
+   "eda_size": 2792,
    "size_match": true,
-   "md5": "262b9785c5968b474a1c7f929d058432",
+   "md5": "8ff22ee44cbe2144f5f1d8e36a608bf8",
    "mime": "text/csv"
   },
   "pnp": {
-   "path": "examples\\keyboard\\fab\\KWB_PickAndPlace.csv",
+   "path": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_PickAndPlace.csv",
    "exists": true,
-   "bytes": 26682,
-   "eda_size": 26682,
+   "bytes": 28262,
+   "eda_size": 28262,
    "size_match": true,
-   "md5": "2c42c5582dc0f04fc821f9185bdb52e2",
+   "md5": "03630ee8b4dbcaaf014a59a25c20b132",
    "mime": "text/csv"
   }
  },
  "gerber": {
-  "file": "examples\\keyboard\\fab\\KWB_Gerber",
+  "file": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_Gerber",
   "ok": true,
   "members": [
    "Gerber_TopLayer.GTL",
@@ -560,7 +595,7 @@
   "n_copper_expect": 4
  },
  "bom": {
-  "file": "examples\\keyboard\\fab\\KWB_BOM.csv",
+  "file": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_BOM.csv",
   "encoding": "utf-16",
   "header": [
    "No.",
@@ -574,53 +609,46 @@
    "Supplier Part",
    "Supplier"
   ],
-  "n_rows": 12,
-  "n_comps_in_bom": 64,
-  "n_lcsc_in_bom_rows": 12,
-  "n_lcsc_on_board": 12,
+  "n_rows": 14,
+  "n_comps_in_bom": 67,
+  "n_lcsc_in_bom_rows": 14,
+  "n_lcsc_on_board": 14,
   "qty_by_lcsc_bom": {
-   "C152631": 1,
-   "C15850": 2,
+   "C15850": 3,
    "C165948": 1,
    "C1711": 3,
-   "C17414": 3,
-   "C25270": 1,
+   "C17414": 2,
+   "C17507": 1,
+   "C17561": 2,
+   "C20917": 1,
+   "C2678522": 1,
    "C27834": 2,
    "C2892570": 24,
    "C2913202": 1,
    "C3316924": 24,
-   "C82942": 1,
+   "C6186": 1,
    "C9900183751": 1
   },
   "qty_by_lcsc_board": {
-   "C152631": 1,
-   "C15850": 2,
+   "C15850": 3,
    "C165948": 1,
    "C1711": 3,
-   "C17414": 3,
-   "C25270": 1,
+   "C17414": 2,
+   "C17507": 1,
+   "C17561": 2,
+   "C20917": 1,
+   "C2678522": 1,
    "C27834": 2,
    "C2892570": 24,
    "C2913202": 1,
    "C3316924": 24,
-   "C82942": 1,
+   "C6186": 1,
    "C9900183751": 1
   },
   "designators_match": true,
   "bom_check": {
-   "ok": false,
-   "issues": [
-    {
-     "kind": "qty",
-     "lcsc": "C17414",
-     "detail": "计划 1 颗，板上 3 颗: ['R1', 'R2', 'R3']"
-    },
-    {
-     "kind": "missing",
-     "lcsc": "C17513",
-     "detail": "计划要 2 颗，板上 0 颗"
-    }
-   ],
+   "ok": true,
+   "issues": [],
    "board_by_lcsc": {
     "C1711": [
      "C1",
@@ -629,7 +657,8 @@
     ],
     "C15850": [
      "C3",
-     "C4"
+     "C4",
+     "C6"
     ],
     "C2892570": [
      "D00",
@@ -663,12 +692,18 @@
     "C9900183751": [
      "LCD1"
     ],
+    "C20917": [
+     "Q1"
+    ],
     "C17414": [
      "R1",
+     "R7"
+    ],
+    "C17561": [
      "R2",
      "R3"
     ],
-    "C25270": [
+    "C17507": [
      "R4"
     ],
     "C27834": [
@@ -701,76 +736,58 @@
      "SW34",
      "SW35"
     ],
+    "(none)": [
+     "TP1",
+     "TP2"
+    ],
     "C2913202": [
      "U1"
     ],
-    "C82942": [
+    "C6186": [
      "U2"
     ],
-    "C152631": [
+    "C2678522": [
      "U3"
     ]
    },
    "planned": {
     "C2913202": 1,
     "C165948": 1,
-    "C82942": 1,
-    "C152631": 1,
-    "C25270": 1,
+    "C6186": 1,
+    "C2678522": 1,
+    "C17507": 1,
+    "C20917": 1,
+    "C17414": 2,
     "C2892570": 24,
     "C1711": 3,
-    "C15850": 2,
-    "C17414": 1,
-    "C17513": 2,
+    "C15850": 3,
+    "C17561": 2,
     "C27834": 2,
     "C3316924": 24,
     "C9900183751": 1
    }
   },
-  "issues": [
-   {
-    "kind": "qty",
-    "lcsc": "C17414",
-    "detail": "计划 1 颗，板上 3 颗: ['R1', 'R2', 'R3']"
-   },
-   {
-    "kind": "missing",
-    "lcsc": "C17513",
-    "detail": "计划要 2 颗，板上 0 颗"
-   }
-  ],
-  "ok": false
+  "issues": [],
+  "ok": true
  },
  "pnp": {
-  "file": "examples\\keyboard\\fab\\KWB_PickAndPlace.csv",
+  "file": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_PickAndPlace.csv",
   "encoding": "utf-16",
-  "n_rows": 64,
-  "n_comps": 64,
+  "n_rows": 69,
+  "n_comps": 69,
   "missing_in_file": [],
   "extra_in_file": [],
   "layers": {
-   "T": 64
+   "T": 69
   },
   "unit": "mm",
   "ok": true
  },
- "bom_issues": [
-  {
-   "kind": "qty",
-   "lcsc": "C17414",
-   "detail": "计划 1 颗，板上 3 颗: ['R1', 'R2', 'R3']"
-  },
-  {
-   "kind": "missing",
-   "lcsc": "C17513",
-   "detail": "计划要 2 颗，板上 0 颗"
-  }
- ],
+ "bom_issues": [],
  "checks": {
   "gerber": true,
-  "bom": false,
+  "bom": true,
   "pnp": true,
   "files": true
- },
- "recheck_note": "gerber 段于 2026-12-08 用修正后的 DRILL_RE（去掉 .TXT$）重算；文件未重新导出"
+ }
 }

@@ -1,0 +1,48 @@
+{
+  "zip": "KWB_Gerber",
+  "vias": 85,
+  "gtp_hits": 23,
+  "gtp_in": 11,
+  "gts_hits": 23,
+  "gts_in": 12,
+  "gbs_hits": 0,
+  "usb_w_mil": [
+    13.5,
+    13.5
+  ],
+  "usb_spacing": {
+    "pitch_mm": 0.508,
+    "pitch_mil": 20.0,
+    "gap_mm": 0.1651,
+    "gap_mil": 6.5,
+    "coplanar_gnd_left_mm": 0.2565,
+    "coplanar_gnd_right_mm": 0.2566
+  },
+  "return_vias": {
+    "J1_DP_1": {
+      "nearest_other_via_mm": 5.336,
+      "nearest_other_via_mil": 210.1
+    },
+    "J1_DP_2": {
+      "nearest_other_via_mm": 5.143,
+      "nearest_other_via_mil": 202.5
+    },
+    "J1_DN_1": {
+      "nearest_other_via_mm": 5.967,
+      "nearest_other_via_mil": 234.9
+    },
+    "J1_DN_2": {
+      "nearest_other_via_mm": 5.878,
+      "nearest_other_via_mil": 231.4
+    },
+    "R2_DP": {
+      "nearest_other_via_mm": 6.366,
+      "nearest_other_via_mil": 250.6
+    },
+    "R3_DN": {
+      "nearest_other_via_mm": 10.985,
+      "nearest_other_via_mil": 432.5
+    }
+  },
+  "all_pass": false
+}

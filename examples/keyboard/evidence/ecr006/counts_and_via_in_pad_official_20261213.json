@@ -1,0 +1,10 @@
+{
+ "note": "EDA 侧只读探针：过孔中心是否落在无孔 SMD 焊盘矩形内（口径≠Gerber 开窗相交）",
+ "nLine": 412,
+ "nVia": 90,
+ "nPad": 286,
+ "nComp": 69,
+ "n_smd_rect_pads": 158,
+ "via_center_in_smd_rect": [],
+ "n_hits": 0
+}

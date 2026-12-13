@@ -1,0 +1,13 @@
+{
+ "note": "pcb_drc.py 汇总（DRC 前已刷新飞线）",
+ "refreshed": true,
+ "real_violations": 0,
+ "n_no_connection": 0,
+ "by_path": [],
+ "no_connection": [],
+ "rows": [],
+ "source_fingerprint": {
+  "PCB1.epcb2": "1cf899772c6215a4c7da73f160ca3477"
+ },
+ "project_dir": "D:/OneDrive/Desktop/00.dianzi/会计键盘-v1"
+}
