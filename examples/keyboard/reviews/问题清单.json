@@ -170,6 +170,57 @@
    "ecr": "ECR-004",
    "impact": "阻塞硬件装配（轴体装不进去）；第 50 号教训：2D 封装无铜投影 != 3D 机械无干涉；已由 ECR-004 方案 S5 (+9.525, 0, rot=270°) 解决，外壳 v4 实测零改动",
    "evidence": "reviews/ECR-004_二极管移至列间敞开带.md; evidence/ecr004_probe/"
+  },
+  {
+   "id": "I-018",
+   "title": "USB Inner1 差分阻抗 90.93Ω 为对称公式误用假结论（13.5/6.5 mil 实际约 68.4–68.5Ω）",
+   "found_by": "2026-12-13 投板复审 + USB 侧地更正复核 + 主 Agent 独立确认",
+   "severity": "high",
+   "status": "open",
+   "ecr": "ECR-006",
+   "impact": "diff_impedance.py 原用对称带状线公式 b=h1+h2+t（实际 h1=8.1 / h2=41.93 mil，比值 5.18 > 3.0）。守卫已落地（commit 0856bce）；2D 候选 9/11 mil（≈90.0Ω）或 8.5/11.5 mil（≈92.8Ω），待板厂工程复算与用户定案",
+   "evidence": "reviews/ECR005_布线后投板复审_2026-12-13.md; reviews/USB侧地与过孔复核更正_2026-12-13.md; reviews/ECR005_复审证据_20261213/usb_gap_recheck.py"
+  },
+  {
+   "id": "I-019",
+   "title": "外壳 v5 顶盖压 24 颗轴肩共 47.522 mm³（高差 0.106 mm；总干涉 49.523 mm³ / 144 solids）",
+   "found_by": "2026-12-13 大赛 v5 外壳复审（297-solid 完整 PCB STEP）+ 主 Agent 复算确认",
+   "severity": "high",
+   "status": "open",
+   "ecr": "ECR-006",
+   "impact": "此前 enclosure_verify_step.py 喂入 1-solid 裸板 STEP 得出 0 干涉假绿。实体完整性守卫已落地（commit 0856bce）；外壳改版（先打试片 vs 直接调 0.10–0.13 mm）待用户定案",
+   "evidence": "reviews/大赛v5外壳与PCB拐角复审_2026-12-13.md; reviews/ECR005_复审证据_20261213/case_step_check.txt; reviews/ECR005_复审证据_20261213/case_clashes.csv"
+  },
+  {
+   "id": "I-020",
+   "title": "23 个 GND 过孔落在 SMD 焊盘开窗内（GTP 相交 23/孔心落入 11；GTS 相交 23/孔心落入 21）",
+   "found_by": "2026-12-13 投板复审 + RoundRect 阻焊圆角外扩复核确认",
+   "severity": "high",
+   "status": "open",
+   "ecr": "ECR-006",
+   "impact": "普通工艺回流焊存在焊锡沿过孔流失与虚焊风险。移孔出焊盘或询价树脂塞孔电镀盖铜待用户定案",
+   "evidence": "reviews/ECR005_布线后投板复审_2026-12-13.md; reviews/USB侧地与过孔复核更正_2026-12-13.md; reviews/ECR005_复审证据_20261213/mask_recheck.csv"
+  },
+  {
+   "id": "I-021",
+   "title": "PCB 存在 2 处自由节点折返/锐角（BL_A Top 2.035 mm 178.57° 折返；COL0 Inner1 6 段悬空死环含 135° 内角）",
+   "found_by": "2026-12-13 PCB 拐角复审 + 主 Agent 坐标核查",
+   "severity": "medium",
+   "status": "closed",
+   "ecr": "ECR-006",
+   "impact": "已清理：BL_A 从 LCD1.3 中心竖直出线+45° 接出；COL0 删除 6 段无端点冗余死环；全板 404→397 段，重铺覆铜后官方真 DRC 0/0，自由节点 >90° 拐角归零",
+   "closed_by": "ECR-006 v1.0 (commits a1ecf07, 7c68a29; 2026-12-13)",
+   "evidence": "reviews/ECR005_复审证据_20261213/pcb_bends.csv; evidence/ecr006_bends/DRC_PCB_after_bends_fix.json"
+  },
+  {
+   "id": "I-022",
+   "title": "PCB 尚存 52 处自由节点 90° 直角（原 53 处，COL0 清理消 1 处；含 USB 8 处、ROW/COL/LCD 等低速 44 处）",
+   "found_by": "2026-12-13 PCB 拐角复审",
+   "severity": "low",
+   "status": "open",
+   "ecr": "ECR-006",
+   "impact": "USB 8 处拟随 I-018 改线宽一并改为双 45°；低速 44 处非阻塞项，是否优化待用户定案",
+   "evidence": "reviews/大赛v5外壳与PCB拐角复审_2026-12-13.md; reviews/ECR005_复审证据_20261213/pcb_bends.csv"
   }
  ],
  "not_closed": [
@@ -189,6 +240,10 @@
   "I-014",
   "I-015",
   "I-016",
-  "I-017"
+  "I-017",
+  "I-018",
+  "I-019",
+  "I-020",
+  "I-022"
  ]
 }
