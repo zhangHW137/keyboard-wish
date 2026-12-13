@@ -69,6 +69,47 @@ def build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=None):
     assert abs(seat_bot - z["case_floor_t"] - free) < 1e-6, "板托顶 − 地板顶 ≠ 板下净空间"
     need = z["below_pcb_deepest"] + z["below_pcb_reserve"]
     assert free >= need, ("板下净空间 < 实测最深 + 预留", free, need)
+
+    # ---- v6 新增：USB 后壁贯通让位与键区下沉的自洽断言 ----
+    # 为什么加（2026-12-13 ECR-006 独立复审 §4）：卡片上 5.1/5.2/5.4/5.7/2.5 五处量法
+    # 写的是 v5 之前的几何（9.44 宽口、z=9.3 水平台肩、让位深 1.80、通道高 6.50、游隙 ≤0.30），
+    # 而 v6 建模已改为「后壁 13.20 净宽 Z≥5.50 贯通」+「键区下沉 0.12」。脚本不改，下一版仍会重复抄错。
+    # 断言只保证几何自洽，**不保证卡片写的是新口径**——后者由 selftest 对输出文本独立重算核对。
+    u_a = p["usb"]
+    pc_a = p["plug_channel"]
+    ox_a, oy_a = p["outer"]["pcb_origin"]
+    br = p.get("usb_boot_relief")
+    if br:
+        ux0, ux1 = u_a["center_x"] + ox_a - u_a["width"] / 2, u_a["center_x"] + ox_a + u_a["width"] / 2
+        assert br["x"][0] <= ux0 + 1e-9 and br["x"][1] >= ux1 - 1e-9, \
+            ("后壁让位未包住底壳连接器口（护套仍会顶后壁）", br["x"], [round(ux0, 3), round(ux1, 3)])
+        px0, px1 = pc_a["x"][0] + ox_a, pc_a["x"][1] + ox_a
+        assert br["x"][0] <= px0 + 1e-9 and br["x"][1] >= px1 - 1e-9, \
+            ("后壁让位未包住顶盖贯通槽（外口收窄段仍在）", br["x"], [round(px0, 3), round(px1, 3)])
+        assert br["z_bottom_case"] < Hb, ("后壁让位下沿不低于壁顶，底壳段开口不贯通", br["z_bottom_case"], Hb)
+        assert abs((br["x"][1] - br["x"][0]) - br["width"]) < 1e-6, ("后壁让位 width 与 x 区间不自洽", br)
+        assert abs(br["usb_center_x_case"] - (u_a["center_x"] + ox_a)) < 1e-3, \
+            ("后壁让位中心与连接器口中心不一致", br["usb_center_x_case"], round(u_a["center_x"] + ox_a, 3))
+        if "_S19" in b["results"]:
+            s19 = b["results"]["_S19"]
+            envs = s19.get("envelopes") or {}
+            hit = {k: v for k, v in envs.items() if (v.get("base_mm3") or 0) or (v.get("lid_mm3") or 0)}
+            assert not hit, ("建模 S19：护套包络与壳体相交，后壁让位不足", hit)
+            assert abs(s19["center_xz"][0] - br["usb_center_x_case"]) < 1e-3, \
+                ("建模 S19 护套中心与 plan 后壁让位中心不一致", s19.get("center_xz"), br["usb_center_x_case"])
+    drop = float(p["plate"].get("keyfield_drop", 0.0))
+    if drop > 0:
+        kr, kp = p["plate"]["key_relief_top_case"], p["plate"]["key_plate_top_case"]
+        assert abs((kr - Hb) - (z["top_cover_relief_depth"] - drop)) < 1e-6, \
+            ("键区让位深 ≠ relief − drop", round(kr - Hb, 4), round(z["top_cover_relief_depth"] - drop, 4))
+        assert abs((kp - kr) - p["plate"]["ledge"]) < 1e-6, \
+            ("键区卡扣工作厚 ≠ 定位板厚", round(kp - kr, 4), p["plate"]["ledge"])
+        if "_S18" in b["results"]:
+            s18 = b["results"]["_S18"]
+            assert abs(s18["ledge_thickness_measured"] - (kp - kr)) < 1e-6, \
+                ("建模 S18 实测卡扣厚与 plan 不一致", s18.get("ledge_thickness_measured"), round(kp - kr, 4))
+            assert abs(s18["rib_zmax_measured"] - kp) < 1e-6, \
+                ("建模 S18 实测键面 z 与 plan 不一致", s18.get("rib_zmax_measured"), kp)
     n_chk = len([k for k in b["results"] if k.startswith("S")])
 
     L_ = []
@@ -79,7 +120,7 @@ def build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=None):
     A("| 文档目的 | 首件 3D 打印完成后，按本卡逐项量测并打勾；不合格项写实测值与处理意见，回写 stackup/plan |")
     A("| 对应交付物 | 底壳 `KWB_Base.stl`、顶盖 `KWB_Lid.stl`（`%s`） |" % ver["deliver_dir"])
     A("| 模型状态 | 建模自检 %d 项 PASS、变异 %d 项全部触发；独立核对（用户裸板 STEP）PASS；对照 %s |" % (n_chk, n_mut, ver["controls"]))
-    A("| 数据来源 | 尺寸全部由 `scripts/enclosure_inspection_card.py` 从 plan / stackup / build_out / verify_step 读出生成（含 9 条跨产物一致性断言），不手抄 |")
+    A("| 数据来源 | 尺寸全部由 `scripts/enclosure_inspection_card.py` 从 plan / stackup / build_out / verify_step 读出生成（含跨产物一致性断言，产物不同版即拒写），不手抄 |")
     A("| 量具 | 数显卡尺（0.01）、深度尺、塞尺（0.02–1.0）、M2×6 自攻螺钉 5 颗、实物 PCB |")
     A("| 状态 | **未执行**（首件尚未打印） |\n")
 
@@ -108,7 +149,21 @@ def build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=None):
     A("| 2.2 | **板底坐在板托上**（4 个板托顶 z） | %s | 板放入后目视四角板托与板底贴合；塞尺 0.05 试塞板底与板托之间 | 四处都塞不进 0.05 | | ☐ |" % f(seat_bot, 2))
     A("| 2.3 | **左右挡块-板缝** | %s（每侧） | 板推到底壳左壁，塞尺量右侧两段挡块与板边；再反向 | 四段缝 ∈ [%s, %s] | | ☐ |" % (f(fit, 2), f(fit - 0.05, 2), f(fit + 0.1, 2)))
     A("| 2.4 | **后挡块-板缝** | %s | 板推向后壁，塞尺量两段后挡块与板边 | 两段缝 ∈ [%s, %s] | | ☐ |" % (f(fit, 2), f(fit - 0.05, 2), f(fit + 0.1, 2)))
-    A("| 2.5 | **板不能平移**（x/y） | 游隙 ≤ %s | 手指推板四边 | 左/右/后各向手感无明显游隙；塞尺 ≤ fit+0.1 | | ☐ |" % f(fit + 0.1, 2))
+    # 2.5 游隙：必须写明是「单侧」还是「总行程」。旧卡写「游隙 ≤ 0.30」——而 fit 每侧 0.20，
+    # x/y 两向总行程标称各 0.40（实测 plan：左/右/后/前单侧缝均 0.20）。按总行程 0.30 判会把
+    # 合格品判不合格、按单侧 0.30 判则会把「单侧 0.30 的松板」误判合格。
+    # 2026-12-13 ECR-006 复审 §4：现卡须明确单侧/总行程口径。
+    # 判据口径：单侧 ∈ [fit−0.05, fit+0.1]（与 2.3/2.4 同源）；总行程 ≤ 标称 + 0.1。
+    g_left = (p["pcb_rect"][0] + ox_a) - max(s_["rect_case"][2] for s_ in st["items"] if s_["edge"] == "left")
+    g_right = min(s_["rect_case"][0] for s_ in st["items"] if s_["edge"] == "right") - (p["pcb_rect"][2] + ox_a)
+    g_back = min(s_["rect_case"][1] for s_ in st["items"] if s_["edge"] == "back") - (p["pcb_rect"][3] + oy_a)
+    g_front = (p["pcb_rect"][1] + oy_a) - p["outer"]["cavity"][1]
+    for nm, gv in (("left", g_left), ("right", g_right), ("back", g_back), ("front", g_front)):
+        assert abs(gv - fit) < 1e-6, ("%s 单侧缝 ≠ fit（挡块/内壁没按 fit 定位？）" % nm, nm, round(gv, 4), fit)
+    tx, ty = g_left + g_right, g_front + g_back
+    A("| 2.5 | **板不能平移**（x/y） | **单侧**缝 %s（x 向左 %s / 右 %s；y 向前 %s / 后 %s）；**总行程**标称 x %s、y %s | 手指推板四边；塞尺量单侧缝 | **单侧** ∈ [%s, %s]；**总行程** x ≤ %s、y ≤ %s（标称 + 0.1）。⚠ 若按总行程 ≤ 0.30 验收须先实测并调整挡块 | | ☐ |"
+      % (f(fit, 2), f(g_left, 2), f(g_right, 2), f(g_front, 2), f(g_back, 2), f(tx, 2), f(ty, 2),
+         f(fit - 0.05, 2), f(fit + 0.1, 2), f(tx + 0.1, 2), f(ty + 0.1, 2)))
     A("| 2.6 | 顶盖扣上后板被压住 | 间隙 %s | 顶盖扣上（不打钉），手指从屏窗/键孔下按板 | 板不下沉、不晃 | | ☐ |" % f(vs["bars"][0]["gap_mm"], 2))
     A("| 2.7 | 挡块 z 覆盖板厚 | 挡块顶 z %s = 坐实板顶 %s | 板放入后目视挡块顶面与板顶齐平 | 齐平或挡块略低 ≤ 0.1 | | ☐ |" % (f(st["z"]["top"], 3), f(seat_top, 3)))
     A("| 2.8 | 拆装可逆 | — | 取下顶盖，板应能直接取出（无卡扣） | 不需工具 | | ☐ |")
@@ -152,15 +207,52 @@ def build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=None):
     u = p["usb"]
     A("| # | 检查项 | 标称 | 量法 | 判据 | 实测 | □ |")
     A("|---|---|---|---|---|---|---|")
-    A("| 5.1 | USB-C 开口（底壳段） | 宽 %s，z %s–%s | 卡尺；用实物 USB-C 线插头试插 | 插头能插到底、外壳不干涉 | | ☐ |" % (f(u["width"], 2), f(z["eda_to_case"] + u["z_bottom"], 2), f(Hb, 2)))
-    A("| 5.2 | USB-C 贯通槽（顶盖段） | 宽 %s，z %s–%s | 同上；注意 z=%s 处两侧各有 %s 的水平台肩 | 插头护套不卡台肩 | | ☐ |" % (f(p["plug_channel"]["width"], 2), f(Hb, 2), f(Ht, 2), f(Hb, 2), f((p["plug_channel"]["width"] - u["width"]) / 2, 2)))
-    A("| 5.3 | 键孔 | %d 个 %s×%s | 装 1 个 MX 轴试插（不放定位板） | 轴体能从顶盖上方插入 PCB，不被顶盖卡住 | | ☐ |" % (p["n_keys"], f(p["plate"]["cutout_model"], 2), f(p["plate"]["cutout_model"], 2)))
-    A("| 5.4 | 键帽间隙 | 让位坑 %s×%s 深 %s | 装 1 个键帽，按到底 | 键帽不刮顶盖；相邻键帽不干涉 | | ☐ |" % (f(p["plate"]["relief_size"], 2), f(p["plate"]["relief_size"], 2), f(z["top_cover_relief_depth"], 2)))
+    if br:
+        # v6：USB 后壁局部贯通让位，取代 v5 的「底壳 9.44 宽口 + 顶盖 10.19 宽槽 + z=9.3 台肩」。
+        # 实体探针（Temp/jlc_contest/card105/probe_v5.py，27/27 含 3 条阳性对照）已确认：
+        #   底壳窗内 z5.50–9.30 无料、窗下沿 z5.30–5.48 有料、窗两侧有料；
+        #   顶盖外口段 y≥78.00 为 13.20 无料；往内段 y<77.95 收窄为 10.194，两侧差集有料。
+        A("| 5.1 | USB-C 后壁开口（底壳段） | 净宽 %s（x %s–%s），下沿 z %s，上至壁顶 z %s | 卡尺量后壁开口净宽与下沿高度；用实物 USB-C 线插头试插 | 净宽 ≥ %s；下沿 z = %s ± 0.2；插头能插到底、外壳不干涉 | | ☐ |"
+          % (f(br["width"], 2), f(br["x"][0], 2), f(br["x"][1], 2), f(br["z_bottom_case"], 2), f(Hb, 2),
+             f(br["width"] - 0.3, 2), f(br["z_bottom_case"], 2)))
+        A("| 5.2 | USB-C 贯通槽（顶盖段） | **外口**宽 %s（y ≥ %s 到外壳后缘）；**往内** y < %s 收窄至 %s | **分截面量**：卡尺在 y ≥ %s 处量外口净宽，再在 y < %s 处量内段槽宽 | 外口净宽 ≥ %s；内段槽宽 = %s ± 0.2；插头护套不卡 y = %s 处的收窄台阶 | | ☐ |"
+          % (f(br["width"], 2), f(br["y"][0], 2), f(br["y"][0], 2), f(p["plug_channel"]["width"], 2),
+             f(br["y"][0], 2), f(br["y"][0], 2), f(br["width"] - 0.3, 2),
+             f(p["plug_channel"]["width"], 2), f(br["y"][0], 2)))
+    else:
+        A("| 5.1 | USB-C 开口（底壳段） | 宽 %s，z %s–%s | 卡尺；用实物 USB-C 线插头试插 | 插头能插到底、外壳不干涉 | | ☐ |" % (f(u["width"], 2), f(z["eda_to_case"] + u["z_bottom"], 2), f(Hb, 2)))
+        A("| 5.2 | USB-C 贯通槽（顶盖段） | 宽 %s，z %s–%s | 同上；注意 z=%s 处两侧各有 %s 的水平台肩 | 插头护套不卡台肩 | | ☐ |" % (f(p["plug_channel"]["width"], 2), f(Hb, 2), f(Ht, 2), f(Hb, 2), f((p["plug_channel"]["width"] - u["width"]) / 2, 2)))
+    A("| 5.3 | 键孔 | %d 个 %s×%s（圆角 R%s） | 装 1 个 MX 轴试插（不放定位板） | 轴体能从顶盖上方插入 PCB，不被顶盖卡住 | | ☐ |" % (p["n_keys"], f(p["plate"]["cutout_model"], 2), f(p["plate"]["cutout_model"], 2), f(p["plate"]["cutout_corner_r"], 1)))
+    if drop > 0:
+        # v6 键区局部下沉 drop：键区让位深 = relief − drop，卡扣工作厚仍 = 定位板厚 ledge。
+        # 实体探针确认：让位坑环 z9.35–10.96 无料、卡扣层同环 z11.00–12.46 有料、
+        # z12.50–12.60 无料（键面 12.48）；非键区干净点 z12.50–12.60 有料（顶 12.60）。
+        A("| 5.4 | 键帽间隙（**键区**） | 让位坑 %s×%s，**键区让位深 %s**（坑底 z %s → 坑顶 z %s）；键区顶面 z %s | 深度尺量键区让位坑深（从壁顶 z %s 量到坑顶）；装 1 个键帽按到底 | 让位深 = %s ± 0.15；键帽不刮顶盖；相邻键帽不干涉 | | ☐ |"
+          % (f(p["plate"]["relief_size"], 2), f(p["plate"]["relief_size"], 2),
+             f(p["plate"]["key_relief_top_case"] - Hb, 2), f(Hb, 2), f(p["plate"]["key_relief_top_case"], 2),
+             f(p["plate"]["key_plate_top_case"], 2), f(Hb, 2), f(p["plate"]["key_relief_top_case"] - Hb, 2)))
+        A("| 5.4b | **卡扣工作厚度**（键区定位板） | %s（坑顶 z %s → 键面 z %s） | 卡尺量键区定位板厚（键孔边缘到板面）；或量键区台阶高 = 非键区顶 %s − 键区顶 %s = %s | 厚度 = %s ± 0.1；< %s 则卡扣强度不足须复核 | | ☐ |"
+          % (f(p["plate"]["key_plate_top_case"] - p["plate"]["key_relief_top_case"], 2),
+             f(p["plate"]["key_relief_top_case"], 2), f(p["plate"]["key_plate_top_case"], 2),
+             f(Ht, 2), f(p["plate"]["key_plate_top_case"], 2), f(drop, 2),
+             f(p["plate"]["key_plate_top_case"] - p["plate"]["key_relief_top_case"], 2),
+             f(p["plate"]["key_plate_top_case"] - p["plate"]["key_relief_top_case"] - 0.1, 2)))
+        A("| 5.4c | 非键区顶面（屏侧/压条区） | z %s（不随键区下沉） | 卡尺量屏窗旁顶面高度 | = %s ± 0.2；低于 %s 则压条区余厚不足 | | ☐ |" % (f(Ht, 2), f(Ht, 2), f(Ht - 0.2, 2)))
+    else:
+        A("| 5.4 | 键帽间隙 | 让位坑 %s×%s 深 %s | 装 1 个键帽，按到底 | 键帽不刮顶盖；相邻键帽不干涉 | | ☐ |" % (f(p["plate"]["relief_size"], 2), f(p["plate"]["relief_size"], 2), f(z["top_cover_relief_depth"], 2)))
     A("| 5.5 | 屏窗 | %s | 卡尺；屏装上后目视 | 屏可视区全露出，边缘 ≥ 0.2 | | ☐ |" % " × ".join(f(v, 2) for v in (p["lcd"]["window"][2] - p["lcd"]["window"][0], p["lcd"]["window"][3] - p["lcd"]["window"][1])))
     rz = p.get("relief_zones") or []
     rz_txt = "；".join("%s 深 %s" % (r_.get("part", "?"), f(r_["depth"], 2)) for r_ in rz) or "（plan 无高件让位坑）"
     A("| 5.6 | 高件让位坑 | %s | 模块焊上后扣顶盖 | 不压模块及其屏蔽罩 | | ☐ |" % rz_txt)
-    A("| 5.7 | 插头通道 | 高 %s | 插上 USB-C 线，线头护套不顶顶盖 | 能完全插入 | | ☐ |" % f(p["plug_channel"]["height"], 2))
+    if br:
+        # 旧卡 5.7 写「通道高 6.50」——6.50 是 plan 里**测试护套包络**的高度，不是壳体开口高度。
+        # v6 后壁已开顶：从窗下沿 z %s 到外壳顶 z %s 的实际高差 = %s。
+        env = br.get("test_envelopes_mm") or []
+        env_txt = " / ".join("%s×%s" % (f(e[0], 2), f(e[1], 2)) for e in env) or "—"
+        A("| 5.7 | 插头通道（后壁开顶） | 后壁开口高差 %s（下沿 z %s → 外顶 z %s）；建模核对的护套包络 %s 均 0 碰撞 | 插上 USB-C 线，量线头护套与开口的上下余量；插头插到底 | 插头能完全插入；护套上下不顶壳体 | | ☐ |"
+          % (f(Ht - br["z_bottom_case"], 2), f(br["z_bottom_case"], 2), f(Ht, 2), env_txt))
+    else:
+        A("| 5.7 | 插头通道 | 高 %s | 插上 USB-C 线，线头护套不顶顶盖 | 能完全插入 | | ☐ |" % f(p["plug_channel"]["height"], 2))
     A("")
 
     A("## 6. 打印质量（FDM 通用）\n")
@@ -183,7 +275,12 @@ def build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=None):
     bar_h = Hb - vs["bars"][0]["bar_bottom_z"]
     for lim in ver["limits"]:
         A("- %s" % lim)
-    A("- USB 开口上下两段宽度不同（%s / %s），z=%s 处有 %s/边 水平台肩；v3 同样存在，非本版新引入" % (f(u["width"], 2), f(p["plug_channel"]["width"], 2), f(Hb, 1), f((p["plug_channel"]["width"] - u["width"]) / 2, 2)))
+    if br:
+        A("- v6 USB 后壁为局部贯通让位：净宽 %s、下沿 z %s，**不再有** v5 的「底壳 %s 宽口 + 顶盖 %s 宽槽 + z=%s 水平台肩」；顶盖仅在 y < %s 的内段保留 %s 宽槽，量法须分截面"
+          % (f(br["width"], 2), f(br["z_bottom_case"], 2), f(u["width"], 2),
+             f(p["plug_channel"]["width"], 2), f(Hb, 1), f(br["y"][0], 2), f(p["plug_channel"]["width"], 2)))
+    else:
+        A("- USB 开口上下两段宽度不同（%s / %s），z=%s 处有 %s/边 水平台肩；v3 同样存在，非本版新引入" % (f(u["width"], 2), f(p["plug_channel"]["width"], 2), f(Hb, 1), f((p["plug_channel"]["width"] - u["width"]) / 2, 2)))
     A("- 压条高 %s，贴 min_feature %s 红线（用户待定：gap 0.2→0.15 或对压条单独放宽）" % (f(bar_h, 3), f(mf, 1)))
     A("- 首件未打：挡块贴板缝 %s、压条间隙 %s、板厚实物（STEP 1.694）都是模型值，以本卡实测为准" % (f(fit, 2), f(vs["bars"][0]["gap_mm"], 2)))
     A("")
@@ -215,20 +312,86 @@ def main(argv=None):
     assert n_mut == sum(1 for k, v in b["mutation"].items() if v is not False and v is not None), "build_out.mutation 与日志的变异行数不一致"
     try:
         text = build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=ns.plan)
-    except (AssertionError, KeyError, TypeError) as e:
+        # ---- 输出文本校验：必须在【写盘前】跑完，否则失败会留下坏文件（违反「拒写」纪律） ----
+        t = text
+        heads = [l for l in t.split("\n") if l.startswith("## ")]
+        assert t.count("\n# 外壳首件检验卡") + t.startswith("# 外壳首件检验卡") == 1, "标题数 != 1"
+        assert "\ufffd" not in t, "乱码"
+        assert len(heads) == 9, ("章节数", len(heads), heads)
+        rows = [l for l in t.split("\n") if l.startswith("| ") and len(l) > 40]
+        assert len(rows) == len(set(rows)), "有重复表格行"
+        # ---- 输出文本独立重算（2026-12-13）：几何断言只保证「几何自洽」，不保证「卡片写的是新口径」。
+        # 旧卡 5.1/5.2/5.4/5.7/2.5 五处量法是 v5 之前的几何，脚本不改下一版仍会重复抄错。
+        # 这里对【将要写盘的文本】独立重算，br / drop 从磁盘重新读，不接 build() 的局部变量，避免「同源即恒真」。
+        br_txt = p.get("usb_boot_relief")
+        drop_txt = float(p["plate"].get("keyfield_drop", 0.0))
+        Hb_txt = p["z"]["base_height"]
+        Ht_txt = Hb_txt + p["z"]["top_cover_relief_depth"] + p["plate"]["ledge"]
+        if br_txt:
+            uw_t = p["usb"]["width"]
+            pcw_t = p["plug_channel"]["width"]
+            # 语义级判据：只看【标称列】（表格第 4 段）。
+            # 2026-12-13 M11/M12 变异漏网教训：查「整行含关键词」会漏——量法列/判据列里
+            # 本来就写著「外口净宽」「净宽 ≥」，把标称列退回 v5 的「宽 13.20」整行仍含这些词。
+            # 同理，只查 "宽 9.44，z" 这种「旧数值 + 旧格式」字面组合也抓不到（参数仍是新值）。
+            def spec_col(row):
+                parts = row.split("|")
+                return parts[3] if len(parts) > 3 else ""
+            # 负向/正向判据一律只看【本行】，不扫全文（2026-12-13 两次同类教训）：
+            #   · M15 漏网：5.7 的「高差 7.10」「护套包络」扫全文，被 v6.1 修订记录里的历史口径追溯满足；
+            #   · 同理 5.4 的「键区让位深 1.68」也出现在修订记录里，扫全文等于恒真。
+            # 修订记录引用旧写法是正当追溯，不是卡片还在用旧口径，所以判据必须限定到行。
+            r51 = [l for l in t.split("\n") if l.startswith("| 5.1 |")]
+            r52 = [l for l in t.split("\n") if l.startswith("| 5.2 |")]
+            r57 = [l for l in t.split("\n") if l.startswith("| 5.7 |")]
+            assert len(r51) == 1 and len(r52) == 1 and len(r57) == 1, \
+                ("5.1/5.2/5.7 行数异常", len(r51), len(r52), len(r57))
+            s51, s52 = spec_col(r51[0]), spec_col(r52[0])
+            assert "净宽" in s51 and "下沿" in s51, \
+                ("5.1 标称列未按 v6 后壁贯通窗给量法（须写净宽 + 下沿）", s51[:60])
+            assert "宽 %s，z" % f(uw_t, 2) not in r51[0], "5.1 仍写 v5 底壳宽口（9.44）量法"
+            assert "外口" in s52 and "往内" in s52, \
+                ("5.2 标称列未区分外口与往内收窄段", s52[:60])
+            assert "分截面量" in r52[0], "5.2 未要求分截面量（外口 13.20 / 往内 10.19）"
+            assert "宽 %s，z %s–%s" % (f(pcw_t, 2), f(Hb_txt, 2), f(Ht_txt, 2)) not in r52[0], \
+                "5.2 仍写 v5 顶盖槽（10.19 全高）量法，未分截面"
+            sec5 = t.split("## 5.")[1].split("## 6.")[0]
+            assert "水平台肩" not in sec5 or "不再有" in sec5, "第 5 节仍按「z=9.3 水平台肩」给量法"
+            assert "高差 %s" % f(Ht_txt - br_txt["z_bottom_case"], 2) in r57[0], \
+                "5.7 未写后壁开口实际高差"
+            assert "护套包络" in r57[0], "5.7 未区分「护套包络高度」与「壳体开口高度」"
+        if drop_txt > 0:
+            r54 = [l for l in t.split("\n") if l.startswith("| 5.4 |")]
+            r54b = [l for l in t.split("\n") if l.startswith("| 5.4b |")]
+            r54c = [l for l in t.split("\n") if l.startswith("| 5.4c |")]
+            assert len(r54) == 1 and len(r54b) == 1 and len(r54c) == 1, \
+                ("5.4/5.4b/5.4c 行数异常", len(r54), len(r54b), len(r54c))
+            assert "键区让位深 %s" % f(p["plate"]["key_relief_top_case"] - Hb_txt, 2) in r54[0], \
+                "5.4 未写键区让位深（应为 relief − drop，不是整面 relief）"
+            assert "卡扣工作厚度" in r54b[0], "5.4b 卡扣工作厚度缺失"
+            assert "非键区顶面" in r54c[0] and "不随键区下沉" in r54c[0], \
+                "5.4c 非键区顶面未标「不随键区下沉」（会被误读成整面下沉）"
+            assert "**键区让位深 %s**" % f(p["z"]["top_cover_relief_depth"], 2) not in r54[0], \
+                "5.4 仍把整面让位深当作键区让位深"
+        # 2.5 判据只看 2.5 这一行。2026-12-13 教训：写成扫全文会误伤——修订记录里引用旧写法
+        # （「2.5 游隙 ≤ 0.30 → …」）是正当的追溯说明，不是卡片还在用旧口径。
+        r25 = [l for l in t.split("\n") if l.startswith("| 2.5 |")]
+        assert len(r25) == 1, ("2.5 行数异常", len(r25))
+        assert "游隙 ≤" not in r25[0], "2.5 仍用未标明单侧/总行程的「游隙 ≤ x」写法"
+        assert "**单侧**缝" in r25[0] and "**总行程**" in r25[0], "2.5 未同时写明单侧与总行程口径"
+    except (AssertionError, KeyError, TypeError, IndexError) as e:
         # 字段缺失/类型不对同样说明产物不是同一版（如旧 build_out 没有 mutation 段）——一律不写盘
         print("断言不符，不写盘: %s: %s" % (type(e).__name__, e))
         return 1
+    # 校验全过才写盘
     Path(ns.out).parent.mkdir(parents=True, exist_ok=True)
     io.open(ns.out, "w", encoding="utf-8", newline="\n").write(text)
-    # 写后校验：标题 1 个、无替换字符、章节齐、无重复长行
-    t = io.open(ns.out, encoding="utf-8").read()
-    heads = [l for l in t.split("\n") if l.startswith("## ")]
-    assert t.count("\n# 外壳首件检验卡") + t.startswith("# 外壳首件检验卡") == 1, "标题数 != 1"
-    assert "\ufffd" not in t, "乱码"
-    assert len(heads) == 9, ("章节数", len(heads), heads)
-    rows = [l for l in t.split("\n") if l.startswith("| ") and len(l) > 40]
-    assert len(rows) == len(set(rows)), "有重复表格行"
+    # 写后回读：落盘内容必须与校验过的文本逐字节一致（防写盘被截断/编码改写）
+    try:
+        assert io.open(ns.out, encoding="utf-8").read() == t, "写盘后回读与校验文本不一致"
+    except AssertionError as e:
+        print("写盘校验失败: %s" % e)
+        return 1
     print("written %s  %d chars  %d lines  checks=%d mutations=%d" % (ns.out, len(t), t.count("\n"), len([k for k in b["results"] if k.startswith("S")]), n_mut))
     print("sections:", heads)
     return 0

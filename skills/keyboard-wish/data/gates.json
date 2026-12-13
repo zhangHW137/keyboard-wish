@@ -154,11 +154,11 @@
      ],
      "freshness": {
       "sources": [
-       "网表_按页/网表_P1.json",
+       "网表_按页/网表_P1_v2.json",
        "网表_按页/网表_P2.json"
       ]
      },
-     "note": "2026-12-11 第 45 个缺陷：assert 类只看「字段值对不对」，不看「这份证据是不是对当前输入跑的」。本项证据曾停留在 12-05（单页 176 引脚），而它检查的网表 12-09 已换两页版（91+96=187），门禁仍报 pass——假绿。freshness.sources 声明本证据的输入；证据里的 source_fingerprint 由 verify_sch.py/sch_drc.py 写（共享 evidence_fingerprint，不各写一份 md5 实现）。指纹不符 = 证据过期须重跑；缺 source_fingerprint 也判失败（不恒真）。未声明 freshness 的 assert 项不查——人工维护的清单（问题清单/变更登记）不是脚本产物。"
+     "note": "2026-12-11 第 45 个缺陷：assert 类只看「字段值对不对」，不看「这份证据是不是对当前输入跑的」。本项证据曾停留在 12-05（单页 176 引脚），而它检查的网表 12-09 已换两页版（91+96=187），门禁仍报 pass——假绿。freshness.sources 声明本证据的输入；证据里的 source_fingerprint 由 verify_sch.py/sch_drc.py 写（共享 evidence_fingerprint，不各写一份 md5 实现）。指纹不符 = 证据过期须重跑；缺 source_fingerprint 也判失败（不恒真）。未声明 freshness 的 assert 项不查——人工维护的清单（问题清单/变更登记）不是脚本产物。 2026-12-13 ECR-006 独立复审 §2：sources 由旧分页表 网表_按页/网表_P1.json（md5 4ebc8853…）改指 网表_按页/网表_P1_v2.json（md5 8ebad58b…）。旧表对同一张实际 P1 复跑有 7 处不一致（R4.2、LCD1.3、U3.1/2/3/5、Q1.3），与 网表_P1_v2.json 的 _ecr005.解除的旧连接 逐条对应——证实本证据是 ECR-005 改接前状态、已过期，改 sources 后变红属正确行为，不得伪造证据。⚠ 仓库存在两份同名 网表_P1_v2.json（根目录 b4a165e1… 54 网 / 按页 8ebad58b… 30 网），而 evidence_fingerprint.build_fingerprint 用文件名做键，同名会静默覆盖——本项 sources 必须写【按页】那份，与 verify_sch/sch_drc 的多页入参口径一致。报告另要求的「同时绑定 P1/P2 源文件（.esch2）指纹」当前脚本不支持（build_fingerprint 只收 netlist + allow-float-from），未纳入 sources，否则重跑证据也永远红。"
     },
     {
      "id": "G3-03",
@@ -178,12 +178,12 @@
      },
      "freshness": {
       "sources": [
-       "网表_按页/网表_P1.json",
+       "网表_按页/网表_P1_v2.json",
        "网表_按页/网表_P2.json",
        "悬空豁免_P1.json"
       ]
      },
-     "note": "2026-12-11 第 45 个缺陷：assert 类只看「字段值对不对」，不看「这份证据是不是对当前输入跑的」。本项证据曾停留在 12-05（单页 176 引脚），而它检查的网表 12-09 已换两页版（91+96=187），门禁仍报 pass——假绿。freshness.sources 声明本证据的输入；证据里的 source_fingerprint 由 verify_sch.py/sch_drc.py 写（共享 evidence_fingerprint，不各写一份 md5 实现）。指纹不符 = 证据过期须重跑；缺 source_fingerprint 也判失败（不恒真）。未声明 freshness 的 assert 项不查——人工维护的清单（问题清单/变更登记）不是脚本产物。 2026-12-11 第 49 个缺陷：追加 pass / gate_veto 断言。只数违规条数会漏掉「0 违规却被布尔门禁否决」（门禁是全工程值，按页过滤后曾否决干净页），也会放过「有违规却 pass=true」的不自洽报告。"
+     "note": "2026-12-11 第 45 个缺陷：assert 类只看「字段值对不对」，不看「这份证据是不是对当前输入跑的」。本项证据曾停留在 12-05（单页 176 引脚），而它检查的网表 12-09 已换两页版（91+96=187），门禁仍报 pass——假绿。freshness.sources 声明本证据的输入；证据里的 source_fingerprint 由 verify_sch.py/sch_drc.py 写（共享 evidence_fingerprint，不各写一份 md5 实现）。指纹不符 = 证据过期须重跑；缺 source_fingerprint 也判失败（不恒真）。未声明 freshness 的 assert 项不查——人工维护的清单（问题清单/变更登记）不是脚本产物。 2026-12-11 第 49 个缺陷：追加 pass / gate_veto 断言。只数违规条数会漏掉「0 违规却被布尔门禁否决」（门禁是全工程值，按页过滤后曾否决干净页），也会放过「有违规却 pass=true」的不自洽报告。 2026-12-13 ECR-006 独立复审 §2：sources 由旧分页表 网表_按页/网表_P1.json（md5 4ebc8853…）改指 网表_按页/网表_P1_v2.json（md5 8ebad58b…）。旧表对同一张实际 P1 复跑有 7 处不一致（R4.2、LCD1.3、U3.1/2/3/5、Q1.3），与 网表_P1_v2.json 的 _ecr005.解除的旧连接 逐条对应——证实本证据是 ECR-005 改接前状态、已过期，改 sources 后变红属正确行为，不得伪造证据。⚠ 仓库存在两份同名 网表_P1_v2.json（根目录 b4a165e1… 54 网 / 按页 8ebad58b… 30 网），而 evidence_fingerprint.build_fingerprint 用文件名做键，同名会静默覆盖——本项 sources 必须写【按页】那份，与 verify_sch/sch_drc 的多页入参口径一致。报告另要求的「同时绑定 P1/P2 源文件（.esch2）指纹」当前脚本不支持（build_fingerprint 只收 netlist + allow-float-from），未纳入 sources，否则重跑证据也永远红。"
     },
     {
      "id": "G3-04",
@@ -287,10 +287,10 @@
       "drc_uncovered_pages"
      ],
      "ecr": "ECR-003",
-     "note": "2026-12-11 新增；同日经第 48、49 两个缺陷重写判据。【第 48 个缺陷】本项最初依据「sch_Drc.check 恒查第一页」（原第 42 个缺陷）。该结论已被证伪：官方 DRC 查的是全工程，P2 以前不出现在返回里只因为 P2 没有违规。原四路探针操纵激活页/页序/标签页，却从未在 P2 上制造任何违规——在「查全工程」与「恒查 P1」两个假设下观测完全相同，无区分力。探针必须带阳性对照。现行覆盖判据（sch_drc.py）：DRC 执行前本页在会话里读回的 part 数 == 显式预期（--expect-parts，预期值须来自读回、不抄网表）；不给预期、读回为 0 或类型畸形，一律判未覆盖。返回里的 sheet 只作旁证（sheet_seen_in_violations）。【第 49 个缺陷】覆盖转绿后暴露：布尔门禁 sch_Drc.check(strict) 是全工程值，旧判据「gate False 且本页 0 行」会否决干净的那一页（全工程唯一违规是 P1 一条已豁免 warn 时，P1 通过而 P2 被否决）。现行判据：只有【过滤前的原始数组】为空且 gate False 才否决。本项断言 pass / drc_covered / gate_veto 与两页读回数，旧报告（P2 未覆盖、gate_veto=True、无读回字段）在这些断言下必红。证据由 Temp/…/s52/rerun_g3_evidence.py 对固定路径副本重跑后经 sync_into_examples.py 同步（第 46 个缺陷：EDA 按 projectId 存同步状态，工作副本本体再开会 notLoaded，须在副本上跑并生成配套网表）。",
+     "note": "2026-12-11 新增；同日经第 48、49 两个缺陷重写判据。【第 48 个缺陷】本项最初依据「sch_Drc.check 恒查第一页」（原第 42 个缺陷）。该结论已被证伪：官方 DRC 查的是全工程，P2 以前不出现在返回里只因为 P2 没有违规。原四路探针操纵激活页/页序/标签页，却从未在 P2 上制造任何违规——在「查全工程」与「恒查 P1」两个假设下观测完全相同，无区分力。探针必须带阳性对照。现行覆盖判据（sch_drc.py）：DRC 执行前本页在会话里读回的 part 数 == 显式预期（--expect-parts，预期值须来自读回、不抄网表）；不给预期、读回为 0 或类型畸形，一律判未覆盖。返回里的 sheet 只作旁证（sheet_seen_in_violations）。【第 49 个缺陷】覆盖转绿后暴露：布尔门禁 sch_Drc.check(strict) 是全工程值，旧判据「gate False 且本页 0 行」会否决干净的那一页（全工程唯一违规是 P1 一条已豁免 warn 时，P1 通过而 P2 被否决）。现行判据：只有【过滤前的原始数组】为空且 gate False 才否决。本项断言 pass / drc_covered / gate_veto 与两页读回数，旧报告（P2 未覆盖、gate_veto=True、无读回字段）在这些断言下必红。证据由 Temp/…/s52/rerun_g3_evidence.py 对固定路径副本重跑后经 sync_into_examples.py 同步（第 46 个缺陷：EDA 按 projectId 存同步状态，工作副本本体再开会 notLoaded，须在副本上跑并生成配套网表）。 2026-12-13 ECR-006 独立复审 §2：sources 由旧分页表 网表_按页/网表_P1.json（md5 4ebc8853…）改指 网表_按页/网表_P1_v2.json（md5 8ebad58b…）。旧表对同一张实际 P1 复跑有 7 处不一致（R4.2、LCD1.3、U3.1/2/3/5、Q1.3），与 网表_P1_v2.json 的 _ecr005.解除的旧连接 逐条对应——证实本证据是 ECR-005 改接前状态、已过期，改 sources 后变红属正确行为，不得伪造证据。⚠ 仓库存在两份同名 网表_P1_v2.json（根目录 b4a165e1… 54 网 / 按页 8ebad58b… 30 网），而 evidence_fingerprint.build_fingerprint 用文件名做键，同名会静默覆盖——本项 sources 必须写【按页】那份，与 verify_sch/sch_drc 的多页入参口径一致。报告另要求的「同时绑定 P1/P2 源文件（.esch2）指纹」当前脚本不支持（build_fingerprint 只收 netlist + allow-float-from），未纳入 sources，否则重跑证据也永远红。",
      "freshness": {
       "sources": [
-       "网表_按页/网表_P1.json",
+       "网表_按页/网表_P1_v2.json",
        "网表_按页/网表_P2.json",
        "悬空豁免_P1.json"
       ]

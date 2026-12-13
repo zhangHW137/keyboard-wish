@@ -225,6 +225,18 @@
    "impact": "USB 8 处拟随 I-018 改线宽一并改为双 45°；低速 44 处非阻塞项，是否优化待用户定案",
    "evidence": "reviews/大赛v5外壳与PCB拐角复审_2026-12-13.md; reviews/ECR005_复审证据_20261213/pcb_bends.csv; evidence/ecr006/DRC_PCB_final.json",
    "closed_by": "ECR-006 v1.1 (2026-12-13): USB 8 处 90° 直角已全部改双 45° 归零；其余低速 ROW/COL/LCD 44 处直角按排期 §3 明确维持现状，不构成投板风险"
+  },
+  {
+   "id": "I-023",
+   "title": "gates.json 的 G3-02/G3-03/G3-15 仍绑定 ECR-005 改接前的旧分页网表（网表_按页/网表_P1.json，md5 4ebc8853…），对着已不存在的设计状态判新鲜度",
+   "found_by": "2026-12-13 ECR-006 独立复审 §2",
+   "severity": "high",
+   "status": "open",
+   "ecr": "ECR-007",
+   "impact": "门禁对旧表核新鲜度，旧表对实际 P1 有 7 处不一致（R4.2、LCD1.3、U3.1/2/3/5、Q1.3），与 网表_P1_v2.json 的 _ecr005.解除的旧连接 逐条对应。若不修，任何按旧表重跑都会得到「相符」的假绿。",
+   "fix": "2026-12-13 已改 gates.json：三项 sources 由 网表_按页/网表_P1.json 改指 网表_按页/网表_P1_v2.json（md5 8ebad58b…）。改后 gate_check --selftest 31/31 通过；G3 实跑 G3-02/03/15 如预期变红（理由「证据 source_fingerprint 里没有 网表_P1_v2.json 的指纹」）——布线校验.json / DRC_多页.json 记的仍是旧表 4ebc8853…，属证据过期，不得伪造。",
+   "evidence": "skills/keyboard-wish/data/gates.json; examples/keyboard/reviews/ECR006_独立复审证据_20261213/sch_old_control.json; sch_geometry_v2.json; sch_drc_v2.json",
+   "todo": "须用 v2 表对正式工程重跑 verify_sch.py / sch_drc.py 生成新证据后 G3 才能转绿。报告另要求的「同时绑定 P1/P2 源文件（.esch2）指纹」当前脚本不支持（evidence_fingerprint.build_fingerprint 只收 netlist + allow-float-from，入参里没有 .esch2 位置），需先扩展脚本或改口径——属设计决策，待用户定案。"
   }
  ],
  "not_closed": [
@@ -244,6 +256,7 @@
   "I-014",
   "I-015",
   "I-016",
-  "I-017"
+  "I-017",
+  "I-023"
  ]
 }
