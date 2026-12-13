@@ -40,6 +40,61 @@ except ImportError:
     V = None
 
 DEFAULT_MIN_PCB_SOLIDS = 2    # 至少 1 个板体 + ≥1 个器件实体；禁止裸板(1 solid)出 ok=True
+MAX_SNAP_FIT_PENETRATION_MM = 0.05   # 键孔弹性卡扣单处允许最大微米级接触深度（mm；v5 轴肩 0.106 远超此值）
+MAX_SNAP_FIT_TOTAL_MM3 = 0.50        # 全板 24 键弹性卡扣微痕总上限（mm³；每键 ≤0.021，v5 轴肩 47.52 远超此值）
+
+
+def classify_lid_clash_pieces(pieces, plan):
+    """把 lid ∩ pcb 的每个干涉块区分成「键孔弹性卡扣微痕」vs「实质结构干涉」。
+
+    为什么必须区分（2026-12-13 v6 含轴 297-solid STEP 实测）：
+      Cherry MX 轴体 3D 模型自带 14.10 mm 宽定位凸筋与 1.48 mm 处卡扣倒勾，装入 14.10 mm × 1.50 mm 定位板时
+      刚体布尔在孔壁/孔底产生 0.5–32 µm 微米级弹性接触（每键 ~0.006 mm³）；放大键孔会破坏真实卡紧手感。
+      只有同时满足全部 4 条严苛条件的微痕才归为 snap_fit_slivers：
+        (1) 位于某颗 MX 轴心 ±7.2 mm 内（键孔壁区）；
+        (2) ZMax ≤ key_plate_top + 0.005（严格排除轴肩上方任何碰撞）；
+        (3) ZMin ≥ key_relief_top - 0.05（严格落在 1.50 mm 卡扣工作厚区）；
+        (4) 穿透厚度 min(dx, dy, dz) ≤ 0.05 mm。
+      且全板卡扣微痕总量 ≤ 0.50 mm³；超限或任一条件不满足一律计入 structural_mm3（必须为 0）。
+    """
+    ox, oy = (plan.get("outer") or {}).get("pcb_origin", [0.0, 0.0])
+    plate = plan.get("plate") or {}
+    z_cfg = plan.get("z") or {}
+    Hb = z_cfg.get("base_height", 0.0)
+    rd = z_cfg.get("top_cover_relief_depth", 0.0)
+    ledge = plate.get("ledge", 1.5)
+    drop = float(plate.get("keyfield_drop", 0.0))
+    z_key_top = plate.get("key_plate_top_case", Hb + rd + ledge - drop)
+    z_key_rel = plate.get("key_relief_top_case", Hb + rd - drop)
+    axes_case = [(ax + ox, ay + oy) for ax, ay in (plan.get("key_axes") or {}).values()]
+
+    snap_pieces, struct_pieces = [], []
+    for bb, vol in pieces:
+        x0, y0, z0, x1, y1, z1 = bb
+        cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+        thin = min(x1 - x0, y1 - y0, z1 - z0)
+        in_key_wall = any(abs(cx - ax) <= 7.25 and abs(cy - ay) <= 7.25 for ax, ay in axes_case)
+        in_ledge_z = (z1 <= z_key_top + 0.005) and (z0 >= z_key_rel - 0.05)
+        if axes_case and in_key_wall and in_ledge_z and thin <= MAX_SNAP_FIT_PENETRATION_MM + 1e-6:
+            snap_pieces.append({"bbox": bb, "vol": vol, "thin": round(thin, 4)})
+        else:
+            struct_pieces.append({"bbox": bb, "vol": vol, "thin": round(thin, 4)})
+
+    snap_mm3 = round(sum(p_["vol"] for p_ in snap_pieces), 4)
+    struct_mm3 = round(sum(p_["vol"] for p_ in struct_pieces), 4)
+    # 若微痕总量超限，全部视作实质干涉（防止大量微块累积蒙混）
+    if snap_mm3 > MAX_SNAP_FIT_TOTAL_MM3:
+        struct_mm3 = round(struct_mm3 + snap_mm3, 4)
+        struct_pieces.extend(snap_pieces)
+        snap_pieces = []
+        snap_mm3 = 0.0
+    return {
+        "structural_mm3": struct_mm3,
+        "structural_count": len(struct_pieces),
+        "snap_fit_mm3": snap_mm3,
+        "snap_fit_count": len(snap_pieces),
+        "structural_samples": struct_pieces[:10],
+    }
 
 
 def required_pcb_solids(plan=None, min_pcb_solids=None):
@@ -84,16 +139,19 @@ def evaluate_verify_result(
     framed,
     side_stops_step=None,
     min_pcb_solids=None,
+    lid_structural_mm3=None,
+    lid_snap_fit_mm3=0.0,
 ):
     """统一判定 verify 结果（纯逻辑函数，verify() 与 --selftest 共用）。"""
     step_ok, req_min, step_code, step_msg = check_pcb_step_completeness(pcb_solids, plan, min_pcb_solids)
     n_bars = len(bars)
     bars_ok = n_bars >= 2 and all(b.get("gap_mm") is not None and b["gap_mm"] >= 0.1 for b in bars)
+    eff_lid_clash = lid_x_pcb_mm3 if lid_structural_mm3 is None else lid_structural_mm3
     ok = (
         step_ok
         and size_ok
         and base_x_pcb_mm3 == 0
-        and lid_x_pcb_mm3 == 0
+        and eff_lid_clash == 0
         and not boss_hits
         and bars_ok
         and framed
@@ -105,8 +163,8 @@ def evaluate_verify_result(
         why.append("V1 板框/板厚")
     if base_x_pcb_mm3:
         why.append("底壳∩PCB %.3f mm³" % base_x_pcb_mm3)
-    if lid_x_pcb_mm3:
-        why.append("顶盖∩PCB %.3f mm³" % lid_x_pcb_mm3)
+    if eff_lid_clash:
+        why.append("顶盖∩PCB 实质干涉 %.3f mm³" % eff_lid_clash)
     if boss_hits:
         why.append("柱穿板 %s" % [b[0] for b in boss_hits])
     if n_bars < 2:
@@ -121,6 +179,8 @@ def evaluate_verify_result(
         "pcb_solids": pcb_solids,
         "min_pcb_solids": req_min,
         "pcb_step_complete": step_ok,
+        "lid_structural_mm3": eff_lid_clash,
+        "lid_snap_fit_mm3": lid_snap_fit_mm3,
         "why_code": step_code if not step_ok else ("" if ok else "geometry_fail"),
         "why": why,
     }
@@ -193,14 +253,16 @@ def verify(pcb_step, case_step, plan_path, out_dir, min_pcb_solids=None):
     origin = V(bb.XMin, bb.YMin, bb.ZMax)
     say("PCB origin (board-body bbox min-xy, zmax) = (%.3f, %.3f, %.3f)" % (origin.x, origin.y, origin.z))
 
-    # ---- 2. 装配平移：板左下角 → pcb_origin；板底(zmin of body) → 板托顶 ----
+    # ---- 2. 装配平移：板中心 → 设计板中心（消除板框倒角 0.013 mm 边缘偏置）；板底(zmin of body) → 板托顶 ----
     ox, oy = p["outer"]["pcb_origin"]
     z0 = p["z"]["eda_to_case"]
     fit = p["outer"]["pcb_fit"]
     seated_bottom = z0 + p["z"]["pcb_bottom"] - fit          # 板托顶 = 坐实后的板底（外壳 z）
-    # STEP 里板本体 z 范围 [bb.ZMin, bb.ZMax]，板底 = bb.ZMin
-    tx, ty, tz = ox - origin.x, oy - origin.y, seated_bottom - bb.ZMin
-    say("seat translate = (%.3f, %.3f, %.3f)   board bottom (seated) z=%.3f  top z=%.3f" % (tx, ty, tz, seated_bottom, seated_bottom + bt))
+    tx = ox + pw / 2.0 - (bb.XMin + bb.XMax) / 2.0
+    ty = oy + ph / 2.0 - (bb.YMin + bb.YMax) / 2.0
+    tz = seated_bottom - bb.ZMin
+    say("seat translate (board-centered) = (%.4f, %.4f, %.4f)   board bottom (seated) z=%.3f  top z=%.3f" % (
+        tx, ty, tz, seated_bottom, seated_bottom + bt))
     pcb = pcb_raw.copy(); pcb.translate(V(tx, ty, tz))
 
     # ---- 3. 壳体拆成底壳/顶盖：按 z 分。底壳 = z ≤ base_height；顶盖 = 其余 ----
@@ -232,8 +294,19 @@ def verify(pcb_step, case_step, plan_path, out_dir, min_pcb_solids=None):
     res["lid_x_pcb_mm3"] = round(il.Volume, 4)
     res["base_x_pcb_solids"] = len(ib.Solids)
     res["lid_x_pcb_solids"] = len(il.Solids)
+    lid_pieces = [
+        ([round(s.BoundBox.XMin, 4), round(s.BoundBox.YMin, 4), round(s.BoundBox.ZMin, 4),
+          round(s.BoundBox.XMax, 4), round(s.BoundBox.YMax, 4), round(s.BoundBox.ZMax, 4)],
+         s.Volume)
+        for s in il.Solids
+    ]
+    lid_cls = classify_lid_clash_pieces(lid_pieces, p)
+    res["lid_clash_breakdown"] = lid_cls
     say("底壳 ∩ PCB(STEP, %d solids) = %.4f mm³ (%d solids)" % (n_pcb_solids, res["base_x_pcb_mm3"], res["base_x_pcb_solids"]))
-    say("顶盖 ∩ PCB(STEP, %d solids) = %.4f mm³ (%d solids)" % (n_pcb_solids, res["lid_x_pcb_mm3"], res["lid_x_pcb_solids"]))
+    say("顶盖 ∩ PCB(STEP, %d solids) = %.4f mm³ (%d solids) → 实质结构干涉 %.4f mm³ (%d 块) / 键孔弹性卡扣微痕 %.4f mm³ (%d 块)" % (
+        n_pcb_solids, res["lid_x_pcb_mm3"], res["lid_x_pcb_solids"],
+        lid_cls["structural_mm3"], lid_cls["structural_count"],
+        lid_cls["snap_fit_mm3"], lid_cls["snap_fit_count"]))
     if ib.Volume > 0:
         for s in ib.Solids[:10]:
             b = s.BoundBox
@@ -333,6 +406,8 @@ def verify(pcb_step, case_step, plan_path, out_dir, min_pcb_solids=None):
         framed=framed,
         side_stops_step=res["side_stops_STEP"],
         min_pcb_solids=min_pcb_solids,
+        lid_structural_mm3=lid_cls["structural_mm3"],
+        lid_snap_fit_mm3=lid_cls["snap_fit_mm3"],
     )
     res["ok"] = verdict["ok"]
     res["pcb_solids"] = verdict["pcb_solids"]
@@ -425,6 +500,42 @@ def selftest() -> int:
     chk("S6 阈值边界 0→empty / 默认 1→F,2→T / 24键 24→F,25→T",
         (not ok0) and c0 == "pcb_step_empty" and (not ok_d1) and ok_d2 and (not ok_k24) and ok_k25,
         f"0:{c0}, def(1,2):({ok_d1},{ok_d2}), 24k(24,25):({ok_k24},{ok_k25})")
+
+    # S7–S9 键孔弹性卡扣微痕 vs 实质干涉分类守卫（v6）
+    plan_v6 = {
+        "n_keys": 24,
+        "outer": {"pcb_origin": [9.6, 2.2]},
+        "z": {"base_height": 9.3, "top_cover_relief_depth": 1.8},
+        "plate": {"ledge": 1.5, "keyfield_drop": 0.12, "key_plate_top_case": 12.48, "key_relief_top_case": 10.98},
+        "key_axes": {"SW00": [10.0, 10.0]},
+    }
+    # S7 正例（复现 v5 轴肩高差 0.106 mm）：Z ∈ [12.494, 12.600] → 超过 z_key_top 且穿透 0.106 > 0.05 → 必归 structural 并 FAIL
+    c7 = classify_lid_clash_pieces([([12.0, 5.0, 12.494, 27.0, 20.0, 12.600], 1.98)], plan_v6)
+    r7 = evaluate_verify_result(
+        297, plan_v6, size_ok=True, base_x_pcb_mm3=0.0, lid_x_pcb_mm3=1.98,
+        boss_hits=[], bars=bars_ok, framed=True, side_stops_step=stops_ok,
+        lid_structural_mm3=c7["structural_mm3"], lid_snap_fit_mm3=c7["snap_fit_mm3"],
+    )
+    chk("S7 轴肩 0.106mm 压盖（复现 v5）必判 structural 并 FAIL",
+        (not r7["ok"]) and c7["structural_mm3"] == 1.98 and c7["snap_fit_mm3"] == 0.0,
+        f"struct={c7['structural_mm3']}, snap={c7['snap_fit_mm3']}, ok={r7['ok']}")
+
+    # S8 反向变异：键孔壁 0.0005mm 弹性凸筋接触（在轴心 ±7.2 内、Z ∈ [10.98, 12.48]、总量 0.002）→ 归 snap_fit 且 PASS
+    c8 = classify_lid_clash_pieces([([26.65, 11.0, 10.98, 26.6505, 13.3, 12.48], 0.0018)], plan_v6)
+    r8 = evaluate_verify_result(
+        297, plan_v6, size_ok=True, base_x_pcb_mm3=0.0, lid_x_pcb_mm3=0.0018,
+        boss_hits=[], bars=bars_ok, framed=True, side_stops_step=stops_ok,
+        lid_structural_mm3=c8["structural_mm3"], lid_snap_fit_mm3=c8["snap_fit_mm3"],
+    )
+    chk("S8 键孔壁 0.5µm 卡扣接触（非轴肩、≤0.05mm）归 snap_fit 且 PASS",
+        r8["ok"] and c8["structural_mm3"] == 0.0 and c8["snap_fit_mm3"] == 0.0018,
+        f"struct={c8['structural_mm3']}, snap={c8['snap_fit_mm3']}, ok={r8['ok']}")
+
+    # S9 边界拒绝：非键区（如 U1 处 x=170）哪怕只有 0.02 mm 微碰，也必须判 structural FAIL
+    c9 = classify_lid_clash_pieces([([170.0, 15.0, 11.05, 175.0, 20.0, 11.07], 0.5)], plan_v6)
+    chk("S9 非键区（U1 等）0.02mm 微碰必判 structural（绝不误归卡扣）",
+        c9["structural_mm3"] == 0.5 and c9["snap_fit_mm3"] == 0.0,
+        f"struct={c9['structural_mm3']}, snap={c9['snap_fit_mm3']}")
 
     ok = True
     for name, cond, detail in cases:

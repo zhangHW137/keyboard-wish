@@ -496,6 +496,73 @@ def plan(place, comps, ms, inputs=None, bodies_doc=None, via_list=None):
     stop_hits = check_stops(stops["items"], W, H, pcb_origin, outer_d, [it["rect_case"] for it in clamps.get("items", [])],
                             usb_win, lm.get("pcb_stop", {"n": {}}), fit, fdm["min_feature_mm"], issues) if stops["items"] else []
 
+    # ---- v6 改动 1：键区定位面局部下沉（消除 24 颗轴肩 0.106 mm 高差，保留 1.50 mm 卡扣厚，不压 U1/U2 与压条）----
+    seated_board_top_case = round((z["pcb_bottom"] + z["eda_to_case"]) - fit + pcb_t_total, 3)
+    keyfield_drop = float(mx.get("keyfield_drop_mm", 0.0))
+    keyfield_drop_margin = float(mx.get("keyfield_drop_margin_mm", 0.6))
+    key_drop_rect = [round(key_body[0] - keyfield_drop_margin, 3), round(key_body[1] - keyfield_drop_margin, 3),
+                     round(key_body[2] + keyfield_drop_margin, 3), round(key_body[3] + keyfield_drop_margin, 3)]
+    key_drop_rect_case = [round(key_drop_rect[0] + pcb_origin[0], 3), round(key_drop_rect[1] + pcb_origin[1], 3),
+                          round(key_drop_rect[2] + pcb_origin[0], 3), round(key_drop_rect[3] + pcb_origin[1], 3)]
+    key_plate_top_case = round(z["base_height"] + z["top_cover_relief_depth"] + mx["plate_thickness_mm"] - keyfield_drop, 3)
+    key_relief_top_case = round(z["base_height"] + z["top_cover_relief_depth"] - keyfield_drop, 3)
+    seated_plate_to_board = round(key_plate_top_case - seated_board_top_case, 3)
+    # 断言 K_DROP：键区定位面到坐实板顶必须在 Cherry 5.00 mm 允许区 [4.90, 5.05]（v5 为 5.106 压 24 轴肩 → 必报）
+    if keyfield_drop < 0 or (z["top_cover_relief_depth"] - keyfield_drop) < 0.5:
+        issues.append(f"K_DROP 键区下沉量 {keyfield_drop:.3f} 非法（剩余让位深 {z['top_cover_relief_depth'] - keyfield_drop:.3f} < 0.5）")
+    if not (mx["plate_top_to_pcb_top_mm"] - 0.10 - 1e-6 <= seated_plate_to_board <= mx["plate_top_to_pcb_top_mm"] + 0.05 + 1e-6):
+        issues.append(f"K_DROP 键区定位面到坐实板顶 {seated_plate_to_board:.3f} mm 超出 [4.90, 5.05]（v5 为 5.106 压轴肩）")
+    if keyfield_drop > 0:
+        for it in clamps.get("items", []):
+            if overlap2d(key_drop_rect_case, it["rect_case"]) > 0:
+                issues.append(f"K_DROP 键区下沉范围与压条 {it['edge']} 重叠")
+        for rz in relief_zones:
+            rz_case = [rz["rect"][0] + pcb_origin[0], rz["rect"][1] + pcb_origin[1],
+                       rz["rect"][2] + pcb_origin[0], rz["rect"][3] + pcb_origin[1]]
+            if overlap2d(key_drop_rect_case, rz_case) > 0:
+                issues.append(f"K_DROP 键区下沉范围与高件让位坑 {rz['part']} 重叠")
+        cb_r = lm["screw"]["cb_d"] / 2.0 + 0.5
+        for i_s, s_ in enumerate(mount.get("screws", [])):
+            sb_ = [s_["x"] - cb_r, s_["y"] - cb_r, s_["x"] + cb_r, s_["y"] + cb_r]
+            if overlap2d(key_drop_rect_case, sb_) > 0:
+                issues.append(f"K_DROP 键区下沉范围侵入螺柱 #{i_s} 沉头区")
+
+    # ---- v6 改动 2：USB-C 后壁护套局部贯通让位（消除 10×5 与 12.35×6.50 护套顶后壁）----
+    usb_boot_relief = None
+    br_cfg = usb.get("plug_boot_relief")
+    if usb_win and br_cfg:
+        ux_case = usb_win["center_x"] + pcb_origin[0]
+        bw_boot = float(br_cfg["width_mm"])
+        y0_boot = round(pcb_origin[1] + H + float(br_cfg["y_start_from_board_back_mm"]), 3)
+        z0_boot = float(br_cfg["z_bottom_case_mm"])
+        envs = br_cfg.get("test_envelopes_mm") or [[10.0, 5.0], [12.35, 6.50]]
+        usb_center_z_case = round(seated_board_top_case + usb["center_height_mm"], 3)
+        usb_boot_relief = {
+            "x": [round(ux_case - bw_boot / 2.0, 3), round(ux_case + bw_boot / 2.0, 3)],
+            "y": [y0_boot, round(outer[3], 3)],
+            "width": round(bw_boot, 3),
+            "z_bottom_case": round(z0_boot, 3),
+            "usb_center_x_case": round(ux_case, 3),
+            "usb_center_z_case": usb_center_z_case,
+            "test_envelopes_mm": envs,
+            "test_y_front_case_mm": float(br_cfg.get("test_y_front_case_mm", 78.25)),
+        }
+        max_ew = max(e[0] for e in envs)
+        max_eh = max(e[1] for e in envs)
+        if bw_boot < max_ew + 0.4 - 1e-6:
+            issues.append(f"J5 USB 后壁让位宽 {bw_boot:.2f} < 最大护套宽 {max_ew:.2f} + 0.4")
+        if z0_boot > usb_center_z_case - max_eh / 2.0 - 0.2 + 1e-6:
+            issues.append(f"J5 USB 后壁让位底 z={z0_boot:.2f} 高于最大护套底 {usb_center_z_case - max_eh / 2.0:.2f} - 0.2")
+        if y0_boot <= pcb_origin[1] + H + 0.1:
+            issues.append(f"J5 USB 后壁让位起始 y={y0_boot:.2f} 侵入 PCB 后边 {pcb_origin[1] + H:.2f}")
+        boot_rect = [usb_boot_relief["x"][0], usb_boot_relief["y"][0], usb_boot_relief["x"][1], usb_boot_relief["y"][1]]
+        for it in clamps.get("items", []):
+            if overlap2d(boot_rect, it["rect_case"]) > 0:
+                issues.append(f"J5 USB 后壁让位与压条 {it['edge']} 重叠")
+        for it in stops.get("items", []):
+            if overlap2d(boot_rect, it["rect_case"]) > 0:
+                issues.append(f"J5 USB 后壁让位与侧挡块 {it['edge']} 重叠")
+
     out = {
         "note": "enclosure_plan.py 规划（mm，EDA 坐标：原点=板左下角，y 向上）。外壳坐标 = EDA 坐标 + pcb_origin。",
         # 【12-07 教训】板框来自 place 文件：误用中间版本 v4（板高 75.4）而非正式 v5b（75.2），外壳宽 0.2mm 全错。
@@ -514,7 +581,13 @@ def plan(place, comps, ms, inputs=None, bodies_doc=None, via_list=None):
         "keyfield_cap": [round(v, 3) for v in key_cap], "keyfield_body": [round(v, 3) for v in key_body],
         "plate": {"cutout": mx["plate_cutout_mm"], "cutout_model": round(mx["plate_cutout_mm"] + 2 * fdm["hole_comp_mm"], 3),
                   "ledge": mx["plate_thickness_mm"], "relief_size": mx["relief_size_mm"],
-                  "cutout_corner_r": 0.5},
+                  "cutout_corner_r": 0.5,
+                  "keyfield_drop": round(keyfield_drop, 3),
+                  "keyfield_drop_rect": key_drop_rect,
+                  "keyfield_drop_rect_case": key_drop_rect_case,
+                  "key_plate_top_case": key_plate_top_case,
+                  "key_relief_top_case": key_relief_top_case,
+                  "seated_plate_to_board_mm": seated_plate_to_board},
         "z": z,
         "lcd": {"body": [round(v, 3) for v in lcd_bb] if lcd_bb else None,
                 "window": [round(v, 3) for v in lcd_win] if lcd_win else None,
@@ -522,6 +595,7 @@ def plan(place, comps, ms, inputs=None, bodies_doc=None, via_list=None):
                 "orient": orient if l is not None else None,
                 "fpc": lcd_fpc, "thickness": lcd["thickness_mm"], "fit": lcd_fit if lcd_bb else None},
         "usb": usb_win, "usb_body": [round(v, 3) for v in usb_bb] if usb_bb else None,
+        "usb_boot_relief": usb_boot_relief,
         "outer": {**outer_d,
                   "wall": wall, "pcb_origin": [round(v, 3) for v in pcb_origin],
                   "cavity": [round(v, 3) for v in cavity], "pcb_fit": fit, "min_feature": fdm["min_feature_mm"],
@@ -1295,6 +1369,14 @@ def selftest(ms):
         rc = main(["--place", pp_, "--comps", cc_, "--out", oo_])
         got = json.loads(Path(oo_).read_text(encoding="utf-8"))
         res["W2"] = (rc == 1) and any(s.startswith("W2") for s in got["issues"]) and got["inputs"]["board_mm"][1] > H
+    # v6 变异 K_DROP（复现 v5 轴肩高差 0.106 mm）：keyfield_drop_mm 改回 0.0 → seated_plate_to_board = 5.106 必触发 K_DROP
+    mkd = copy.deepcopy(ms); mkd["mx_switch"]["keyfield_drop_mm"] = 0.0
+    res["K_DROP_v5_replay"] = any(s.startswith("K_DROP") for s in plan(place, comps, mkd)[1])
+    # v6 变异 J5a/J5b（复现 v5 USB 后壁顶护套）：让位宽改回 10.194 / 让位底改回 7.60 → 必触发 J5
+    mj5a = copy.deepcopy(ms); mj5a["usbc_16p"]["plug_boot_relief"]["width_mm"] = 10.194
+    res["J5a_boot_too_narrow"] = any(s.startswith("J5 ") for s in plan(place, comps, mj5a)[1])
+    mj5b = copy.deepcopy(ms); mj5b["usbc_16p"]["plug_boot_relief"]["z_bottom_case_mm"] = 7.60
+    res["J5b_boot_z_too_high"] = any(s.startswith("J5 ") for s in plan(place, comps, mj5b)[1])
     # 正例本身必须 0 issues；每条变异都必须被对应断言抓到
     for k, ok in res.items():
         print("[变异 %s] 触发=%s" % (k, "是" if ok else "否"))

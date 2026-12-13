@@ -176,6 +176,11 @@ def build_base(p, lib):
     usb = _box(ux - u["width"] / 2, cy1 - 1, ux + u["width"] / 2, W + 1,
                z0 + u["z_bottom"], z0 + u["z_top"])
     base = base.cut(usb)
+    # v6 USB-C 后壁护套局部贯通让位（消除 10×5 与 12.35×6.50 护套顶后壁）
+    br = p.get("usb_boot_relief")
+    if br:
+        usb_br = _box(br["x"][0], br["y"][0], br["x"][1], W + 1, br["z_bottom_case"], Hb + 1)
+        base = base.cut(usb_br).removeSplitter()
 
     # 刚性侧挡块（用户 2026-12-08 定：『底壳固定、上壳压电路板』；弹性挡块 pcb_latch 已被可行性探针证伪，见 stackup）：
     # 底壳 = 托（板托）+ 框（侧挡块定位 x/y）；上壳 = 压（压条压顶）。侧挡块从内壁/后壁伸到板边 + fit，z 盖住板厚，无弹性件。
@@ -216,6 +221,8 @@ def build_lid(p, lib, meta):
     # 【12-07 语义】plan.z.base_height = 壁顶 = 让位坑底；顶盖整块 (relief_d + ledge_t) 厚坐在壁上
     z_bot = Hb
     z_top = Hb + relief_d + ledge_t
+    drop = float(p["plate"].get("keyfield_drop", 0.0))
+    key_relief_d = relief_d - drop
     lid = lib["rounded_box"](L, W, z_top - z_bot, R, z=z_bot)
 
     reliefs, cuts = [], []
@@ -225,9 +232,14 @@ def build_lid(p, lib, meta):
     for d, (ax, ay) in p["key_axes"].items():
         x, y = ax + ox, ay + oy
         reliefs.append(_box(x - relief_s / 2, y - relief_s / 2, x + relief_s / 2, y + relief_s / 2,
-                            z_bot - 1, z_bot + relief_d))
+                            z_bot - 1, z_bot + key_relief_d))
         cuts.append(_rounded_prism(x - cut_s / 2, y - cut_s / 2, x + cut_s / 2, y + cut_s / 2,
-                                   Hb + relief_d - 0.01, z_cut_top, cut_r))
+                                   Hb + key_relief_d - 0.01, z_cut_top, cut_r))
+
+    # v6 键区定位面局部下沉（与背面台阶同步降 drop，保留 1.50 mm 卡扣厚，非键区保持 z_top 不压 U1/U2 与压条）
+    if drop > 0:
+        dr = p["plate"]["keyfield_drop_rect_case"]
+        cuts.append(_box(dr[0], dr[1], dr[2], dr[3], z_top - drop, z_cut_top))
 
     # 高件让位坑（ESP32 等，plan.relief_zones）：从让位坑底向上 depth，坑底 = floor_z；顶盖在此只剩板
     for rz in p.get("relief_zones", []):
@@ -241,6 +253,10 @@ def build_lid(p, lib, meta):
     # USB 贯通槽：从连接器尾端到外壳顶边，贯穿顶盖整个厚度
     pc = p["plug_channel"]
     cuts.append(_box(pc["x"][0] + ox, pc["y"][0] + oy, pc["x"][1] + ox, W + 1, z_bot - 1, z_cut_top))
+    # v6 USB-C 后壁护套加宽让位槽（仅在板后方 y>=br.y[0]，避开后压条）
+    br = p.get("usb_boot_relief")
+    if br:
+        cuts.append(_box(br["x"][0], br["y"][0], br["x"][1], W + 1, z_bot - 1, z_cut_top))
 
     # 沉头孔（M2）：5 个柱位，贯穿顶盖整个厚度（让位层在柱位处是实心的：5 柱全在左右留边里）
     for bx, by in meta["boss_pts"]:
@@ -301,11 +317,13 @@ def _selfcheck(p, lib, base, lid, meta):
     relief_s = p["plate"]["relief_size"]
     ox, oy = p["outer"]["pcb_origin"]
     cut_s = p["plate"]["cutout_model"]
+    drop = float(p["plate"].get("keyfield_drop", 0.0))
+    key_relief_d = relief_d - drop
     # 每个轴心：让位坑环角（坑缘内 0.2、避开键孔）在让位层应为空；坑外肋（相邻坑之间中点）应有料
     bad = []
     for d, (ax, ay) in p["key_axes"].items():
         x, y = ax + ox, ay + oy
-        empty = probe(lid, x + cut_s / 2 + 0.1, y + cut_s / 2 + 0.1, x + relief_s / 2 - 0.1, y + relief_s / 2 - 0.1, Hb + 0.05, Hb + relief_d - 0.05)
+        empty = probe(lid, x + cut_s / 2 + 0.1, y + cut_s / 2 + 0.1, x + relief_s / 2 - 0.1, y + relief_s / 2 - 0.1, Hb + 0.05, Hb + key_relief_d - 0.05)
         if empty != 0:
             bad.append((d, "relief_not_empty", empty))
     # 肋：取前两列轴心中点（x 向肋）与前两行中点（y 向肋），在让位层应有料
@@ -313,9 +331,9 @@ def _selfcheck(p, lib, base, lid, meta):
     xs = sorted({round(a[0], 3) for a in axes}); ys = sorted({round(a[1], 3) for a in axes})
     rib_probes = []
     if len(xs) >= 2:
-        rib_probes.append(probe(lid, (xs[0] + xs[1]) / 2 + ox - 0.3, ys[0] + oy - 0.3, (xs[0] + xs[1]) / 2 + ox + 0.3, ys[0] + oy + 0.3, Hb + 0.05, Hb + relief_d - 0.05))
+        rib_probes.append(probe(lid, (xs[0] + xs[1]) / 2 + ox - 0.3, ys[0] + oy - 0.3, (xs[0] + xs[1]) / 2 + ox + 0.3, ys[0] + oy + 0.3, Hb + 0.05, Hb + key_relief_d - 0.05))
     if len(ys) >= 2:
-        rib_probes.append(probe(lid, xs[0] + ox - 0.3, (ys[0] + ys[1]) / 2 + oy - 0.3, xs[0] + ox + 0.3, (ys[0] + ys[1]) / 2 + oy + 0.3, Hb + 0.05, Hb + relief_d - 0.05))
+        rib_probes.append(probe(lid, xs[0] + ox - 0.3, (ys[0] + ys[1]) / 2 + oy - 0.3, xs[0] + ox + 0.3, (ys[0] + ys[1]) / 2 + oy + 0.3, Hb + 0.05, Hb + key_relief_d - 0.05))
     r["S4"] = (not bad) and all(v > 0 for v in rib_probes)
     r["_S4"] = {"reliefs_not_empty": bad, "rib_should_be_gt0": rib_probes, "n_keys": p["n_keys"]}
 
@@ -337,9 +355,11 @@ def _selfcheck(p, lib, base, lid, meta):
     ux = u["center_x"] + ox
     zlo, zhi = p["z"]["eda_to_case"] + u["z_bottom"], p["z"]["eda_to_case"] + u["z_top"]
     cx0, cy0, cx1, cy1 = p["outer"]["cavity"]
+    br_s6 = p.get("usb_boot_relief")
+    usb_half_clear = max(u["width"], br_s6["width"] if br_s6 else u["width"]) / 2.0
     hole = [probe(base, ux - u["width"] / 2 + e, cy1, ux + u["width"] / 2 - e, W, zlo + e, zhi - e)]
-    wall_side = [probe(base, ux + u["width"] / 2 + 0.3, cy1, ux + u["width"] / 2 + 0.8, W, zlo + e, zhi - e),
-                 probe(base, ux - u["width"] / 2 - 0.8, cy1, ux - u["width"] / 2 - 0.3, W, zlo + e, zhi - e)]
+    wall_side = [probe(base, ux + usb_half_clear + 0.3, cy1, ux + usb_half_clear + 0.8, W, zlo + e, zhi - e),
+                 probe(base, ux - usb_half_clear - 0.8, cy1, ux - usb_half_clear - 0.3, W, zlo + e, zhi - e)]
     r["S6"] = bool(all(v == 0 for v in hole) and all(v > 0 for v in wall_side))
     r["_S6"] = {"hole_should_be_0": hole, "wall_should_be_gt0": wall_side,
                 "center_x_case": round(ux, 3), "width": u["width"], "z_case": [round(zlo, 3), round(zhi, 3)]}
@@ -633,6 +653,48 @@ def _selfcheck(p, lib, base, lid, meta):
     r["S17"] = (not rz_empty_bad) and (not rz_roof_bad)
     r["_S17"] = {"empty_bad_should_0": rz_empty_bad, "roof_bad_should_empty": rz_roof_bad, "measured": rz_meas}
 
+    # S18【2026-12-13 v6】键区定位面局部下沉与 1.50 mm 卡扣厚端到端：
+    #   实测键区轴间肋顶 z = z_top - drop；实测每个轴孔卡扣台阶环 z ∈ [Hb+relief_d-drop, z_top-drop]，厚 = ledge_t
+    z_key_exp = round(Hb + relief_d + ledge_t - drop, 3)
+    z_rel_exp = round(Hb + relief_d - drop, 3)
+    rib_col = lid.common(_box((xs[0] + xs[1]) / 2 + ox - 0.3, ys[0] + oy - 0.3,
+                              (xs[0] + xs[1]) / 2 + ox + 0.3, ys[0] + oy + 0.3, Hb, z_top_s17 + 0.5))
+    rib_zmax = round(rib_col.BoundBox.ZMax, 3) if rib_col.Volume > 0 else None
+    k0_ax, k0_ay = sorted(p["key_axes"].items())[0][1]
+    kx0_, ky0_ = k0_ax + ox, k0_ay + oy
+    ledge_col = lid.common(_box(kx0_ + cut_s / 2 + 0.1, ky0_ + cut_s / 2 + 0.1,
+                                kx0_ + relief_s / 2 - 0.1, ky0_ + relief_s / 2 - 0.1, Hb, z_top_s17 + 0.5))
+    lz0_, lz1_ = (round(ledge_col.BoundBox.ZMin, 3), round(ledge_col.BoundBox.ZMax, 3)) if ledge_col.Volume > 0 else (None, None)
+    lt_meas = round(lz1_ - lz0_, 3) if (lz0_ is not None and lz1_ is not None) else None
+    r["S18"] = bool(
+        rib_zmax is not None and abs(rib_zmax - z_key_exp) < 0.01
+        and lz0_ is not None and abs(lz0_ - z_rel_exp) < 0.01
+        and abs(lz1_ - z_key_exp) < 0.01
+        and abs(lt_meas - ledge_t) < 0.01
+    )
+    r["_S18"] = {"drop": drop, "rib_zmax_measured": rib_zmax, "expect_key_top": z_key_exp,
+                 "ledge_z_measured": [lz0_, lz1_], "expect_ledge_z": [z_rel_exp, z_key_exp],
+                 "ledge_thickness_measured": lt_meas, "expect_ledge_t": ledge_t}
+
+    # S19【2026-12-13 v6】USB-C 护套双包络端到端清零：
+    #   实测 10×5 与 12.35×6.50 护套包络（自 test_y_front_case_mm 向后伸出）与底壳、顶盖重叠必须均为 0
+    br_s19 = p.get("usb_boot_relief")
+    if br_s19:
+        env_hits = {}
+        ux19 = br_s19["usb_center_x_case"]
+        uz19 = br_s19["usb_center_z_case"]
+        yf19 = br_s19.get("test_y_front_case_mm", 78.25)
+        for ew, eh in br_s19.get("test_envelopes_mm", [[10.0, 5.0], [12.35, 6.5]]):
+            eb = _box(ux19 - ew / 2.0, yf19, ux19 + ew / 2.0, W + 10.0, uz19 - eh / 2.0, uz19 + eh / 2.0)
+            vb_ = round(base.common(eb).Volume, 4)
+            vl_ = round(lid.common(eb).Volume, 4)
+            env_hits[f"{ew}x{eh}"] = {"base_mm3": vb_, "lid_mm3": vl_}
+        r["S19"] = all(v["base_mm3"] == 0 and v["lid_mm3"] == 0 for v in env_hits.values())
+        r["_S19"] = {"envelopes": env_hits, "y_front": yf19, "center_xz": [ux19, uz19]}
+    else:
+        r["S19"] = True
+        r["_S19"] = {"skipped": "no usb_boot_relief in plan"}
+
     # S9：检查器自检 —— 顶盖下移 0.5 必然与底壳干涉（让位坑底压进壁顶 0.5），overlap 必须 > 0
     lid_moved = lid.copy(); lid_moved.translate(V(0, 0, -0.5))
     ov2 = lib["overlap"](base, lid_moved)
@@ -704,7 +766,8 @@ def selfcheck_mutation(p, lib, base, lid, meta):
     items = sorted(p["key_axes"].items())
 
     ax, ay = items[0][1]
-    lid_a = lid.fuse(_box(ax + ox - rs / 2, ay + oy - rs / 2, ax + ox + rs / 2, ay + oy + rs / 2, Hb, Hb + rd)).removeSplitter()
+    drop_m = float(p["plate"].get("keyfield_drop", 0.0))
+    lid_a = lid.fuse(_box(ax + ox - rs / 2, ay + oy - rs / 2, ax + ox + rs / 2, ay + oy + rs / 2, Hb, Hb + rd - drop_m)).removeSplitter()
     r_, _ = _selfcheck(p, lib, base, lid_a, meta); res["M_S4_fill_relief"] = (not r_["S4"])
 
     # 【注意】曾在这里写 cx1 = cavity[3]（把 y 上限赋给 cx1），后面的 M_S11b 用 cx1 算离壁距离就错了
@@ -888,6 +951,35 @@ def selfcheck_mutation(p, lib, base, lid, meta):
         lid_17c = lid.fuse(_box(rr_[0], rr_[1], rr_[2], rr_[3], Hb + dep_ - sh_, Hb + dep_)).removeSplitter()
         r17c, _ = _selfcheck(p, lib, base, lid_17c, meta)
         res["M_S17c_relief_zone_shallow"] = (not r17c["S17"]) and (rz_["part"] in r17c["_S17"]["roof_bad_should_empty"])
+
+    # ---- S18 变异（键区局部下沉与 1.50 mm 卡扣厚）----
+    if drop_m > 0:
+        ztop18 = Hb + rd + p["plate"]["ledge"]
+        dr18 = p["plate"]["keyfield_drop_rect_case"]
+        # M_S18a 填平键区顶面（复现 v5 轴肩高差 0.12 mm）→ S18 必触发
+        lid_18a = lid.fuse(_box(dr18[0], dr18[1], dr18[2], dr18[3], ztop18 - drop_m, ztop18)).removeSplitter()
+        r18a, _ = _selfcheck(p, lib, base, lid_18a, meta)
+        res["M_S18a_fill_keyfield_drop_v5_replay"] = (not r18a["S18"])
+        # M_S18b 仅降顶面不降背面台阶（把第 0 键背面切回 Hb+rd → 卡扣厚缩为 1.38 mm）→ S18 必触发
+        ax0_, ay0_ = items[0][1]
+        lid_18b = lid.cut(_box(ax0_ + ox - rs / 2, ay0_ + oy - rs / 2, ax0_ + ox + rs / 2, ay0_ + oy + rs / 2,
+                               Hb + rd - drop_m - 0.01, Hb + rd)).removeSplitter()
+        r18b, _ = _selfcheck(p, lib, base, lid_18b, meta)
+        res["M_S18b_thin_switch_ledge"] = (not r18b["S18"])
+
+    # ---- S19 变异（USB 护套双包络清零）----
+    br19 = p.get("usb_boot_relief")
+    if br19:
+        W19 = p["outer"]["size"][1]
+        # M_S19a 底壳护套下沿填回 v5 的 z=7.60（[5.50, 7.60] 填实）→ S19 必触发
+        base_19a = base.fuse(_box(br19["x"][0], br19["y"][0], br19["x"][1], W19, br19["z_bottom_case"], 7.60)).removeSplitter()
+        r19a, _ = _selfcheck(p, lib, base_19a, lid, meta)
+        res["M_S19a_base_usb_boot_blocked_v5_replay"] = (not r19a["S19"])
+        # M_S19b 顶盖后壁槽两侧填回 v5 的 10.194 宽 → 12.35×6.50 大护套必撞顶盖 → S19 必触发
+        ztop19 = Hb + rd + p["plate"]["ledge"]
+        lid_19b = lid.fuse(_box(br19["x"][0], br19["y"][0], br19["x"][0] + 1.5, W19, Hb, ztop19)).removeSplitter()
+        r19b, _ = _selfcheck(p, lib, base, lid_19b, meta)
+        res["M_S19b_lid_usb_boot_too_narrow_v5_replay"] = (not r19b["S19"])
     return res, all(res.values())
 
 

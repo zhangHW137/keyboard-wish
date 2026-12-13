@@ -1,6 +1,6 @@
 {
  "_note": "外壳设计用的机械常数（mm）。每项带来源；『未核实』的项首件必须实物复测。写进 enclosure_plan.py 的断言，不心算。",
- "_updated": "2026-12-12",
+ "_updated": "2026-12-13",
  "mx_switch": {
   "_src": "Cherry MX2A 数据表（kapycad.com 汇总表逐项引用，2026-12-07 核对；catalog.cherry.de MX2A 页：总高 18.5、宽深 15.63）",
   "body_mm": 15.63,
@@ -22,7 +22,10 @@
   "keycap_note": "键帽外廓约 18（社区值，随键帽_PROFILE 变）；未核实，按实物量",
   "bottom_housing_clear_mm": 0.49,
   "bottom_housing_low_step_mm": 0.22,
-  "bottom_housing_clear_src": "立创库 MX1A-11NW 3D 模型实体量测（2026-12-11，KWB_3D.obj，竖直射线法与面法线朝下面积交叉验证）：下壳主底面 z=0.48–0.50（面积 ~84 mm²），靠屏一侧低台 z=0.19–0.22（面积 32.7 mm²）。远小于 SOD-123 二极管高度 1.45 mm → 轴体 15.63×15.63 投影内禁止放置贴片件（I-017 / ECR-004）"
+  "bottom_housing_clear_src": "立创库 MX1A-11NW 3D 模型实体量测（2026-12-11，KWB_3D.obj，竖直射线法与面法线朝下面积交叉验证）：下壳主底面 z=0.48–0.50（面积 ~84 mm²），靠屏一侧低台 z=0.19–0.22（面积 32.7 mm²）。远小于 SOD-123 二极管高度 1.45 mm → 轴体 15.63×15.63 投影内禁止放置贴片件（I-017 / ECR-004）",
+  "keyfield_drop_mm": 0.12,
+  "keyfield_drop_margin_mm": 0.6,
+  "keyfield_drop_src": "ECR-006 v6 复审修正（2026-12-13）：底壳板托顶 Z=5.800 + 实测总板厚 1.694 = 坐实板顶 7.494（比 nominal 7.600 低 0.106），原整面顶盖 12.600 压住 24 颗轴肩（Z=12.494）共 47.52 mm³。键区定位面局部下沉 0.12 mm（Z=12.480，距坐实板顶 4.986 mm 满足 Cherry 5.00±0.10；且 0.12 mm 恰为 1 层精细 FDM 层高），背面 24 键让位坑顶同步降 0.12 mm（Z=10.980）严保 1.50 mm 卡扣工作厚，非键区保持 12.600 不挤压 U1/U2 与压条"
  },
  "pcb": {
   "_src": "嘉立创 4 层板常规 1.6（JLCPCB 标准工艺）；本工程未指定板厚",
@@ -81,7 +84,24 @@
   "height_mm": 3.26,
   "center_height_mm": 1.63,
   "mouth_protrude_mm": 1.0,
-  "mouth_protrude_src": "用户决定 2026-12-06（J1_MOUTH_EXT_MM）"
+  "mouth_protrude_src": "用户决定 2026-12-06（J1_MOUTH_EXT_MM）",
+  "plug_boot_relief": {
+   "_src": "ECR-006 v6 复审修正（2026-12-13）：原后壁开口 9.44 mm、下沿 7.60 mm、顶盖槽 10.194 mm 会顶住 10×5 与 12.35×6.50 USB-C 护套。在后壁区（外壳 Y≥77.95 = 板后边 77.40 + 0.55，避开后压条 Y≤77.0）局部贯通让位，净宽 13.2 mm（X=162.999–176.199）、Z≥5.50 贯通底壳与顶盖",
+   "width_mm": 13.2,
+   "y_start_from_board_back_mm": 0.55,
+   "z_bottom_case_mm": 5.5,
+   "test_envelopes_mm": [
+    [
+     10.0,
+     5.0
+    ],
+    [
+     12.35,
+     6.5
+    ]
+   ],
+   "test_y_front_case_mm": 78.25
+  }
  },
  "esp32s3_wroom1": {
   "_src": "Espressif ESP32-S3-WROOM-1 Datasheet v1.8 第 42 页 Figure 10-1（本地 datasheets/，pymupdf 读图 2026-12-07）",
