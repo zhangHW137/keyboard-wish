@@ -82,9 +82,9 @@
   },
   {
    "id": "ECR-006",
-   "title": "投板复审假绿守卫与 PCB/外壳整改（阻抗公式守卫 / 裸板 STEP 守卫 / BL_A 与 COL0 清理 / 待决 USB 线宽、23 盘中孔、外壳轴肩）",
-   "version": "v1.0",
-   "status": "部分实施（2026-12-13）：确定项已落库（diff_impedance 守卫、enclosure_verify_step 守卫、PCB 清理 BL_A 折返与 COL0 死环且真 DRC 0/0）；待决项 P1–P5 等用户决议",
+   "title": "投板复审假绿守卫与 PCB/外壳整改（P1 USB 9/11/20+45°+5 地孔 / P2 23 盘中孔归零 / P3 外壳 v6 下沉 0.12+USB 护套让位）",
+   "version": "v1.1",
+   "status": "已实施待外部收口（2026-12-13）：P1–P3 全部落地并验收（PCB1.epcb2 MD5 1cf899772c6215a4c7da73f160ca3477，官方真 DRC 0/0，Gerber 独立复算全 PASS；外壳 v6 完整 297-solid STEP 终验 PASS，实质干涉 0.0000 mm³，v5 阳性对照 47.5225 mm³ FAIL，Z 盘 8 件交付）；剩余外部关闭动作：关窗同步 OneDrive 正式工程、PLA 首件试片实测、投板勾选 90Ω 阻抗复核",
    "gates_to_rerun": [
     "G4",
     "G5",
@@ -97,6 +97,12 @@
     "I-020",
     "I-021",
     "I-022"
+   ],
+   "deliverables": [
+    "examples/keyboard/project/pcb/PCB1.epcb2",
+    "examples/keyboard/evidence/ecr006/",
+    "examples/keyboard/evidence/05c_enclosure/v6/",
+    "Z:/03.3D打印文件/会计键盘外壳/大赛v6/"
    ]
   }
  ],

@@ -323,6 +323,21 @@ v3 与 v4 的 `KWB_Base.stl` 字节数完全相同（133884），但 z 上沿 9.
 - **2026-12-13 复审证伪与守卫升级（第 64 号教训，见 `ECR-006` / `I-019`）**：原独立核对喂入的 `3D_PCB1_2026-12-08.step` 只有 1 个实体（裸板），器件与轴体未参与求交；使用含 297 实体的完整 PCB STEP 实测，顶盖压 24 颗轴肩共 **47.522 mm³**（总干涉 49.523 mm³ / 144 solids，高差 0.106 mm）。`enclosure_verify_step.py` 已增 V0 实体完整性守卫（`solids < max(2, n_keys + 1)` 强制 `ok=False`，6/6 自测+反向变异通过）；外壳 v5 在完成轴肩整改并通过完整 STEP 零干涉核对前**不得打印定版**。
 - 仓库证据：`examples/keyboard/evidence/05c_enclosure/v5/`；**首件未打**
 
+## 10e. 外壳 v6 轴肩让位、USB 后壁护套与卡扣微痕分账（2026-12-13，ECR-006 v1.1）
+
+1. **键区局部下沉（K_DROP / S18）**：v5 键顶距坐实板顶 5.106 mm 超过 Cherry MX 5.00±0.10 mm 轴肩限值（完整 STEP 干涉 47.5225 mm³）。v6 仅在 24 键区局部下沉 `keyfield_drop_mm = 0.12 mm`（= 1 层精细层高；键顶 Z=12.480、距坐实板顶 **4.986 mm**），背面 24 键卡扣台阶同步下沉至 Z=10.980 **严保 1.500 mm 卡扣厚**；非键区保持 Z=12.600，不惊动 U1/U2 让位坑及压条。规划增断言 **K_DROP**（配 `K_DROP_v5_replay` 变异，51/51 全过），建模增 **S18**（实测轴间肋顶与台阶环厚度，配 `M_S18a/M_S18b` 变异）。
+2. **USB 后壁护套双包络让位（J5 / S19）**：新增后壁护套让位区 `X∈[162.999, 176.199]`（净宽 13.2 mm）、`Y≥77.95`（避开背压条 `Y≤77.0`）、`Z≥5.50` 贯通底壳与顶盖；规划增断言 **J5**（配 `J5a/J5b`），建模增 **S19** 直接与 `10×5` 与 `12.35×6.50` 两种真实 USB-C 插头护套包络求交均 = 0（配 `M_S19a/M_S19b`）。
+3. **完整 STEP「卡扣微痕 vs 实质干涉」分账 + 板框中心对齐**：
+   - 297-solid 完整 STEP 刚体布尔在 14.10 mm 键孔 1.50 mm 卡扣区会产生微米级弹性接触（v6 实测 0.1393 mm³ / 144 块，单键 0.0058 mm³），不能为追求布尔绝对 0 而放宽 14.10 mm 轴孔毁掉卡紧手感。
+   - `enclosure_verify_step.py` 新增 `classify_lid_clash_pieces()`：仅当单块同时满足 4 条件（轴心 ±7.25 mm 内 / `ZMax ≤ 键顶+0.005` / `ZMin ≥ 台阶顶−0.05` / 穿透 ≤ 0.05 mm）且总量 ≤ 0.50 mm³ 才归 `snap_fit`；其余一律归 `structural` 且必须严格为 **0**（selftest 9/9，含 S7 轴肩 0.106→FAIL、S8 0.5 µm 卡扣→PASS、S9 非键区 0.02 mm→FAIL）。
+   - PCB STEP 对齐由边缘对齐升级为**板框中心对齐**，消除 0.013 mm 板边倒角偏置。
+4. **Windows FreeCAD 1.1 Headless 与 SMB 盘环境规则**：`FreeCADCmd.exe` 在本机 1.1.4 必崩（`Application unexpectedly terminated`），直接调用 `FreeCAD 1.1/bin/python.exe`（且其自带 matplotlib，可用于剖面绘图）；Z 盘目录列举/校验在 Git Bash / Python 报 `WinError 87`，改用 PowerShell `Get-ChildItem` + `Get-FileHash`。
+
+**v6 正式导出（2026-12-13，ECR-006 v1.1）**：`Z:\03.3D打印文件\会计键盘外壳\大赛v6\`（8 件：`KWB_Base.stl` / `KWB_Lid.stl` / `KWB_Enclosure.step` MD5 `df7558034bae7c332680031475a20a22` / `.3mf` / `.FCStd` / `build_log.txt` / `v6_工程剖面验收图.png` / `外壳首件检验卡_v6.md`）。v1–v5 原样保留。
+- 联动变化：因 PCB 改版补 5 颗回流地孔（90 孔），右压条自然加长 27.1→**45.3 mm**（仍为 2 条压条：right + back）。
+- 完整 297-solid PCB STEP 终验：**PASS**（底壳干涉 0.0000 mm³、顶盖实质干涉 **0.0000 mm³**、卡扣微痕 0.1393 mm³）；**v5 阳性对照 FAIL**（准确抓出轴肩实质干涉 **47.5225 mm³**）。规划 51/51、建模 18 检 + 31 变异全 PASS。
+- 仓库证据：`examples/keyboard/evidence/05c_enclosure/v6/`；**首件未打**（建议 0.12 mm 精细层高先打单键/局部试片）
+
 ## 11. 交付物与未核实项
 
 **v2 正式导出（2026-12-08）**：`Z:\03.3D打印文件\会计键盘外壳\大赛v2\`（`KWB_Base.stl` / `KWB_Lid.stl` / `KWB_Enclosure.step/.3mf/.FCStd` + `build_log.txt` + `verify_step.txt` + 三张能看清的图：`顶盖背面_三条压条.png` / `底壳内腔_五柱板外.png` / `装配等轴测.png`）。v1 目录原样保留不覆盖。
