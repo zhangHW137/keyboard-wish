@@ -97,6 +97,31 @@ def build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=None):
             assert not hit, ("建模 S19：护套包络与壳体相交，后壁让位不足", hit)
             assert abs(s19["center_xz"][0] - br["usb_center_x_case"]) < 1e-3, \
                 ("建模 S19 护套中心与 plan 后壁让位中心不一致", s19.get("center_xz"), br["usb_center_x_case"])
+        # ---- ECR-008（2026-12-13）两段式盲坑的几何自洽 ----
+        lp_a = br.get("lid_pocket")
+        if lp_a:
+            zt_a = Hb + p["z"]["top_cover_relief_depth"] + p["plate"]["ledge"]
+            assert abs((lp_a["y"][1]) - br["y"][0]) < 1e-6, \
+                ("盲坑段后沿必须正好接贯通段起点（两段不能脱开或重叠）", lp_a["y"], br["y"])
+            assert lp_a["y"][0] < lp_a["y"][1], ("盲坑段 y 区间反向", lp_a["y"])
+            assert lp_a["conn_clearance"] >= p["outer"]["pcb_fit"] - 1e-9, \
+                ("盲坑顶距连接器顶小于配合间隙（本体会顶进顶盖）", lp_a["conn_clearance"], p["outer"]["pcb_fit"])
+            assert lp_a["roof_left"] >= p["outer"]["min_feature"] - 1e-9, \
+                ("盲坑挖穿顶面 / 剩余顶厚 < 最小特征", lp_a["roof_left"], p["outer"]["min_feature"])
+            assert abs((zt_a - lp_a["z_top_case"]) - lp_a["roof_left"]) < 1e-6, \
+                ("剩余顶厚与 z_top_case 不自洽", round(zt_a - lp_a["z_top_case"], 4), lp_a["roof_left"])
+            assert abs((lp_a["z_top_case"] - Hb) - lp_a["depth_from_lid_bottom"]) < 1e-6, \
+                ("盲坑深与 z_top_case 不自洽", round(lp_a["z_top_case"] - Hb, 4), lp_a["depth_from_lid_bottom"])
+            assert br["x"][0] <= lp_a["x"][0] + 1e-9 and br["x"][1] >= lp_a["x"][1] - 1e-9, \
+                ("贯通段未包住盲坑段（护套进不去）", br["x"], lp_a["x"])
+            if "_S20" in b["results"] and not b["results"]["_S20"].get("skipped"):
+                s20 = b["results"]["_S20"]
+                assert s20["conn_hit_should_0"] == 0, ("建模 S20(a)：连接器本体包络撞顶盖", s20["conn_hit_should_0"])
+                assert abs(s20["roof_thickness_measured"] - lp_a["roof_left"]) < 0.01, \
+                    ("建模 S20(c) 实测顶厚与 plan 不一致", s20["roof_thickness_measured"], lp_a["roof_left"])
+                assert s20["thru_section_should_0"] == 0, ("建模 S20(d)：贯通段被封住，护套插不进", s20["thru_section_should_0"])
+        elif "_S20" in b["results"] and b["results"]["_S20"].get("skipped"):
+            pass                                              # v6 及以前：无盲坑，S20 跳过是预期
     drop = float(p["plate"].get("keyfield_drop", 0.0))
     if drop > 0:
         kr, kp = p["plate"]["key_relief_top_case"], p["plate"]["key_plate_top_case"]
@@ -215,10 +240,20 @@ def build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=None):
         A("| 5.1 | USB-C 后壁开口（底壳段） | 净宽 %s（x %s–%s），下沿 z %s，上至壁顶 z %s | 卡尺量后壁开口净宽与下沿高度；用实物 USB-C 线插头试插 | 净宽 ≥ %s；下沿 z = %s ± 0.2；插头能插到底、外壳不干涉 | | ☐ |"
           % (f(br["width"], 2), f(br["x"][0], 2), f(br["x"][1], 2), f(br["z_bottom_case"], 2), f(Hb, 2),
              f(br["width"] - 0.3, 2), f(br["z_bottom_case"], 2)))
-        A("| 5.2 | USB-C 贯通槽（顶盖段） | **外口**宽 %s（y ≥ %s 到外壳后缘）；**往内** y < %s 收窄至 %s | **分截面量**：卡尺在 y ≥ %s 处量外口净宽，再在 y < %s 处量内段槽宽 | 外口净宽 ≥ %s；内段槽宽 = %s ± 0.2；插头护套不卡 y = %s 处的收窄台阶 | | ☐ |"
-          % (f(br["width"], 2), f(br["y"][0], 2), f(br["y"][0], 2), f(p["plug_channel"]["width"], 2),
-             f(br["y"][0], 2), f(br["y"][0], 2), f(br["width"] - 0.3, 2),
-             f(p["plug_channel"]["width"], 2), f(br["y"][0], 2)))
+        lp = br.get("lid_pocket")
+        if lp:
+            # ECR-008（2026-12-13）：顶盖 USB 槽改两段式——板上方段是**背面盲坑**（顶面无开口），
+            #   只有后壁段贯通。v6 卡片的「往内 y<77.95 收窄至 10.194」是贯通槽口径，v7 已不成立。
+            A("| 5.2 | USB-C 顶盖开口（**两段式**） | **贯通段**（后壁）宽 %s，y %s → 外壳后缘，贯穿顶盖；**盲坑段**（板上方）宽 %s，y %s–%s，**只挖背面**到 z %s，顶面保留厚 %s | **分两段量**：卡尺在 y ≥ %s 处量贯通口净宽；盲坑段在**顶面**应无开口——目视顶面连续，再用深度尺从背面量坑深 | 贯通口净宽 ≥ %s；顶面在 y %s–%s 段**必须连续无孔**；盲坑顶厚 ≥ %s（薄于此则强度不足） | | ☐ |"
+              % (f(br["width"], 2), f(lp["y"][1], 2), f(lp["width"], 2), f(lp["y"][0], 2), f(lp["y"][1], 2),
+                 f(lp["z_top_case"], 2), f(lp["roof_left"], 2),
+                 f(lp["y"][1], 2), f(br["width"] - 0.3, 2),
+                 f(lp["y"][0], 2), f(lp["y"][1], 2), f(lp["roof_left"] - 0.3, 2)))
+        else:
+            A("| 5.2 | USB-C 贯通槽（顶盖段） | **外口**宽 %s（y ≥ %s 到外壳后缘）；**往内** y < %s 收窄至 %s | **分截面量**：卡尺在 y ≥ %s 处量外口净宽，再在 y < %s 处量内段槽宽 | 外口净宽 ≥ %s；内段槽宽 = %s ± 0.2；插头护套不卡 y = %s 处的收窄台阶 | | ☐ |"
+              % (f(br["width"], 2), f(br["y"][0], 2), f(br["y"][0], 2), f(p["plug_channel"]["width"], 2),
+                 f(br["y"][0], 2), f(br["y"][0], 2), f(br["width"] - 0.3, 2),
+                 f(p["plug_channel"]["width"], 2), f(br["y"][0], 2)))
     else:
         A("| 5.1 | USB-C 开口（底壳段） | 宽 %s，z %s–%s | 卡尺；用实物 USB-C 线插头试插 | 插头能插到底、外壳不干涉 | | ☐ |" % (f(u["width"], 2), f(z["eda_to_case"] + u["z_bottom"], 2), f(Hb, 2)))
         A("| 5.2 | USB-C 贯通槽（顶盖段） | 宽 %s，z %s–%s | 同上；注意 z=%s 处两侧各有 %s 的水平台肩 | 插头护套不卡台肩 | | ☐ |" % (f(p["plug_channel"]["width"], 2), f(Hb, 2), f(Ht, 2), f(Hb, 2), f((p["plug_channel"]["width"] - u["width"]) / 2, 2)))
@@ -276,9 +311,17 @@ def build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=None):
     for lim in ver["limits"]:
         A("- %s" % lim)
     if br:
-        A("- v6 USB 后壁为局部贯通让位：净宽 %s、下沿 z %s，**不再有** v5 的「底壳 %s 宽口 + 顶盖 %s 宽槽 + z=%s 水平台肩」；顶盖仅在 y < %s 的内段保留 %s 宽槽，量法须分截面"
-          % (f(br["width"], 2), f(br["z_bottom_case"], 2), f(u["width"], 2),
-             f(p["plug_channel"]["width"], 2), f(Hb, 1), f(br["y"][0], 2), f(p["plug_channel"]["width"], 2)))
+        lp_lim = br.get("lid_pocket")
+        if lp_lim:
+            A("- ECR-008 USB 顶盖槽为**两段式**：贯通段宽 %s（y ≥ %s 到后缘），盲坑段宽 %s（y %s–%s）**只挖背面到 z %s**、顶面保留厚 %s——顶面在该段无开口，量法与 v6 的「往内收窄槽」不同"
+              % (f(br["width"], 2), f(lp_lim["y"][1], 2), f(lp_lim["width"], 2),
+                 f(lp_lim["y"][0], 2), f(lp_lim["y"][1], 2), f(lp_lim["z_top_case"], 2), f(lp_lim["roof_left"], 2)))
+            A("- 盲坑顶面厚 %s 是插拔时手指施压区，首件须观察是否变形；连接器本体顶 z %s 与盲坑顶 z %s 的间隙 %s 由 J6a/S20(a) 守住"
+              % (f(lp_lim["roof_left"], 2), f(lp_lim["conn_top_case"], 2), f(lp_lim["z_top_case"], 2), f(lp_lim["conn_clearance"], 2)))
+        else:
+            A("- v6 USB 后壁为局部贯通让位：净宽 %s、下沿 z %s，**不再有** v5 的「底壳 %s 宽口 + 顶盖 %s 宽槽 + z=%s 水平台肩」；顶盖仅在 y < %s 的内段保留 %s 宽槽，量法须分截面"
+              % (f(br["width"], 2), f(br["z_bottom_case"], 2), f(u["width"], 2),
+                 f(p["plug_channel"]["width"], 2), f(Hb, 1), f(br["y"][0], 2), f(p["plug_channel"]["width"], 2)))
     else:
         A("- USB 开口上下两段宽度不同（%s / %s），z=%s 处有 %s/边 水平台肩；v3 同样存在，非本版新引入" % (f(u["width"], 2), f(p["plug_channel"]["width"], 2), f(Hb, 1), f((p["plug_channel"]["width"] - u["width"]) / 2, 2)))
     A("- 压条高 %s，贴 min_feature %s 红线（用户待定：gap 0.2→0.15 或对压条单独放宽）" % (f(bar_h, 3), f(mf, 1)))
@@ -350,9 +393,24 @@ def main(argv=None):
             assert "净宽" in s51 and "下沿" in s51, \
                 ("5.1 标称列未按 v6 后壁贯通窗给量法（须写净宽 + 下沿）", s51[:60])
             assert "宽 %s，z" % f(uw_t, 2) not in r51[0], "5.1 仍写 v5 底壳宽口（9.44）量法"
-            assert "外口" in s52 and "往内" in s52, \
-                ("5.2 标称列未区分外口与往内收窄段", s52[:60])
-            assert "分截面量" in r52[0], "5.2 未要求分截面量（外口 13.20 / 往内 10.19）"
+            lp_txt = br_txt.get("lid_pocket")
+            if lp_txt:
+                # ECR-008 两段式：5.2 必须写「贯通段 + 盲坑段」，且明确盲坑段顶面无开口。
+                # 2026-12-13 M11 漏网教训：只判关键词「盲坑段」存在不够——参数里本来就带「**盲坑段**（板上方）宽…」
+                # 字样，把标题改回单段写法后整列仍含该词。必须判【检查项名】位置（parts[2]，不是标称列 parts[3]）。
+                name52 = r52[0].split("|")[2] if len(r52[0].split("|")) > 2 else ""
+                assert "两段式" in name52, \
+                    ("5.2 检查项名未标「两段式」（会被误读成单段贯通槽）", name52[:60])
+                assert "贯通段" in s52 and "盲坑段" in s52, \
+                    ("5.2 标称列未按 ECR-008 两段式给量法（须写贯通段 + 盲坑段）", s52[:80])
+                assert "只挖背面" in s52, ("5.2 未写盲坑段只挖背面（会被误读成顶面也有开口）", s52[:80])
+                assert "分两段量" in r52[0], "5.2 未要求分两段量"
+                assert "必须连续无孔" in r52[0], "5.2 未判「盲坑段顶面必须连续无孔」（两段式的核心）"
+                assert "往内" not in s52, ("5.2 仍写 v6「往内收窄槽」口径（v7 该段已是背面盲坑）", s52[:80])
+            else:
+                assert "外口" in s52 and "往内" in s52, \
+                    ("5.2 标称列未区分外口与往内收窄段", s52[:60])
+                assert "分截面量" in r52[0], "5.2 未要求分截面量（外口 13.20 / 往内 10.19）"
             assert "宽 %s，z %s–%s" % (f(pcw_t, 2), f(Hb_txt, 2), f(Ht_txt, 2)) not in r52[0], \
                 "5.2 仍写 v5 顶盖槽（10.19 全高）量法，未分截面"
             sec5 = t.split("## 5.")[1].split("## 6.")[0]

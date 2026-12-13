@@ -250,13 +250,21 @@ def build_lid(p, lib, meta):
     lw = p["lcd"]["window"]
     cuts.append(_box(lw[0] + ox, lw[1] + oy, lw[2] + ox, lw[3] + oy, z_bot - 1, z_cut_top))
 
-    # USB 贯通槽：从连接器尾端到外壳顶边，贯穿顶盖整个厚度
+    # USB 槽：ECR-008（2026-12-13，用户目视「留出的空间太多」）改两段式
+    #   盲坑段（板上方，连接器本体所在）：背面挖到 lp.z_top_case，顶面保留 lp.roof_left 厚
+    #   贯通段（后壁，护套所在）：贯穿顶盖整个厚度——大护套顶 z=12.374 距顶面 12.60 只剩 0.226 < min_feature 0.80，封不了口
+    #   尺寸全从 plan.usb_boot_relief.lid_pocket 读（J6a/J6b/J6c 已在那儿断言过），这里不另算
     pc = p["plug_channel"]
-    cuts.append(_box(pc["x"][0] + ox, pc["y"][0] + oy, pc["x"][1] + ox, W + 1, z_bot - 1, z_cut_top))
-    # v6 USB-C 后壁护套加宽让位槽（仅在板后方 y>=br.y[0]，避开后压条）
     br = p.get("usb_boot_relief")
-    if br:
-        cuts.append(_box(br["x"][0], br["y"][0], br["x"][1], W + 1, z_bot - 1, z_cut_top))
+    lp = (br or {}).get("lid_pocket")
+    if lp:
+        cuts.append(_box(lp["x"][0], lp["y"][0], lp["x"][1], lp["y"][1], z_bot - 1, lp["z_top_case"]))
+        cuts.append(_box(br["x"][0], lp["y"][1], br["x"][1], W + 1, z_bot - 1, z_cut_top))
+    else:
+        # 无 v6 护套让位时的旧口径（v5 及以前）：整条 plug_channel 贯通
+        cuts.append(_box(pc["x"][0] + ox, pc["y"][0] + oy, pc["x"][1] + ox, W + 1, z_bot - 1, z_cut_top))
+        if br:
+            cuts.append(_box(br["x"][0], br["y"][0], br["x"][1], W + 1, z_bot - 1, z_cut_top))
 
     # 沉头孔（M2）：5 个柱位，贯穿顶盖整个厚度（让位层在柱位处是实心的：5 柱全在左右留边里）
     for bx, by in meta["boss_pts"]:
@@ -695,6 +703,49 @@ def _selfcheck(p, lib, base, lid, meta):
         r["S19"] = True
         r["_S19"] = {"skipped": "no usb_boot_relief in plan"}
 
+    # S20【2026-12-13 ECR-008】顶盖 USB 盲坑端到端实测（对实体量，不信 plan 自述）：
+    #   (a) 连接器本体包络（坐实板顶 → 本体顶，宽 = plug_channel 宽）∩ 顶盖 = 0 —— v5/v6 是贯通槽天然满足，
+    #       改盲坑后盲坑顶高度才成为安全关键量，所以这条是 ECR-008 新引入的缺口补测
+    #   (b) 盲坑顶面实测：坑内竖柱 z 范围必须 = [Hb, lp.z_top_case]（坑深精确）
+    #   (c) 剩余顶厚实测 ≥ min_feature（没挖穿）
+    #   (d) 贯通段顶面实测必须真的通（护套段没被盲坑顶封住）
+    lp20 = (br_s19 or {}).get("lid_pocket") if br_s19 else None
+    if lp20:
+        ux20 = br_s19["usb_center_x_case"]
+        ctop20 = lp20["conn_top_case"]
+        sbt20 = (p.get("clamps") or {}).get("z", {}).get("seated_board_top_case")
+        hw20 = lp20["width"] / 2.0
+        # (a) 本体包络：x 用盲坑宽内缩 0.05（与坑壁共面会让 common 返回非零的伪体积），z 从坐实板顶到本体顶
+        e20 = 0.05
+        cb20 = _box(ux20 - hw20 + e20, lp20["y"][0] + e20, ux20 + hw20 - e20, lp20["y"][1] - e20, sbt20, ctop20)
+        conn_hit = round(lid.common(cb20).Volume, 4)
+        # (b)(c) 坑内竖柱：取盲坑中心 1×1，z 从 Hb 到顶面；剩余顶厚 = ZMax − ZMin（不能用 体积/全高，那是占比不是厚度）
+        ymid20 = (lp20["y"][0] + lp20["y"][1]) / 2.0
+        zt20 = Hb + relief_d + ledge_t
+        col20 = lid.common(_box(ux20 - 0.5, ymid20 - 0.5, ux20 + 0.5, ymid20 + 0.5, Hb, zt20))
+        if col20.Volume > 0:
+            zmin20, zmax20b = round(col20.BoundBox.ZMin, 3), round(col20.BoundBox.ZMax, 3)
+            roof20 = round(zmax20b - zmin20, 3)
+        else:
+            zmin20, zmax20b, roof20 = None, None, 0.0
+        # (d) 贯通段顶面：取贯通段中心 1×1，全厚应为空
+        ymid_thru = (lp20["y"][1] + p["outer"]["size"][1]) / 2.0
+        thru20 = round(lid.common(_box(ux20 - 0.5, ymid_thru - 0.5, ux20 + 0.5, ymid_thru + 0.5, Hb, zt20)).Volume, 4)
+        r["S20"] = bool(conn_hit == 0
+                        and zmin20 is not None and abs(zmin20 - lp20["z_top_case"]) < 0.01
+                        and abs(zmax20b - zt20) < 0.01
+                        and roof20 >= p["outer"]["min_feature"] - 1e-6
+                        and thru20 == 0)
+        r["_S20"] = {"conn_hit_should_0": conn_hit, "pocket_roof_z_measured": [zmin20, zmax20b],
+                     "pocket_roof_zmin_plan": lp20["z_top_case"], "lid_top_plan": round(zt20, 3),
+                     "roof_thickness_measured": roof20, "roof_thickness_plan": lp20["roof_left"],
+                     "min_feature": p["outer"]["min_feature"], "thru_section_should_0": thru20,
+                     "conn_box_z": [round(sbt20, 3), round(ctop20, 3)],
+                     "pocket_y": lp20["y"], "thru_y_probe": round(ymid_thru, 3)}
+    else:
+        r["S20"] = True
+        r["_S20"] = {"skipped": "no usb_boot_relief.lid_pocket in plan（v6 及以前：整条贯通槽）"}
+
     # S9：检查器自检 —— 顶盖下移 0.5 必然与底壳干涉（让位坑底压进壁顶 0.5），overlap 必须 > 0
     lid_moved = lid.copy(); lid_moved.translate(V(0, 0, -0.5))
     ov2 = lib["overlap"](base, lid_moved)
@@ -980,6 +1031,25 @@ def selfcheck_mutation(p, lib, base, lid, meta):
         lid_19b = lid.fuse(_box(br19["x"][0], br19["y"][0], br19["x"][0] + 1.5, W19, Hb, ztop19)).removeSplitter()
         r19b, _ = _selfcheck(p, lib, base, lid_19b, meta)
         res["M_S19b_lid_usb_boot_too_narrow_v5_replay"] = (not r19b["S19"])
+
+        # ---- S20 变异（ECR-008 顶盖 USB 盲坑）：每条钉住【具体】失效项，证明判据不是恒真 ----
+        lp19 = br19.get("lid_pocket")
+        if lp19:
+            # M_S20a 盲坑挖得不够深（坑顶降到连接器本体顶以下 0.3）→ 本体包络撞顶盖 → (a) conn_hit > 0
+            lid_20a = lid.fuse(_box(lp19["x"][0], lp19["y"][0], lp19["x"][1], lp19["y"][1],
+                                     lp19["conn_top_case"] - 0.3, lp19["z_top_case"])).removeSplitter()
+            r20a, _ = _selfcheck(p, lib, base, lid_20a, meta)
+            res["M_S20a_pocket_too_shallow"] = (not r20a["S20"]) and r20a["_S20"]["conn_hit_should_0"] > 0
+            # M_S20b 盲坑挖穿顶面（把顶面那层切掉）→ 剩余顶厚 0 → (c) 触发
+            lid_20b = lid.cut(_box(lp19["x"][0], lp19["y"][0], lp19["x"][1], lp19["y"][1],
+                                   lp19["z_top_case"] - 0.01, ztop19 + 1)).removeSplitter()
+            r20b, _ = _selfcheck(p, lib, base, lid_20b, meta)
+            res["M_S20b_pocket_through_roof"] = (not r20b["S20"]) and r20b["_S20"]["roof_thickness_measured"] < p["outer"]["min_feature"]
+            # M_S20c 贯通段被盲坑顶封住（把贯通段顶面那层补回来）→ (d) thru > 0，护套插不进
+            #   料只补在贯通段内（y 从 lp.y[1] 起），不伸进盲坑段，否则会误触发 (a) 本体包络
+            lid_20c = lid.fuse(_box(br19["x"][0], lp19["y"][1], br19["x"][1], W19, ztop19 - 1.0, ztop19)).removeSplitter()
+            r20c, _ = _selfcheck(p, lib, base, lid_20c, meta)
+            res["M_S20c_thru_section_sealed"] = (not r20c["S20"]) and r20c["_S20"]["thru_section_should_0"] > 0
     return res, all(res.values())
 
 

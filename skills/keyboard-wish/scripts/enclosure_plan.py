@@ -281,9 +281,12 @@ def plan(place, comps, ms, inputs=None, bodies_doc=None, via_list=None):
         usb_bb = usb_win = None
     else:
         usb_bb = body_bbox_mm(u, USB_BODY_REL)
+        # 【ECR-008 2026-12-13】开口顶余量从硬编码 0.25 提为可登记常数 plug_top_margin_mm：
+        #   它同时决定底壳开口顶与顶盖盲坑顶（同一个 z 上界），是 J6a 的唯一可变异杠杆——
+        #   留在代码里写死，断言就没法用变异证伪（改任何 stackup 键都改变不了 conn_clearance）。
         usb_win = {"center_x": round((usb_bb[0] + usb_bb[2]) / 2, 3),
                    "width": round(usb["width_mm"] + 0.5, 3),
-                   "z_bottom": 0.0, "z_top": round(usb["height_mm"] + 0.25, 3),
+                   "z_bottom": 0.0, "z_top": round(usb["height_mm"] + usb.get("plug_top_margin_mm", 0.25), 3),
                    "connector_h": usb["height_mm"], "mouth_edge": round(max(usb_bb[1], usb_bb[3]), 3)}
         if not (usb_bb[3] > H):
             issues.append(f"F USB-C 口部 y={usb_bb[3]:.2f} 未伸出板顶 {H:.2f}")
@@ -547,6 +550,42 @@ def plan(place, comps, ms, inputs=None, bodies_doc=None, via_list=None):
             "test_envelopes_mm": envs,
             "test_y_front_case_mm": float(br_cfg.get("test_y_front_case_mm", 78.25)),
         }
+        # ---- ECR-008（2026-12-13，用户目视「留出的空间太多」）：顶盖 USB 槽改两段式 ----
+        # 板上方那段（连接器本体所在）不必切穿顶面：改成背面盲坑，只有后壁段（护套所在）贯通。
+        #   盲坑顶 = 坐实板顶 + usb_win.z_top（= 本体高 + plug_top_margin_mm）——基准是【坐实】板顶不是 nominal，
+        #   因为板实际坐在板托上（7.494 比 nominal 7.60 低 0.106）；用 nominal 会把间隙算大 0.106。
+        #   护套必须贯通：大护套顶 z=12.374 距顶面 12.60 只剩 0.226 < min_feature 0.80，封口横梁打不出来。
+        z_top_case = round(z["base_height"] + z["top_cover_total"], 3)
+        conn_top_case = round(seated_board_top_case + usb_win["connector_h"], 3)
+        pocket_top_case = round(seated_board_top_case + usb_win["z_top"], 3)
+        pocket_x = [round(plug_channel["x"][0] + pcb_origin[0], 3), round(plug_channel["x"][1] + pcb_origin[0], 3)]
+        usb_boot_relief["lid_pocket"] = {
+            "x": pocket_x,
+            "y": [round(plug_channel["y"][0] + pcb_origin[1], 3), y0_boot],
+            "width": plug_channel["width"],
+            "z_top_case": pocket_top_case,
+            "conn_top_case": conn_top_case,
+            "conn_clearance": round(pocket_top_case - conn_top_case, 3),
+            "roof_left": round(z_top_case - pocket_top_case, 3),
+            "depth_from_lid_bottom": round(pocket_top_case - z["base_height"], 3),
+        }
+        lp = usb_boot_relief["lid_pocket"]
+        # J6a 盲坑必须让开连接器本体：坑顶 − 本体顶 ≥ 配合间隙（变异 J6a：margin 改 0 → 必触发）
+        if lp["conn_clearance"] < fdm["fit_clearance_mm"] - 1e-9:
+            issues.append(f"J6a 顶盖 USB 盲坑顶 z={lp['z_top_case']:.2f} 距连接器顶 {lp['conn_top_case']:.2f} 只剩 "
+                          f"{lp['conn_clearance']:.3f} < 配合间隙 {fdm['fit_clearance_mm']:.2f}（本体顶进顶盖）")
+        # J6b 盲坑不能挖穿顶面：剩余顶厚 ≥ min_feature（变异 J6b：margin 改 2.0 → 必触发）
+        if lp["roof_left"] < fdm["min_feature_mm"] - 1e-9:
+            issues.append(f"J6b 顶盖 USB 盲坑挖到 z={lp['z_top_case']:.2f}，顶面 z={z_top_case:.2f} 只剩 "
+                          f"{lp['roof_left']:.3f} < 最小特征 {fdm['min_feature_mm']:.2f}（薄皮/挖穿）")
+        # J6c 盲坑段必须有长度（分界点必须在连接器尾端之后），否则两段式退化成全贯通
+        if lp["y"][1] - lp["y"][0] < fdm["min_feature_mm"] - 1e-9:
+            issues.append(f"J6c 顶盖 USB 盲坑段长 {lp['y'][1] - lp['y'][0]:.3f} < 最小特征 "
+                          f"{fdm['min_feature_mm']:.2f}（分界点 {y0_boot:.2f} 太靠前，两段式退化）")
+        # J6d 盲坑与护套包络前沿：护套前沿必须落在贯通段内，否则护套会撞盲坑顶
+        y_front_boot = float(br_cfg.get("test_y_front_case_mm", 78.25))
+        if y_front_boot < y0_boot - 1e-9:
+            issues.append(f"J6d 护套前沿 y={y_front_boot:.2f} 早于贯通段起点 {y0_boot:.2f}（护套伸进盲坑段会撞盲坑顶）")
         max_ew = max(e[0] for e in envs)
         max_eh = max(e[1] for e in envs)
         if bw_boot < max_ew + 0.4 - 1e-6:
@@ -1377,6 +1416,25 @@ def selftest(ms):
     res["J5a_boot_too_narrow"] = any(s.startswith("J5 ") for s in plan(place, comps, mj5a)[1])
     mj5b = copy.deepcopy(ms); mj5b["usbc_16p"]["plug_boot_relief"]["z_bottom_case_mm"] = 7.60
     res["J5b_boot_z_too_high"] = any(s.startswith("J5 ") for s in plan(place, comps, mj5b)[1])
+    # ---- ECR-008 J6 变异（顶盖 USB 盲坑）：每条都必须被【对应的】断言抓到，不是被别的断言顺带拦下 ----
+    # J6a 开口顶余量归零 → 盲坑顶 = 连接器本体顶，间隙 0 < fit 0.2 → J6a 必触发
+    mj6a = copy.deepcopy(ms); mj6a["usbc_16p"]["plug_top_margin_mm"] = 0.0
+    res["J6a_pocket_hits_connector"] = any(s.startswith("J6a") for s in plan(place, comps, mj6a)[1])
+    # J6b 开口顶余量放大到 2.0 → 盲坑顶 12.754 > 顶面 12.60，剩余顶厚为负 → J6b 必触发
+    mj6b = copy.deepcopy(ms); mj6b["usbc_16p"]["plug_top_margin_mm"] = 2.0
+    res["J6b_pocket_through_roof"] = any(s.startswith("J6b") for s in plan(place, comps, mj6b)[1])
+    # J6c 贯通段起点推到板后边之前（y_start = -8.0 → y0_boot = 69.40，早于连接器尾端 70.39）→ 盲坑段长度变负 → J6c 必触发
+    #   （首版写 -5.0 不会触发：y0_boot=72.40，盲坑段长 2.01 仍 ≥ 0.8。变异没触发先怀疑变异构造）
+    mj6c = copy.deepcopy(ms); mj6c["usbc_16p"]["plug_boot_relief"]["y_start_from_board_back_mm"] = -8.0
+    res["J6c_pocket_len_negative"] = any(s.startswith("J6c") for s in plan(place, comps, mj6c)[1])
+    # J6d 护套前沿退到盲坑段内（y_front = 75.0 < 77.95）→ 护套会撞盲坑顶 → J6d 必触发
+    mj6d = copy.deepcopy(ms); mj6d["usbc_16p"]["plug_boot_relief"]["test_y_front_case_mm"] = 75.0
+    res["J6d_boot_enters_pocket"] = any(s.startswith("J6d") for s in plan(place, comps, mj6d)[1])
+    # J6 正例对照：真实配置下盲坑必须真的成立（4 个量都在界内），否则 J6a–J6d 全是恒真
+    lp_ok = g_cl["usb_boot_relief"]["lid_pocket"]
+    res["J6_pass"] = (lp_ok["conn_clearance"] >= ms["fdm"]["fit_clearance_mm"]
+                      and lp_ok["roof_left"] >= ms["fdm"]["min_feature_mm"]
+                      and lp_ok["y"][1] - lp_ok["y"][0] >= ms["fdm"]["min_feature_mm"])
     # 正例本身必须 0 issues；每条变异都必须被对应断言抓到
     for k, ok in res.items():
         print("[变异 %s] 触发=%s" % (k, "是" if ok else "否"))
