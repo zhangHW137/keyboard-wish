@@ -150,8 +150,8 @@
   {
    "id": "ECR-009",
    "title": "PCB 全板零直角改版（80 处直角/锐角清零：删 255 旧段、建 366 新段、Z1-Z5 顶铜、U1.41 网格改实心铜）",
-   "version": "v1.0",
-   "status": "沙箱实施完成（2026-12-14）。依据 PCB全板零直角专项_48be21ff_20261214 审计包（44 处旧表停用，80 处方案为准）。原工程 424 段 → 保留 169 + 替换 255 + 新增 363 + 修复 3 = 535 段；88 过孔、69 器件、POUR 8+5 不动。DRC passed/0；直角/锐角复扫 0/0（最小夹角 104.82°）；Gerber 四层复扫 535 段全零；format validate 与基线一致。改版在 Temp/jlc_contest/zero_corner_48be21ff 沙箱（正式工程 48be21ff… 未动，替换须用户另行确认）。开放项：正式工程替换、Gerber 复审铜边凹角、板厂 DFM",
+   "version": "v1.1",
+   "status": "正式工程已替换（2026-12-14）。OneDrive 正式工程与仓库镜像 PCB1.epcb2 均为 2EEBCF93（verify_project 会话保存版；31E931F2 为其文本级清理衍生件，几何等价——DOCHEAD client 与 POURED 子图元随机 id 共 10 处非几何差异）。替换后正式路径新会话验收：535 线（kw 新线 363）/88 孔/69 件/13 铺铜、真 DRC 0/0；G4 重跑 5 过/2 人工（G4-02 证据换指 DRC_PCB_official_zc_20261214.json 且指纹相符）。开放项：Gerber 复审铜边凹角、板厂 DFM。原版备份 Temp/jlc_contest/backup_official/PCB1_48be21ff_official_before_zerocorner.epcb2",
    "gates_to_rerun": [
     "G4",
     "G5"

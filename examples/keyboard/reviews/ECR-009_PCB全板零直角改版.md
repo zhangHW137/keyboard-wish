@@ -75,16 +75,20 @@ Gerber MD5 `DBDFA0C8B16BE4E410845281E5C57DD6`。
 | 件 | MD5 |
 |---|---|
 | 改版前（备份） | `48BE21FF61A53991920A800E47E75F4F` |
-| 改版后（沙箱正式件） | `31E931F26F7C5471528CBA43DE76CD27` |
+| 改版后（EDA 会话保存版 = 正式工程现件） | `2EEBCF933FF98079733C5DDDF6803FED` |
+| 改版后（文本级清理衍生件，几何等价） | `31E931F26F7C5471528CBA43DE76CD27` |
 | 差量替换中间件 | `0E04FF70CB2E9430F5E857422F266F91` |
+
+2EEBCF93 与 31E931F2 逐行对比仅 10 处非几何差异（DOCHEAD client 会话标识 + 4 条 POURED 内铺铜子图元随机 id），坐标与路径零差异；正式工程采用 2EEBCF93（DRC/读回/Gerber 证据链出自它）。
 
 ## 8　已知限制与后续
 
-1. **正式工程未替换**：`D:/OneDrive/Desktop/00.dianzi/会计键盘-v1/` 仍为 48be21ff 原版，须用户确认后另行替换+重验。
+1. **正式工程已替换（2026-12-14）**：OneDrive 正式工程与仓库镜像 `examples/keyboard/project/pcb/PCB1.epcb2` 均为 2EEBCF93；替换后新会话验收 535 线（kw 新线 363）/88 孔/69 件/13 铺铜、真 DRC 0/0。原版备份 `Temp/jlc_contest/backup_official/PCB1_48be21ff_official_before_zerocorner.epcb2`（48be21ff），镜像陈旧中间态备份 `PCB1_mirror_stale_10249e5f.epcb2`。
 2. Z2~Z5 微补丁铺铜结果为空（被主铜合并/避让清空）；README 验收口径为「Z1 接地 + Z2~Z5 形状」，Gerber 复审时再核形状。
 3. 铜边凹角（05_铜边复核.csv 口径）未对改版后铜重扫——铺铜边缘由 EDA DRC 覆盖，交付前建议按 audit concave 口径再扫一遍。
 4. 板厂 DFM、阻抗复核（90Ω USB 差分）未跑。
 5. 前次 44 处整改表全部作废，不得再用。
+6. G3 门禁 4 项红为 a77d131 改指 v2 网表后的已知「正确变红」（12-13 遗留，与本次 PCB 替换无关），须按备注对 v2 网表重跑原理图证据，不得伪造。
 
 ## 9　证据文件
 
