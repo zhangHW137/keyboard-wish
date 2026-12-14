@@ -123,6 +123,29 @@ def build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=None):
         elif "_S20" in b["results"] and b["results"]["_S20"].get("skipped"):
             pass                                              # v6 及以前：无盲坑，S20 跳过是预期
     drop = float(p["plate"].get("keyfield_drop", 0.0))
+    # ---- v8 新增：lcd 倒角/托钩的几何自洽（生成前拦截旧 plan/参数错配） ----
+    lch_a = (p.get("lcd") or {}).get("chamfer")
+    lhk_a = (p.get("lcd") or {}).get("hooks")
+    if lch_a:
+        assert abs(lch_a["z_to"] - Ht) < 1e-6, ("倒角顶面 z_to ≠ 顶盖总高（外扩开口不在顶面）", lch_a["z_to"], Ht)
+        assert Hb < lch_a["z_from"] < lch_a["z_to"], ("倒角 z 区间不在顶盖范围内", lch_a)
+        # 悬挑角判据（2026-12-14 修正：初版误用 min_feature 比水平外扩量——外扩量是水平放样距离，
+        # 斜面与顶盖实体连续相连非孤立薄墙，适用的是 FDM 悬挑角而非最小壁厚）：
+        # 悬挑角（自竖直方向）= atan(expand / z_span)，≤ 50° 无需支撑。
+        import math as _m
+        _span = float(lch_a["z_to"]) - float(lch_a["z_from"])
+        _ang = _m.degrees(_m.atan2(float(lch_a["expand"]), _span))
+        assert _ang <= 50.0, ("倒角悬挑角 > 50°（FDM 需支撑，斜面会塌）", round(_ang, 1))
+        assert float(lch_a["expand"]) > 0, ("外扩量必须为正（否则无倒角）", lch_a["expand"])
+    if lhk_a:
+        assert lhk_a["z_top"] > Hb + 0.05, ("托钩未深入顶盖底层（挂不住窗壁）", lhk_a)
+        assert lhk_a["z_bot"] < Hb, ("托钩未凸出顶盖底面（无限位作用）", lhk_a)
+        assert float(lhk_a["clearance_to_frame"]) > 0, ("托钩与屏框间隙为负（压框）", lhk_a)
+        if "_S21" in b["results"] and not b["results"]["_S21"].get("skipped"):
+            s21 = b["results"]["_S21"]
+            assert s21.get("hooks_ok") is True, ("建模 S21：托钩缺失或 z 不符", s21.get("hooks_meas"))
+            assert s21.get("aa_hit_should_0") == 0, ("建模 S21：托钩侵入屏 AA 显示区", s21.get("aa_hit_should_0"))
+            assert all(v == 0 for v in s21.get("top_open_should_0") or [0]), ("建模 S21：顶面外扩开口被封", s21.get("top_open_should_0"))
     if drop > 0:
         kr, kp = p["plate"]["key_relief_top_case"], p["plate"]["key_plate_top_case"]
         assert abs((kr - Hb) - (z["top_cover_relief_depth"] - drop)) < 1e-6, \
@@ -275,7 +298,21 @@ def build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=None):
         A("| 5.4c | 非键区顶面（屏侧/压条区） | z %s（不随键区下沉） | 卡尺量屏窗旁顶面高度 | = %s ± 0.2；低于 %s 则压条区余厚不足 | | ☐ |" % (f(Ht, 2), f(Ht, 2), f(Ht - 0.2, 2)))
     else:
         A("| 5.4 | 键帽间隙 | 让位坑 %s×%s 深 %s | 装 1 个键帽，按到底 | 键帽不刮顶盖；相邻键帽不干涉 | | ☐ |" % (f(p["plate"]["relief_size"], 2), f(p["plate"]["relief_size"], 2), f(z["top_cover_relief_depth"], 2)))
-    A("| 5.5 | 屏窗 | %s | 卡尺；屏装上后目视 | 屏可视区全露出，边缘 ≥ 0.2 | | ☐ |" % " × ".join(f(v, 2) for v in (p["lcd"]["window"][2] - p["lcd"]["window"][0], p["lcd"]["window"][3] - p["lcd"]["window"][1])))
+    if lch_a:
+        # v8 屏窗两段口径：直壁段窗 = plan 窗口尺寸；顶面开口 = 窗口 + 2*expand（45° 外扩倒角）。
+        # 检验员从顶面卡尺量会量到外扩开口——旧口径只写窗口尺寸会把合格品误判「开口偏大不合格」。
+        w_straight = (p["lcd"]["window"][2] - p["lcd"]["window"][0], p["lcd"]["window"][3] - p["lcd"]["window"][1])
+        w_top = (w_straight[0] + 2 * float(lch_a["expand"]), w_straight[1] + 2 * float(lch_a["expand"]))
+        A("| 5.5 | 屏窗（**两段口径**） | **直壁段**（背面到 z %s）%s × %s；**顶面开口**（45° 外扩倒角）%s × %s | **分两段量**：卡尺从背面量直壁窗口（四边取中）；从顶面量外扩开口（每边应比直壁段大 %s） | 直壁段 = %s ± 0.2；顶面开口 = %s ± 0.3；倒角面连续无缺口 | | ☐ |"
+          % (f(lch_a["z_from"], 2), f(w_straight[0], 2), f(w_straight[1], 2), f(w_top[0], 2), f(w_top[1], 2),
+             f(lch_a["expand"], 1), f(w_straight[0], 2), f(w_top[0], 2)))
+    else:
+        A("| 5.5 | 屏窗 | %s | 卡尺；屏装上后目视 | 屏可视区全露出，边缘 ≥ 0.2 | | ☐ |" % " × ".join(f(v, 2) for v in (p["lcd"]["window"][2] - p["lcd"]["window"][0], p["lcd"]["window"][3] - p["lcd"]["window"][1])))
+    if lhk_a:
+        # v8 托钩：屏装上后从屏窗斜看钩尖应压住屏框上沿；钩体向下凸出顶盖底面，从背面可见 4 个小凸台
+        A("| 5.5b | **屏幕框限位托钩 ×4** | 窗四角各 1 钩，长 %s 深 %s，z %s–%s（凸出顶盖底面 %s）；与屏框顶间隙 %s | 顶盖背面目视 4 个小凸台齐全；屏装上后斜看钩尖落在框上沿外侧；屏框向上推应被钩挡住 | 4 钩齐全不缺；框上移被挡；钩不入显示区（通电目视四角无遮挡） | | ☐ |"
+          % (f(lhk_a["protrude"], 1), f(lhk_a["size_xy"], 1), f(lhk_a["z_bot"], 2), f(lhk_a["z_top"], 2),
+             f(Hb - lhk_a["z_bot"], 2), f(lhk_a["clearance_to_frame"], 2)))
     rz = p.get("relief_zones") or []
     rz_txt = "；".join("%s 深 %s" % (r_.get("part", "?"), f(r_["depth"], 2)) for r_ in rz) or "（plan 无高件让位坑）"
     A("| 5.6 | 高件让位坑 | %s | 模块焊上后扣顶盖 | 不压模块及其屏蔽罩 | | ☐ |" % rz_txt)
@@ -304,29 +341,63 @@ def build(p, ms, b, n_mut, n_mut_all, vs, ver, plan_path_arg=None):
     A("- 全部 ☑ → 首件合格，外壳 %s 定版；在 `过程记录.md` 登记实测值与打印参数" % ver["version"])
     A("- 2.x 或 3.x 不合格 → **不得交付装配**：3.x 改 stackup 登记重建；2.x 调 fit/挡块后重跑 plan → build → 核对器 → 对照组，再打首件")
     A("- 1.x/4.x/5.x 不合格 → 评估是否影响功能：影响则重建；不影响（如外观）则记录偏差并放行")
+    if lhk_a:
+        A("- 9.x 不合格 → 键帽设计端问题：改键帽模型重打印，**不改外壳**")
     A("- 实测值回写位置：`mechanical_stackup.json`（below_pcb / fdm.hole_comp_mm）、本卡「实测」列\n")
 
-    A("## 8. 已知限制（如实登记）\n")
+    if lhk_a:
+        # v8+ 才有切片指引节（托钩/倒角是 v8 特征）；v7 及以前首层风险条目在 meta limits 里
+        A("## 8. 切片与支撑指引（顶盖打印前必读）\n")
+        A("- 顶盖外表面朝下打印：键区下沉 %s mm 台阶若以 0.20 mm 层高可能被抹平 → **推荐 %s mm 层高**（恰为 1 层差）或先打试片确认卡扣贴合"
+          % (f(drop, 2), f(drop, 2)))
+        A("- 首层风险：外观面朝下时部分格栅区（屏窗倒角放样面）不接触热床 → 切片后**逐层预览前 3 层**，确认无孤岛悬空大区域；必要时对屏窗倒角区加支撑（随壳拆除后修面）")
+        A("- 托钩 ×4 位于顶盖背面（凸出底面 %s）打印方向为顶面朝下时托钩朝上 → 不需要支撑；若翻面打印须在钩下加可剥支撑" % f(Hb - lhk_a["z_bot"], 2))
+        if lp_a:
+            A("- USB 盲坑顶厚 %s 是插拔施力区：打印时该区置于热床面（顶盖朝下）壁圈 ≥ 3 圈，防层间开裂" % f(lp_a["roof_left"], 2))
+        A("")
+
+    A("## 8b. 已知限制（如实登记）\n") if lhk_a else A("## 8. 已知限制（如实登记）\n")
     bar_h = Hb - vs["bars"][0]["bar_bottom_z"]
     for lim in ver["limits"]:
         A("- %s" % lim)
-    if br:
-        lp_lim = br.get("lid_pocket")
-        if lp_lim:
-            A("- ECR-008 USB 顶盖槽为**两段式**：贯通段宽 %s（y ≥ %s 到后缘），盲坑段宽 %s（y %s–%s）**只挖背面到 z %s**、顶面保留厚 %s——顶面在该段无开口，量法与 v6 的「往内收窄槽」不同"
-              % (f(br["width"], 2), f(lp_lim["y"][1], 2), f(lp_lim["width"], 2),
-                 f(lp_lim["y"][0], 2), f(lp_lim["y"][1], 2), f(lp_lim["z_top_case"], 2), f(lp_lim["roof_left"], 2)))
-            A("- 盲坑顶面厚 %s 是插拔时手指施压区，首件须观察是否变形；连接器本体顶 z %s 与盲坑顶 z %s 的间隙 %s 由 J6a/S20(a) 守住"
-              % (f(lp_lim["roof_left"], 2), f(lp_lim["conn_top_case"], 2), f(lp_lim["z_top_case"], 2), f(lp_lim["conn_clearance"], 2)))
-        else:
-            A("- v6 USB 后壁为局部贯通让位：净宽 %s、下沿 z %s，**不再有** v5 的「底壳 %s 宽口 + 顶盖 %s 宽槽 + z=%s 水平台肩」；顶盖仅在 y < %s 的内段保留 %s 宽槽，量法须分截面"
-              % (f(br["width"], 2), f(br["z_bottom_case"], 2), f(u["width"], 2),
-                 f(p["plug_channel"]["width"], 2), f(Hb, 1), f(br["y"][0], 2), f(p["plug_channel"]["width"], 2)))
-    else:
-        A("- USB 开口上下两段宽度不同（%s / %s），z=%s 处有 %s/边 水平台肩；v3 同样存在，非本版新引入" % (f(u["width"], 2), f(p["plug_channel"]["width"], 2), f(Hb, 1), f((p["plug_channel"]["width"] - u["width"]) / 2, 2)))
+    # v8：USB 两段式/盲坑顶厚说明已入 meta limits（避免与 limits 重复）；此处只保留随几何自动推导的硬数字
     A("- 压条高 %s，贴 min_feature %s 红线（用户待定：gap 0.2→0.15 或对压条单独放宽）" % (f(bar_h, 3), f(mf, 1)))
     A("- 首件未打：挡块贴板缝 %s、压条间隙 %s、板厚实物（STEP 1.694）都是模型值，以本卡实测为准" % (f(fit, 2), f(vs["bars"][0]["gap_mm"], 2)))
     A("")
+
+    # ---- 第 9 节：自打印键帽设计约束（v8 新增，2026-12-14 外壳复审决议；v8+ 才生成） ----
+    # 键帽是用户自打印件，蹭壳风险在外壳端已核实无蹭（建模运动学），但键帽本身的设计参数必须
+    # 受外壳几何约束——这些数字不由键帽设计者自由选择，故单列一节硬约束。
+    # 数字全部引用 2026-12-14 复审登记口径（不得自造推导）：
+    #   stem 顶(EDA 帧, plan.z.switch_stem_top=15.2) → 按到底 12.0（动程 3.2）；帽底(按到底)≈14.0；
+    #   顶盖最高面(case) 12.60 = 复审对照面；按到底净空 ≥ 0.3 为登记的打印公差下限。
+    if lhk_a:
+        kcap = (p.get("keycap") or {})
+        kc_pitch_v = float(kcap.get("pitch", 19.05))
+        kc_maxw_v = float(kcap.get("max_width", 18.0))
+        kc_clear_v = float(kcap.get("bottom_clearance", 0.3))
+        kc_baset_v = float(kcap.get("max_base_t", 3.0))
+        kc_stem_eda = float(p["z"].get("switch_stem_top", 0.0))
+        if kc_stem_eda <= 0:
+            raise AssertionError("plan.z.switch_stem_top 缺失，键帽约束无登记依据，拒写")
+        kc_pitch, kc_maxw, kc_bot_clear, kc_bot_t = f(kc_pitch_v, 2), f(kc_maxw_v, 1), f(kc_clear_v, 1), f(kc_baset_v, 1)
+        kc_basis = "复审登记运动学：stem 顶(EDA) %s→按到底 %s（动程 3.2）、帽底≈14.0 > 顶盖最高面(case) %s → 全程无蹭" \
+            % (f(kc_stem_eda, 1), f(kc_stem_eda - 3.2, 1), f(Ht, 2))
+        A("## 9. 自打印键帽设计约束（键帽端硬约束，违反即蹭壳/干涉）\n")
+        A("键帽由用户自打印，以下参数由**外壳几何 + 复审登记值**决定，键帽设计必须逐条满足；首件装帽后按「判据」列逐项检查（判据为实物量测，不依赖坐标帧）。\n")
+        A("| # | 约束项 | 限值 (mm) | 依据 | 判据 | 实测 | □ |")
+        A("|---|---|---|---|---|---|---|")
+        A("| 9.1 | 键帽外宽/长 | ≤ %s | 外圈 16 键不蹭（键区顶面比非键区低 %s，帽底全程高于顶盖）；相邻帽不互相挤 | 任意外姿态 ≤ 限值（含 XDA 等高帽边沿） | | ☐ |"
+          % (kc_maxw, f(drop, 2)))
+        A("| 9.2 | 键帽中心距 | %s（与轴距一致） | 外壳 24 键轴距 | 相邻帽侧壁间隙 ≥ 1.0（19.05−18.0，挤时不互相刮） | | ☐ |" % kc_pitch)
+        A("| 9.3 | 帽底厚（帽底面包络最低点相对 stem 顶） | ≤ %s | %s；帽底厚越大按到底越低，0.3 净空下限由此守住 | 装帽按到底：帽不刮键区顶面 z %s 与非键区 z %s | | ☐ |"
+          % (kc_bot_t, kc_basis, f(p["plate"]["key_plate_top_case"], 2), f(Ht, 2)))
+        A("| 9.4 | 按到底净空（帽底−顶盖面） | ≥ %s | 登记的打印公差下限（复审值） | 塞尺 %s 试塞帽底边缘与键区/非键区顶面：应能塞入 | | ☐ |"
+          % (kc_bot_clear, kc_bot_clear))
+        A("| 9.5 | 帽型等高性 | XDA/等高类 | 键区顶面只下沉 %s（卡扣工作厚 %s 刚性），阶梯高帽会先碰顶盖 | 目视整面帽顶齐平；OEM/阶梯帽须先复核 9.3 | | ☐ |"
+          % (f(drop, 2), f(p["plate"]["key_plate_top_case"] - p["plate"]["key_relief_top_case"], 2)))
+        A("| 9.6 | 定位凸点（数字 5） | 帽顶中央 1 凸点 | 无视觉用户的触觉定位约定 | 目视 + 触检凸点在位 | | ☐ |")
+        A("")
     return "\n".join(L_)
 
 
@@ -360,7 +431,10 @@ def main(argv=None):
         heads = [l for l in t.split("\n") if l.startswith("## ")]
         assert t.count("\n# 外壳首件检验卡") + t.startswith("# 外壳首件检验卡") == 1, "标题数 != 1"
         assert "\ufffd" not in t, "乱码"
-        assert len(heads) == 9, ("章节数", len(heads), heads)
+        # v7 及以前：修订记录 + 1~7 章 + 8 已知限制 = 9 个 ## 头
+        # v8+：修订记录 + 1~7 章 + 8 切片指引 + 8b 已知限制 + 9 键帽约束 = 11 个 ## 头
+        expect_heads = 11 if (p.get("lcd") or {}).get("hooks") else 9
+        assert len(heads) == expect_heads, ("章节数", len(heads), heads)
         rows = [l for l in t.split("\n") if l.startswith("| ") and len(l) > 40]
         assert len(rows) == len(set(rows)), "有重复表格行"
         # ---- 输出文本独立重算（2026-12-13）：几何断言只保证「几何自洽」，不保证「卡片写的是新口径」。
@@ -431,6 +505,28 @@ def main(argv=None):
                 "5.4c 非键区顶面未标「不随键区下沉」（会被误读成整面下沉）"
             assert "**键区让位深 %s**" % f(p["z"]["top_cover_relief_depth"], 2) not in r54[0], \
                 "5.4 仍把整面让位深当作键区让位深"
+        # ---- v8 屏窗两段口径断言（与 5.2 两段式同类教训：必须钉住检查项名 + 标称列，防退回单段写法） ----
+        lch_txt = (p.get("lcd") or {}).get("chamfer")
+        lhk_txt = (p.get("lcd") or {}).get("hooks")
+        r55 = [l for l in t.split("\n") if l.startswith("| 5.5 |") and "屏窗" in l]
+        if lch_txt:
+            w_str_t = (p["lcd"]["window"][2] - p["lcd"]["window"][0], p["lcd"]["window"][3] - p["lcd"]["window"][1])
+            wt0_t = w_str_t[0] + 2 * float(lch_txt["expand"])
+            assert len(r55) == 1, ("5.5 行数异常", len(r55))
+            name55 = r55[0].split("|")[2] if len(r55[0].split("|")) > 2 else ""
+            assert "两段口径" in name55, ("5.5 检查项名未标「两段口径」（顶面开口已外扩，单段写法会误判合格品）", name55[:60])
+            s55 = spec_col(r55[0])
+            assert "直壁段" in s55 and "顶面开口" in s55, ("5.5 标称列未分直壁段/顶面开口", s55[:80])
+            assert "外扩倒角" in s55, ("5.5 未写 45° 外扩倒角（量法依据）", s55[:80])
+            assert "分两段量" in r55[0], "5.5 未要求分两段量"
+            # 退回 v7 单段写法的特征：标称列只有一组「A × B」且无外扩数
+            assert "%s × %s |" % (f(w_str_t[0], 2), f(w_str_t[1], 2)) not in s55 or "顶面开口" in s55, \
+                "5.5 仍写 v7 单段窗口口径（30.85×38.35）"
+            r55b = [l for l in t.split("\n") if l.startswith("| 5.5b |")]
+            assert len(r55b) == 1, ("5.5b 托钩行缺失", len(r55b))
+            assert "托钩" in r55b[0] and "4 钩齐全" in r55b[0], "5.5b 未给托钩检查判据"
+        else:
+            assert len(r55) == 1 and "两段口径" not in r55[0], "v7 及以前不应出现两段口径写法"
         # 2.5 判据只看 2.5 这一行。2026-12-13 教训：写成扫全文会误伤——修订记录里引用旧写法
         # （「2.5 游隙 ≤ 0.30 → …」）是正当的追溯说明，不是卡片还在用旧口径。
         r25 = [l for l in t.split("\n") if l.startswith("| 2.5 |")]
