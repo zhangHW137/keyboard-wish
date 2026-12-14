@@ -1,17 +1,17 @@
 {
- "generated_at": "2026-12-13T14:36:03",
- "project_dir": "D:\\OneDrive\\Desktop\\00.dianzi\\会计键盘-v1",
+ "generated_at": "2026-12-14T16:58:37",
+ "project_dir": "Temp\\jlc_contest\\verify_official_fill",
  "project_fingerprint": {
-  "会计键盘-v1.eprj3": "98b046477534d0373391165fc7f48eb9",
-  "pcb/PCB1.epcb2": "1cf899772c6215a4c7da73f160ca3477"
+  "会计键盘-v1.eprj3": "3751305b058bcb7bf05008d095c6f830",
+  "pcb/PCB1.epcb2": "9c625066fec4f3cdcfc882505fe72444"
  },
- "out_dir": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official",
+ "out_dir": "Temp\\jlc_contest\\fab_fill_20261214",
  "n_copper_expect": 4,
  "ok": true,
- "session": "dea10be2-51d0-4dd1-91f4-4330f523d8bf",
+ "session": "34044cda-89a4-4a0e-b37c-fbe48e7522b4",
  "pcb_active": {
   "ok": true,
-  "tabId": "e0d72c0b74e56bf1@9b531aabe6bcb1b3a0e8de8965beb3e511daaf7c155deba37a4984b09f0bf1c5",
+  "tabId": "e0d72c0b74e56bf1@c5af65ab536a95d84e0c4d20ce1f2a1f380c8c3c45c515f85feba04a26cba5a6",
   "uuid": "e0d72c0b74e56bf1",
   "activated": true,
   "comps": 69,
@@ -25,17 +25,17 @@
   },
   "errors": {},
   "gerber": {
-   "name": "KWB_Gerber",
+   "name": "KWB_FILL_Gerber",
    "type": "application/zip",
-   "size": 248752
+   "size": 256893
   },
   "bom": {
-   "name": "KWB_BOM.csv",
+   "name": "KWB_FILL_BOM.csv",
    "type": "text/csv",
    "size": 2792
   },
   "pnp": {
-   "name": "KWB_PickAndPlace",
+   "name": "KWB_FILL_PickAndPlace",
    "type": "text/csv",
    "size": 28262
   },
@@ -528,16 +528,16 @@
  "n_comps": 69,
  "files": {
   "gerber": {
-   "path": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_Gerber",
+   "path": "Temp\\jlc_contest\\fab_fill_20261214\\KWB_FILL_Gerber",
    "exists": true,
-   "bytes": 248752,
-   "eda_size": 248752,
+   "bytes": 256893,
+   "eda_size": 256893,
    "size_match": true,
-   "md5": "29108196315ef5b4e4ca3c8c9a2a2534",
+   "md5": "7ba2ba517f733e8ba9e533bc8109d023",
    "mime": "application/zip"
   },
   "bom": {
-   "path": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_BOM.csv",
+   "path": "Temp\\jlc_contest\\fab_fill_20261214\\KWB_FILL_BOM.csv",
    "exists": true,
    "bytes": 2792,
    "eda_size": 2792,
@@ -546,7 +546,7 @@
    "mime": "text/csv"
   },
   "pnp": {
-   "path": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_PickAndPlace.csv",
+   "path": "Temp\\jlc_contest\\fab_fill_20261214\\KWB_FILL_PickAndPlace.csv",
    "exists": true,
    "bytes": 28262,
    "eda_size": 28262,
@@ -556,7 +556,7 @@
   }
  },
  "gerber": {
-  "file": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_Gerber",
+  "file": "Temp\\jlc_contest\\fab_fill_20261214\\KWB_FILL_Gerber",
   "ok": true,
   "members": [
    "Gerber_TopLayer.GTL",
@@ -595,7 +595,7 @@
   "n_copper_expect": 4
  },
  "bom": {
-  "file": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_BOM.csv",
+  "file": "Temp\\jlc_contest\\fab_fill_20261214\\KWB_FILL_BOM.csv",
   "encoding": "utf-16",
   "header": [
    "No.",
@@ -771,7 +771,7 @@
   "ok": true
  },
  "pnp": {
-  "file": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_PickAndPlace.csv",
+  "file": "Temp\\jlc_contest\\fab_fill_20261214\\KWB_FILL_PickAndPlace.csv",
   "encoding": "utf-16",
   "n_rows": 69,
   "n_comps": 69,

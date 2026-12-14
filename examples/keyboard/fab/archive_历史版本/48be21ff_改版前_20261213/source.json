@@ -1,0 +1,15 @@
+{
+ "project": "D:\\OneDrive\\Desktop\\00.dianzi\\会计键盘-v1",
+ "fingerprint": {
+  "会计键盘-v1.eprj3": "c0c9ca25fa2a04885daca719eb2d8e06",
+  "pcb/PCB1.epcb2": "48be21ff61a53991920a800e47e75f4f"
+ },
+ "pcb": {
+  "ok": true,
+  "tabId": "e0d72c0b74e56bf1@bbda63f17a40c12e80be7f03279d89fc43d807f5cb90868fc49938f1bdd01836",
+  "uuid": "e0d72c0b74e56bf1",
+  "activated": true,
+  "comps": 69,
+  "waitedMs": 0
+ }
+}

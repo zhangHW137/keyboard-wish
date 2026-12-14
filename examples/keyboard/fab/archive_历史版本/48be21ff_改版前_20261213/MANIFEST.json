@@ -1,0 +1,33 @@
+{
+  "正式工程": "D:\\OneDrive\\Desktop\\00.dianzi\\会计键盘-v1",
+  "pcb_md5": "48be21ff61a53991920a800e47e75f4f",
+  "原理图_md5": {
+    "P1.esch2": "9f1cd83a266a720766bcfc01e4c4e074",
+    "P2.esch2": "5c04fd4b2bed94cf34f3678048b52469"
+  },
+  "校验时间": "2026-12-13T22:07:23+08:00",
+  "铜层": 4,
+  "网络": 54,
+  "引脚": 187,
+  "走线": 418,
+  "过孔": 88,
+  "贴装坐标": 69,
+  "BOM位号": 67,
+  "规则检查": {
+    "note": "pcb_drc.py 汇总（DRC 前已刷新飞线）",
+    "refreshed": true,
+    "real_violations": 0,
+    "n_no_connection": 0,
+    "by_path": [],
+    "no_connection": [],
+    "rows": []
+  },
+  "J1.B1A12_接地铜桥": true,
+  "天线区过孔": [],
+  "孔边到开窗最小净距_mm": 0.080507,
+  "sha256": {
+    "KWB_Gerber.zip": "5962ef6fcd68114ac297c8c7de6b25dde9aa7f5ae82acdde371d13a0b230c186",
+    "KWB_BOM.csv": "e77d17bee9a432cf23d3ddc9eba23ac1e9e24cb9cde0a50dc3182393cf1aabd5",
+    "KWB_PickAndPlace.csv": "efb2811d91961dd834bd0311e8bd2b2ef47e212083dffca6e3ee8b887fd1f7bc"
+  }
+}

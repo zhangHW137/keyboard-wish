@@ -1,0 +1,793 @@
+{
+ "generated_at": "2026-12-13T14:36:03",
+ "project_dir": "D:\\OneDrive\\Desktop\\00.dianzi\\会计键盘-v1",
+ "project_fingerprint": {
+  "会计键盘-v1.eprj3": "98b046477534d0373391165fc7f48eb9",
+  "pcb/PCB1.epcb2": "1cf899772c6215a4c7da73f160ca3477"
+ },
+ "out_dir": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official",
+ "n_copper_expect": 4,
+ "ok": true,
+ "session": "dea10be2-51d0-4dd1-91f4-4330f523d8bf",
+ "pcb_active": {
+  "ok": true,
+  "tabId": "e0d72c0b74e56bf1@9b531aabe6bcb1b3a0e8de8965beb3e511daaf7c155deba37a4984b09f0bf1c5",
+  "uuid": "e0d72c0b74e56bf1",
+  "activated": true,
+  "comps": 69,
+  "waitedMs": 4000
+ },
+ "eda": {
+  "saves": {
+   "gerber": true,
+   "bom": true,
+   "pnp": true
+  },
+  "errors": {},
+  "gerber": {
+   "name": "KWB_Gerber",
+   "type": "application/zip",
+   "size": 248752
+  },
+  "bom": {
+   "name": "KWB_BOM.csv",
+   "type": "text/csv",
+   "size": 2792
+  },
+  "pnp": {
+   "name": "KWB_PickAndPlace",
+   "type": "text/csv",
+   "size": 28262
+  },
+  "comps": [
+   {
+    "d": "C1",
+    "supplierId": "C1711",
+    "addIntoBom": true,
+    "fp": "C0805",
+    "layer": 1
+   },
+   {
+    "d": "C2",
+    "supplierId": "C1711",
+    "addIntoBom": true,
+    "fp": "C0805",
+    "layer": 1
+   },
+   {
+    "d": "C3",
+    "supplierId": "C15850",
+    "addIntoBom": true,
+    "fp": "C0805",
+    "layer": 1
+   },
+   {
+    "d": "C4",
+    "supplierId": "C15850",
+    "addIntoBom": true,
+    "fp": "C0805",
+    "layer": 1
+   },
+   {
+    "d": "C5",
+    "supplierId": "C1711",
+    "addIntoBom": true,
+    "fp": "C0805",
+    "layer": 1
+   },
+   {
+    "d": "C6",
+    "supplierId": "C15850",
+    "addIntoBom": true,
+    "fp": "C0805",
+    "layer": 1
+   },
+   {
+    "d": "D00",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D01",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D02",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D03",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D04",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D05",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D10",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D11",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D12",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D13",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D14",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D15",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D20",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D21",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D22",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D23",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D24",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D25",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D30",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D31",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D32",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D33",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D34",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "D35",
+    "supplierId": "C2892570",
+    "addIntoBom": true,
+    "fp": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+    "layer": 1
+   },
+   {
+    "d": "J1",
+    "supplierId": "C165948",
+    "addIntoBom": true,
+    "fp": "USB-C_SMD-TYPE-C-31-M-12_1",
+    "layer": 1
+   },
+   {
+    "d": "LCD1",
+    "supplierId": "C9900183751",
+    "addIntoBom": true,
+    "fp": "LCD-SMD_ZJY169T-IG01",
+    "layer": 1
+   },
+   {
+    "d": "Q1",
+    "supplierId": "C20917",
+    "addIntoBom": true,
+    "fp": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+    "layer": 1
+   },
+   {
+    "d": "R1",
+    "supplierId": "C17414",
+    "addIntoBom": true,
+    "fp": "R0805",
+    "layer": 1
+   },
+   {
+    "d": "R2",
+    "supplierId": "C17561",
+    "addIntoBom": true,
+    "fp": "R0805",
+    "layer": 1
+   },
+   {
+    "d": "R3",
+    "supplierId": "C17561",
+    "addIntoBom": true,
+    "fp": "R0805",
+    "layer": 1
+   },
+   {
+    "d": "R4",
+    "supplierId": "C17507",
+    "addIntoBom": true,
+    "fp": "R0805",
+    "layer": 1
+   },
+   {
+    "d": "R5",
+    "supplierId": "C27834",
+    "addIntoBom": true,
+    "fp": "R0805",
+    "layer": 1
+   },
+   {
+    "d": "R6",
+    "supplierId": "C27834",
+    "addIntoBom": true,
+    "fp": "R0805",
+    "layer": 1
+   },
+   {
+    "d": "R7",
+    "supplierId": "C17414",
+    "addIntoBom": true,
+    "fp": "R0805",
+    "layer": 1
+   },
+   {
+    "d": "SW00",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW01",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW02",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW03",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW04",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW05",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW10",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW11",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW12",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW13",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW14",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW15",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW20",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW21",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW22",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW23",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW24",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW25",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW30",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW31",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW32",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW33",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW34",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "SW35",
+    "supplierId": "C3316924",
+    "addIntoBom": true,
+    "fp": "SW-TH_MX1A-11NW",
+    "layer": 1
+   },
+   {
+    "d": "TP1",
+    "supplierId": "",
+    "addIntoBom": false,
+    "fp": "Test-Point-0.5mm",
+    "layer": 1
+   },
+   {
+    "d": "TP2",
+    "supplierId": "",
+    "addIntoBom": false,
+    "fp": "Test-Point-0.5mm",
+    "layer": 1
+   },
+   {
+    "d": "U1",
+    "supplierId": "C2913202",
+    "addIntoBom": true,
+    "fp": "WIRELM-SMD_ESP32-S3-WROOM-1",
+    "layer": 1
+   },
+   {
+    "d": "U2",
+    "supplierId": "C6186",
+    "addIntoBom": true,
+    "fp": "SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR",
+    "layer": 1
+   },
+   {
+    "d": "U3",
+    "supplierId": "C2678522",
+    "addIntoBom": true,
+    "fp": "SOT-26_L3.0-W1.6-P0.95-LS2.8-BL",
+    "layer": 1
+   }
+  ]
+ },
+ "n_comps": 69,
+ "files": {
+  "gerber": {
+   "path": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_Gerber",
+   "exists": true,
+   "bytes": 248752,
+   "eda_size": 248752,
+   "size_match": true,
+   "md5": "29108196315ef5b4e4ca3c8c9a2a2534",
+   "mime": "application/zip"
+  },
+  "bom": {
+   "path": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_BOM.csv",
+   "exists": true,
+   "bytes": 2792,
+   "eda_size": 2792,
+   "size_match": true,
+   "md5": "8ff22ee44cbe2144f5f1d8e36a608bf8",
+   "mime": "text/csv"
+  },
+  "pnp": {
+   "path": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_PickAndPlace.csv",
+   "exists": true,
+   "bytes": 28262,
+   "eda_size": 28262,
+   "size_match": true,
+   "md5": "03630ee8b4dbcaaf014a59a25c20b132",
+   "mime": "text/csv"
+  }
+ },
+ "gerber": {
+  "file": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_Gerber",
+  "ok": true,
+  "members": [
+   "Gerber_TopLayer.GTL",
+   "Gerber_BottomLayer.GBL",
+   "Gerber_TopSilkscreenLayer.GTO",
+   "Gerber_BottomSilkscreenLayer.GBO",
+   "Gerber_TopSolderMaskLayer.GTS",
+   "Gerber_BottomSolderMaskLayer.GBS",
+   "Gerber_TopPasteMaskLayer.GTP",
+   "Gerber_BoardOutlineLayer.GKO",
+   "Gerber_DocumentLayer.GDL",
+   "Gerber_InnerLayer1.G1",
+   "Gerber_InnerLayer2.G2",
+   "Gerber_DrillDrawingLayer.GDD",
+   "Drill_PTH_Through.DRL",
+   "Drill_NPTH_Through.DRL",
+   "Drill_PTH_Through_Via.DRL",
+   "FlyingProbeTesting.json",
+   "PCB下单必读.txt"
+  ],
+  "bad_member": null,
+  "copper_layers": [
+   "Gerber_BottomLayer.GBL",
+   "Gerber_InnerLayer1.G1",
+   "Gerber_InnerLayer2.G2",
+   "Gerber_TopLayer.GTL"
+  ],
+  "n_copper_layers": 4,
+  "has_outline": true,
+  "drills": [
+   "Drill_NPTH_Through.DRL",
+   "Drill_PTH_Through.DRL",
+   "Drill_PTH_Through_Via.DRL"
+  ],
+  "n_drills": 3,
+  "n_copper_expect": 4
+ },
+ "bom": {
+  "file": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_BOM.csv",
+  "encoding": "utf-16",
+  "header": [
+   "No.",
+   "Quantity",
+   "Comment",
+   "Designator",
+   "Footprint",
+   "Value",
+   "Manufacturer Part",
+   "Manufacturer",
+   "Supplier Part",
+   "Supplier"
+  ],
+  "n_rows": 14,
+  "n_comps_in_bom": 67,
+  "n_lcsc_in_bom_rows": 14,
+  "n_lcsc_on_board": 14,
+  "qty_by_lcsc_bom": {
+   "C15850": 3,
+   "C165948": 1,
+   "C1711": 3,
+   "C17414": 2,
+   "C17507": 1,
+   "C17561": 2,
+   "C20917": 1,
+   "C2678522": 1,
+   "C27834": 2,
+   "C2892570": 24,
+   "C2913202": 1,
+   "C3316924": 24,
+   "C6186": 1,
+   "C9900183751": 1
+  },
+  "qty_by_lcsc_board": {
+   "C15850": 3,
+   "C165948": 1,
+   "C1711": 3,
+   "C17414": 2,
+   "C17507": 1,
+   "C17561": 2,
+   "C20917": 1,
+   "C2678522": 1,
+   "C27834": 2,
+   "C2892570": 24,
+   "C2913202": 1,
+   "C3316924": 24,
+   "C6186": 1,
+   "C9900183751": 1
+  },
+  "designators_match": true,
+  "bom_check": {
+   "ok": true,
+   "issues": [],
+   "board_by_lcsc": {
+    "C1711": [
+     "C1",
+     "C2",
+     "C5"
+    ],
+    "C15850": [
+     "C3",
+     "C4",
+     "C6"
+    ],
+    "C2892570": [
+     "D00",
+     "D01",
+     "D02",
+     "D03",
+     "D04",
+     "D05",
+     "D10",
+     "D11",
+     "D12",
+     "D13",
+     "D14",
+     "D15",
+     "D20",
+     "D21",
+     "D22",
+     "D23",
+     "D24",
+     "D25",
+     "D30",
+     "D31",
+     "D32",
+     "D33",
+     "D34",
+     "D35"
+    ],
+    "C165948": [
+     "J1"
+    ],
+    "C9900183751": [
+     "LCD1"
+    ],
+    "C20917": [
+     "Q1"
+    ],
+    "C17414": [
+     "R1",
+     "R7"
+    ],
+    "C17561": [
+     "R2",
+     "R3"
+    ],
+    "C17507": [
+     "R4"
+    ],
+    "C27834": [
+     "R5",
+     "R6"
+    ],
+    "C3316924": [
+     "SW00",
+     "SW01",
+     "SW02",
+     "SW03",
+     "SW04",
+     "SW05",
+     "SW10",
+     "SW11",
+     "SW12",
+     "SW13",
+     "SW14",
+     "SW15",
+     "SW20",
+     "SW21",
+     "SW22",
+     "SW23",
+     "SW24",
+     "SW25",
+     "SW30",
+     "SW31",
+     "SW32",
+     "SW33",
+     "SW34",
+     "SW35"
+    ],
+    "(none)": [
+     "TP1",
+     "TP2"
+    ],
+    "C2913202": [
+     "U1"
+    ],
+    "C6186": [
+     "U2"
+    ],
+    "C2678522": [
+     "U3"
+    ]
+   },
+   "planned": {
+    "C2913202": 1,
+    "C165948": 1,
+    "C6186": 1,
+    "C2678522": 1,
+    "C17507": 1,
+    "C20917": 1,
+    "C17414": 2,
+    "C2892570": 24,
+    "C1711": 3,
+    "C15850": 3,
+    "C17561": 2,
+    "C27834": 2,
+    "C3316924": 24,
+    "C9900183751": 1
+   }
+  },
+  "issues": [],
+  "ok": true
+ },
+ "pnp": {
+  "file": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr006_official\\fab_official\\KWB_PickAndPlace.csv",
+  "encoding": "utf-16",
+  "n_rows": 69,
+  "n_comps": 69,
+  "missing_in_file": [],
+  "extra_in_file": [],
+  "layers": {
+   "T": 69
+  },
+  "unit": "mm",
+  "ok": true
+ },
+ "bom_issues": [],
+ "checks": {
+  "gerber": true,
+  "bom": true,
+  "pnp": true,
+  "files": true
+ }
+}
