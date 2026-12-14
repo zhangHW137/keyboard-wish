@@ -1,0 +1,19 @@
+{
+ "scheme": "v7: D+顶层汇合+新孔换层, D-底层横线汇合, 双主干平行底层",
+ "dp_top_clashes": [],
+ "dp_bot_clashes": [],
+ "dn_bot_clashes": [],
+ "bot_dp_vs_dn_clearance_mm": 0.4044,
+ "straight_window_invaded": true,
+ "len_mm": {
+  "DP_A6": 43.52,
+  "DP_B6": 43.53,
+  "DN_A7": 48.85,
+  "DN_B7": 47.86
+ },
+ "new_vias": [
+  "(159.75076,65.3) D+ 顶→底换层"
+ ],
+ "W_mm": 0.2286,
+ "note": "W=0.2286 旧值试算; 最终线宽/间距待双层阻抗参数确定后复验; D-主干过A6孔净距0.1585为最紧处"
+}
