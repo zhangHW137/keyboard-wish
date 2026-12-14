@@ -146,6 +146,26 @@
     "examples/keyboard/evidence/05c_enclosure/v7/{plan_v7.json, build_out.json, build_log.txt, verify_step.json, verify_step.txt, inspection_card_meta.json, 外壳首件检验卡_v7.md, v7_工程剖面验收图.png}（模型产物 KWB_Base.stl/KWB_Lid.stl/KWB_Enclosure.step/.3mf/.FCStd 在沙箱 Temp/jlc_contest/ecr008/build_v7/，未入库）",
     "Z:/03.3D打印文件/会计键盘外壳/大赛v7/{KWB_Base.stl, KWB_Lid.stl, KWB_Enclosure.step, .3mf, .FCStd, build_log.txt, 外壳首件检验卡_v7.md, v7_工程剖面验收图.png}（8 件，不入库）"
    ]
+  },
+  {
+   "id": "ECR-009",
+   "title": "PCB 全板零直角改版（80 处直角/锐角清零：删 255 旧段、建 366 新段、Z1-Z5 顶铜、U1.41 网格改实心铜）",
+   "version": "v1.0",
+   "status": "沙箱实施完成（2026-12-14）。依据 PCB全板零直角专项_48be21ff_20261214 审计包（44 处旧表停用，80 处方案为准）。原工程 424 段 → 保留 169 + 替换 255 + 新增 363 + 修复 3 = 535 段；88 过孔、69 器件、POUR 8+5 不动。DRC passed/0；直角/锐角复扫 0/0（最小夹角 104.82°）；Gerber 四层复扫 535 段全零；format validate 与基线一致。改版在 Temp/jlc_contest/zero_corner_48be21ff 沙箱（正式工程 48be21ff… 未动，替换须用户另行确认）。开放项：正式工程替换、Gerber 复审铜边凹角、板厂 DFM",
+   "gates_to_rerun": [
+    "G4",
+    "G5"
+   ],
+   "closed": false,
+   "issues": [],
+   "deliverables": [
+    "examples/keyboard/reviews/ECR-009_PCB全板零直角改版.md",
+    "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/KWB_ZC_Gerber",
+    "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/KWB_ZC_BOM.csv",
+    "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/KWB_ZC_PickAndPlace.csv",
+    "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/export_report.json",
+    "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/final_summary.json"
+   ]
   }
  ],
  "not_closed": [
@@ -156,6 +176,7 @@
   "ECR-005",
   "ECR-006",
   "ECR-007",
-  "ECR-008"
+  "ECR-008",
+  "ECR-009"
  ]
 }

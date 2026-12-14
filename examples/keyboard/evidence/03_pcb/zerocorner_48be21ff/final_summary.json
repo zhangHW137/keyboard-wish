@@ -1,0 +1,128 @@
+{
+ "generated_at": "2026-12-14T14:27:37",
+ "revision": "48be21ff61a53991920a800e47e75f4f (原工程) → 2EEBCF933FF98079733C5DDDF6803FED (零直角改版)",
+ "plan": "examples/keyboard/reviews/PCB全板零直角专项_48be21ff_20261214/方案.json",
+ "eda_readback": {
+  "lines": 535,
+  "vias": 88,
+  "comps": 69,
+  "pours": 13
+ },
+ "drc": {
+  "state": "passed",
+  "total": 0
+ },
+ "corner_rescan_source": {
+  "method": "audit.py 同口径 nodecheck (shapely unary_union + 三臂最小夹角)",
+  "90sites": 0,
+  "90pairs": 0,
+  "acutesites": 0,
+  "acutepairs": 0,
+  "cls_distribution": {
+   "F": 279,
+   "B": 77,
+   "W": 50,
+   "S": 22
+  },
+  "min_nonstraight_angle_deg": 104.8155,
+  "baseline_before": {
+   "90sites": 72,
+   "acutesites": 14,
+   "min_angle": "n/a"
+  }
+ },
+ "gerber_rescan": {
+  "zip": "fab_zerocorner_v2/KWB_ZC_Gerber",
+  "sha256_note": "md5=dbdfa0c8b16be4e410845281e5c57dd6",
+  "layers": {
+   "Top": {
+    "segments": 383,
+    "90pairs": 0,
+    "acute": 0
+   },
+   "Bottom": {
+    "segments": 58,
+    "90pairs": 0,
+    "acute": 0
+   },
+   "Inner1": {
+    "segments": 69,
+    "90pairs": 0,
+    "acute": 0
+   },
+   "Inner2": {
+    "segments": 25,
+    "90pairs": 0,
+    "acute": 0
+   }
+  },
+  "total_segments": 535,
+  "via_drill_holes": 88,
+  "top_copper_areas": {
+   "before": 87,
+   "after": 94
+  }
+ },
+ "fabrication_kit": {
+  "dir": "Temp/jlc_contest/zero_corner_48be21ff/fab_zerocorner_v2",
+  "files": [
+   "KWB_ZC_Gerber",
+   "KWB_ZC_BOM.csv",
+   "KWB_ZC_PickAndPlace.csv",
+   "export_report.json"
+  ],
+  "export_check": {
+   "gerber": "PASS(4铜层/板框/3钻孔)",
+   "bom": "PASS(bom_v2 对照 0 issues)",
+   "pnp": "PASS(69/69)"
+  }
+ },
+ "repair_lines": {
+  "reason": "删除 U1.41 GND 网格后，铺铜在焊盘/过孔群中心形成细缝天窗，DRC 报 2 个 No Connection（via 6456.05,631.75 + SMD pad U1.41 6483.59,604.22）",
+  "lines": [
+   {
+    "id": "adc41dd74a29b3bd",
+    "from": [
+     6456.05,
+     631.75
+    ],
+    "to": [
+     6483.59,
+     620.0
+    ],
+    "width_mil": 10
+   },
+   {
+    "id": "cfe822dd40410841",
+    "from": [
+     6483.59,
+     620.0
+    ],
+    "to": [
+     6511.15,
+     631.8
+    ],
+    "width_mil": 10
+   },
+   {
+    "id": "ef4ee9464fbaf475",
+    "from": [
+     6483.59,
+     620.0
+    ],
+    "to": [
+     6483.59,
+     604.2174
+    ],
+    "width_mil": 10
+   }
+  ],
+  "corner_check": "人字 Y 分支中心夹角 133.5°/113.3°/113.2°，全钝角；端点均落在 pad/via 中心（dead-end，不入夹角统计）"
+ },
+ "format_validate": {
+  "error": 25,
+  "warning": 56,
+  "info": 1,
+  "note": "与基线完全一致，25 SCHEMA_REQUIRED + 56 REF_DANGLING 均为旧文件固有"
+ }
+}
