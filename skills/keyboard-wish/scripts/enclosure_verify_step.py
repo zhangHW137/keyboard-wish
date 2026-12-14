@@ -141,6 +141,7 @@ def evaluate_verify_result(
     min_pcb_solids=None,
     lid_structural_mm3=None,
     lid_snap_fit_mm3=0.0,
+    lcd_ok=None,
 ):
     """统一判定 verify 结果（纯逻辑函数，verify() 与 --selftest 共用）。"""
     step_ok, req_min, step_code, step_msg = check_pcb_step_completeness(pcb_solids, plan, min_pcb_solids)
@@ -155,10 +156,13 @@ def evaluate_verify_result(
         and not boss_hits
         and bars_ok
         and framed
+        and (lcd_ok is not False)          # None = plan 无 lcd 特征（v7 及以前），跳过
     )
     why = []
     if not step_ok:
         why.append(step_msg)
+    if lcd_ok is False:
+        why.append("V9 屏窗倒角/托钩特征与 plan 不符")
     if not size_ok:
         why.append("V1 板框/板厚")
     if base_x_pcb_mm3:
@@ -184,6 +188,83 @@ def evaluate_verify_result(
         "why_code": step_code if not step_ok else ("" if ok else "geometry_fail"),
         "why": why,
     }
+
+
+def check_lcd_features(lid, plan):
+    """V9【2026-12-14 v8】屏窗 45° 外扩倒角 + 屏幕框限位托钩特征级检查（对交付 STEP 实体量）。
+
+    为什么加（v8 收口 Errors #5）：verify 原本只查干涉/挡块/柱位/压条——「v7 壳套 v8 plan」
+    阳性对照 X_OK=True（预期 False）暴露盲区：托钩/倒角是【加料/改形】特征，不与 PCB 相交，
+    干涉检查天然探不到，壳缺特征时 verify 照样全绿。本函数把 build S21 的探针判据独立移植
+    到 STEP 实体上（不同代码路径、同几何判据），端到端证明交付 STEP 真带这些特征：
+      (a) 倒角：直壁段窗内空 / 顶面外扩开口两探针空 / 中点高度斜面外侧环带有料
+      (b) 托钩：窗四角 4 探针有料且 z 范围与 plan 一致（±0.02）
+      (c) AA：显示区内缩 0.05 竖柱 ∩ 顶盖 = 0（钩不得侵入显示区）
+    plan 无 lcd.chamfer/hooks（v7 及以前）返回 None——调用方按「无此特征要求」跳过。
+
+    坐标口径与 build_lid 同源：窗口 = plan.lcd.window + pcb_origin；顶盖底面（窗壁区）= Hb。
+    """
+    lch = (plan.get("lcd") or {}).get("chamfer")
+    lhk = (plan.get("lcd") or {}).get("hooks")
+    if not (lch and lhk):
+        return None
+    if Part is None:
+        raise RuntimeError("check_lcd_features 需要 FreeCAD Part（--selftest 不走此函数）")
+    ox, oy = plan["outer"]["pcb_origin"]
+    lw = plan["lcd"]["window"]
+    wx0, wy0, wx1, wy1 = lw[0] + ox, lw[1] + oy, lw[2] + ox, lw[3] + oy
+    e = float(lch["expand"])
+    czf, czt = float(lch["z_from"]), float(lch["z_to"])
+    Hb = plan["z"]["base_height"]
+
+    def _vol(x0, y0, x1, y1, z0, z1):
+        return lid.common(Part.makeBox(x1 - x0, y1 - y0, z1 - z0, V(x0, y0, z0))).Volume
+
+    detail = {}
+    # (a)-1 直壁段窗内空（z_from 下方 0.06~0.01，窗角内侧）
+    detail["inside_low_should_0"] = round(_vol(wx0 + 0.1, wy0 + 0.1, wx0 + 2.0, wy0 + 2.0, czf - 0.06, czf - 0.01), 4)
+    # (a)-2 顶面开口：窗中心 + 外扩角点区，顶面下 0.05 处均应为空
+    detail["top_open_should_0"] = [
+        round(_vol(wx0 + 0.2, wy0 + 0.2, wx0 + 2.0, wy0 + 2.0, czt - 0.05, czt), 4),
+        round(_vol(wx0 - e + 0.1, wy0 - e + 0.1, wx0 - e + 1.0, wy0 - e + 1.0, czt - 0.05, czt), 4),
+    ]
+    # (a)-3 倒角中点高度，左/下斜面外侧 0.15~e-0.15 环带应有料（开口边在 e 附近而非直壁窗沿）
+    zmid = (czf + czt) / 2.0
+    detail["chamfer_band_should_gt0"] = [
+        round(_vol(wx0 - e + 0.15, wy0 + 1.0, wx0 - 0.15, wy0 + 1.5, zmid - 0.1, zmid + 0.1), 4),
+        round(_vol(wx0 + 1.0, wy0 - e + 0.15, wx0 + 1.5, wy0 - 0.15, zmid - 0.1, zmid + 0.1), 4),
+    ]
+    chamfer_ok = (detail["inside_low_should_0"] == 0
+                  and all(v == 0 for v in detail["top_open_should_0"])
+                  and all(v > 0 for v in detail["chamfer_band_should_gt0"]))
+    # (b) 托钩 4 探针：钩体中心区（离壁 0.10~0.40）必须有料且 z 范围 = plan ±0.02
+    s_, inw_, pro_ = float(lhk["size_xy"]), float(lhk["inset_wall"]), float(lhk["protrude"])
+    hz0, hz1 = float(lhk["z_bot"]), float(lhk["z_top"])
+    hooks, hooks_ok = [], True
+    for cx_, cy_, dx_, dy_ in [(wx0, wy0, 1, 1), (wx1, wy0, -1, 1), (wx0, wy1, 1, -1), (wx1, wy1, -1, -1)]:
+        hx = cx_ + dx_ * (inw_ + pro_ * 0.5)
+        hy = cy_ + dy_ * (s_ * 0.5)
+        col = lid.common(Part.makeBox(0.3, 0.3, hz1 - hz0 + 0.1, V(hx - 0.15, hy - 0.15, hz0 - 0.05)))
+        if col.Volume <= 1e-6:
+            hooks_ok = False
+            hooks.append({"at": [round(cx_, 2), round(cy_, 2)], "err": "missing"})
+        else:
+            zz = (round(col.BoundBox.ZMin, 3), round(col.BoundBox.ZMax, 3))
+            if abs(zz[0] - hz0) > 0.02 or abs(zz[1] - hz1) > 0.02:
+                hooks_ok = False
+                hooks.append({"at": [round(cx_, 2), round(cy_, 2)], "z_mismatch": zz})
+    detail["hooks_ok"] = hooks_ok
+    detail["hooks_meas"] = hooks
+    # (c) 钩不入 AA 显示区
+    aa_ok, aa_hit = True, None
+    aa = plan["lcd"].get("aa")
+    if aa:
+        zt = Hb + plan["z"]["top_cover_relief_depth"] + plan["plate"]["ledge"]
+        ax0, ay0, ax1, ay1 = aa[0] + ox, aa[1] + oy, aa[2] + ox, aa[3] + oy
+        aa_hit = round(_vol(ax0 + 0.05, ay0 + 0.05, ax1 - 0.05, ay1 - 0.05, Hb, zt), 4)
+        aa_ok = aa_hit == 0
+    detail["aa_hit_should_0"] = aa_hit
+    return {"ok": bool(chamfer_ok and hooks_ok and aa_ok), "detail": detail}
 
 
 def _load_step(path):
@@ -394,6 +475,19 @@ def verify(pcb_step, case_step, plan_path, out_dir, min_pcb_solids=None):
     res["framed_by_base_alone"] = framed
     say("V8 底壳单独框住板（左/右/后/前 各有 ≥%.0f 长贴板挡块）：%s" % (min_len, "是" if framed else "否 ←←← 板能平移（v1/v2 形态：只托不框）"))
 
+    # ---- 6c. V9 lcd 特征级检查（v8+：倒角/托钩）。壳缺特征时干涉检查全绿——阳性对照盲区已证实，必须独立探 ----
+    lcd = check_lcd_features(lid, p)
+    res["lcd_features"] = lcd
+    lcd_ok = None if lcd is None else lcd["ok"]
+    if lcd is None:
+        say("V9 屏窗倒角/托钩：plan 无 lcd.chamfer/hooks（v7 及以前形态），跳过")
+    else:
+        d = lcd["detail"]
+        say("V9 倒角: 直壁窗内空=%s 顶面外扩开口=%s 斜面外侧环带=%s" % (
+            d["inside_low_should_0"], d["top_open_should_0"], d["chamfer_band_should_gt0"]))
+        say("V9 托钩: ok=%s 异常=%s  AA 侵入=%s（应 0）" % (d["hooks_ok"], d["hooks_meas"] or "无", d["aa_hit_should_0"]))
+        say("V9 屏窗倒角/托钩特征与 plan 一致：%s" % ("是" if lcd["ok"] else "否 ←←← 交付壳缺 v8 特征（如拿 v7 壳套 v8 plan）"))
+
     # ---- 7. 判定（经统一函数 evaluate_verify_result，确保 V0 实体完整性守卫不可绕过） ----
     verdict = evaluate_verify_result(
         n_pcb_solids,
@@ -408,6 +502,7 @@ def verify(pcb_step, case_step, plan_path, out_dir, min_pcb_solids=None):
         min_pcb_solids=min_pcb_solids,
         lid_structural_mm3=lid_cls["structural_mm3"],
         lid_snap_fit_mm3=lid_cls["snap_fit_mm3"],
+        lcd_ok=lcd_ok,
     )
     res["ok"] = verdict["ok"]
     res["pcb_solids"] = verdict["pcb_solids"]
@@ -536,6 +631,24 @@ def selftest() -> int:
     chk("S9 非键区（U1 等）0.02mm 微碰必判 structural（绝不误归卡扣）",
         c9["structural_mm3"] == 0.5 and c9["snap_fit_mm3"] == 0.0,
         f"struct={c9['structural_mm3']}, snap={c9['snap_fit_mm3']}")
+
+    # S10 V9 判定层：lcd_ok=None（v7 及以前无 lcd 特征）必须跳过不拦
+    r10 = evaluate_verify_result(
+        297, plan_v6, size_ok=True, base_x_pcb_mm3=0.0, lid_x_pcb_mm3=0.0,
+        boss_hits=[], bars=bars_ok, framed=True, side_stops_step=stops_ok, lcd_ok=None,
+    )
+    chk("S10 V9 lcd_ok=None（无 lcd 特征的 plan）应跳过不拦",
+        r10["ok"] and not any("V9" in w for w in r10["why"]),
+        f"ok={r10['ok']}, why={r10['why']}")
+
+    # S11 V9 反向变异：lcd_ok=False（交付壳缺倒角/托钩，如 v7 壳套 v8 plan）必须 FAIL 且点名 V9
+    r11 = evaluate_verify_result(
+        297, plan_v6, size_ok=True, base_x_pcb_mm3=0.0, lid_x_pcb_mm3=0.0,
+        boss_hits=[], bars=bars_ok, framed=True, side_stops_step=stops_ok, lcd_ok=False,
+    )
+    chk("S11 V9 lcd_ok=False（壳缺 v8 特征）应 FAIL 且 why 点名 V9",
+        (not r11["ok"]) and any("V9" in w for w in r11["why"]),
+        f"ok={r11['ok']}, why={r11['why']}")
 
     ok = True
     for name, cond, detail in cases:
