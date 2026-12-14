@@ -185,6 +185,28 @@
     "examples/keyboard/evidence/ecr006/DRC_PCB_official_fill_9c625066_20261214.json",
     "Temp/jlc_contest/verify_official_fill/gerber_rescan_fill.py"
    ]
+  },
+  {
+   "id": "ECR-008b",
+   "title": "外壳 v8：屏窗 45° 外扩倒角 + 屏幕框限位托钩 ×4 + 键帽设计约束登记（复审 4 问题）",
+   "version": "v1",
+   "status": "已实施（2026-12-14）：BUILD PASS（S1~S21 + 36 变异）+ VERIFY PASS + V9 特征级全绿 + 阳性对照成立（v7 壳套 v8 plan → FAIL why=V9，修复 v7 收口时对照只查干涉探不到加料特征的盲区）。产物已入 Z://03.3D打印文件//会计键盘外壳//大赛v8//（9 件，MD5 6/6 校验；v7 已确认件原样保留未动，用户尚未指示替换）。复审 4 问题处置：①键帽蹭壳核实为无蹭（stem 顶 EDA 15.2→按到底 12.0、帽底≈14.0 > 顶盖 12.60），不改外壳，约束入检验卡 §9（帽宽≤18.0/中心距19.05/净空≥0.3/帽底厚≤3.0/XDA 等高/数字5 凸点）；②屏窗上沿 45° 外扩倒角（顶面开口 30.85×38.35→32.25×39.75）+ 托钩 ×4（z 9.15~9.50 凸出底 0.15、框顶间隙 0.096）；③首层风险=工艺项入 §8 切片指引；④USB 维持 13.00 配窄头线。检验卡 5.5 改两段口径 + 5.5b 托钩行；生成器悬挑角断言（初版 min_feature 误用已修正）；v8 selftest 13/13 + v7 回归 16/16。教训：① 托钩是加料特征须在全部切除后 fuse（相贴不融合曾致 5 实体）；② FreeCAD console GBK 管道遇 mm³ 抛编码异常致 verify JSON 不落盘，runner 须 UTF-8 reconfigure；③ 复跑覆盖 STEP 后必须重跑 verify 保同版。",
+   "gates_to_rerun": [
+    "G4",
+    "G5"
+   ],
+   "closed": false,
+   "issues": [],
+   "deliverables": [
+    "examples/keyboard/reviews/ECR-008b_外壳v8屏窗倒角与托钩.md",
+    "skills/keyboard-wish/scripts/enclosure_build.py（build_lid 倒角放样 + 托钩 fuse + S21 + M_S21a/b）",
+    "skills/keyboard-wish/scripts/enclosure_verify_step.py（check_lcd_features V9 + lcd_ok 判定 + selftest 11 例）",
+    "skills/keyboard-wish/scripts/enclosure_inspection_card.py（5.5 两段口径 + 5.5b + §8 切片指引 + §9 键帽约束 + 悬挑角断言）",
+    "skills/keyboard-wish/scripts/enclosure_inspection_card_v8_selftest.py（13 条）",
+    "Temp/jlc_contest/ecr008/{plan_v8.json, run_v8_build.py, run_v8_verify.py, build_v8_out.json, 外壳首件检验卡_v8.md, inspection_card_meta_v8.json}",
+    "examples/keyboard/evidence/05c_enclosure/v8/（11 件含 x 对照证据与预览图）",
+    "Z:/03.3D打印文件/会计键盘外壳/大赛v8/（9 件，不入库）"
+   ]
   }
  ],
  "not_closed": [
@@ -196,6 +218,7 @@
   "ECR-006",
   "ECR-007",
   "ECR-008",
-  "ECR-009"
+  "ECR-009",
+  "ECR-008b"
  ]
 }
