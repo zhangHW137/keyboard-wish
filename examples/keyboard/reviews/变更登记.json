@@ -166,6 +166,25 @@
     "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/export_report.json",
     "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/final_summary.json"
    ]
+  },
+  {
+   "id": "ECR-009b",
+   "title": "PCB 铜边凹角局部补铜（5 块 Fill：LCD Z2/Z3/Z4 三角×3 + Z5 微缝矩形 + U1.41 底边矩形，净增 0.213mm²）",
+   "version": "v1",
+   "status": "正式工程已替换（2026-12-14）。OneDrive 正式工程与仓库镜像 PCB1.epcb2 均为 9C625066（零直角版 2EEBCF93 之上叠加 5 块 PrimitiveFill 实心铜，GND 归网）。验收：几何对称差 ≤2.3e-6mm²、EDA 真 DRC 0/0（535 线/88 孔/69 件/13 铺铜+5 填充）、Gerber 复扫四层 0 直角 0 锐角（走线最差角 104.8°）、5 补丁 PolygonModel 区段全部进 Gerber 且矩形/三角形闭合轮廓与源坐标逐一吻合、U141/Z5 区锐角凹口清零（Z5 残留 85.3° 为焊盘-过孔交界自然边界，U1.41 两个 23° 锐角已消灭）、旧板 Z5 微缝洞已消失。制造包重导：KWB_FILL 三件套（Gerber 7BA2BA51）入 fab 根，旧零直角包归档。开放项：USB 阻抗板厂复算、板厂 DFM。备份链 Temp/jlc_contest/backup_official/PCB1_2eebcf93_official_before_fill_20261214.epcb2",
+   "gates_to_rerun": [
+    "G4"
+   ],
+   "closed": false,
+   "issues": [],
+   "deliverables": [
+    "examples/keyboard/fab/KWB_FILL_Gerber",
+    "examples/keyboard/fab/KWB_FILL_BOM.csv",
+    "examples/keyboard/fab/KWB_FILL_PickAndPlace.csv",
+    "examples/keyboard/fab/MANIFEST_当前版.json",
+    "examples/keyboard/evidence/ecr006/DRC_PCB_official_fill_9c625066_20261214.json",
+    "Temp/jlc_contest/verify_official_fill/gerber_rescan_fill.py"
+   ]
   }
  ],
  "not_closed": [
