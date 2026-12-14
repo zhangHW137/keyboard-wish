@@ -248,7 +248,37 @@ def build_lid(p, lib, meta):
 
     # 屏窗：贯穿顶盖整个厚度
     lw = p["lcd"]["window"]
-    cuts.append(_box(lw[0] + ox, lw[1] + oy, lw[2] + ox, lw[3] + oy, z_bot - 1, z_cut_top))
+    wx0, wy0, wx1, wy1 = lw[0] + ox, lw[1] + oy, lw[2] + ox, lw[3] + oy
+    cuts.append(_box(wx0, wy0, wx1, wy1, z_bot - 1, z_cut_top))
+    # v8 屏窗上沿 45° 外扩倒角（独立复审 2026-12-14 采纳）：直壁保持窗口矩形到 chamfer.z_from，
+    # 之上做放样楔环——从窗口矩形四边外扩 expand 到顶面（斜视可见显示面，改善观察角度与外观）。
+    ch = (p.get("lcd") or {}).get("chamfer")
+    if ch:
+        e = float(ch["expand"])
+        cz0, cz1 = float(ch["z_from"]), float(ch["z_to"])
+        assert cz1 <= z_top + 1e-6, "chamfer z_to 超过顶盖顶面"
+        inner = Part.Face(Part.makePolygon([V(wx0, wy0, cz0), V(wx1, wy0, cz0), V(wx1, wy1, cz0), V(wx0, wy1, cz0), V(wx0, wy0, cz0)]))
+        outer_r = [wx0 - e, wy0 - e, wx1 + e, wy1 + e]
+        outer_f = Part.Face(Part.makePolygon([V(outer_r[0], outer_r[1], cz1), V(outer_r[2], outer_r[1], cz1), V(outer_r[2], outer_r[3], cz1), V(outer_r[0], outer_r[3], cz1), V(outer_r[0], outer_r[1], cz1)]))
+        cuts.append(Part.makeLoft([inner, outer_f], True, True))
+        cuts.append(_box(outer_r[0], outer_r[1], outer_r[2], outer_r[3], cz1, z_cut_top))  # 顶面以上全开
+    # v8 屏幕框限位托钩 x4（独立复审 2026-12-14 采纳）：窗四角从窗壁向窗内伸 protrude，
+    # 钩体挂在窗壁上（z 上段在顶盖底层内、下段凸出顶盖底面），挡屏幕框振动上移，排线不受拉；不得入 AA 显示区。
+    # 注意: 托钩是【加料】，必须在窗/倒角切除之后 fuse 回去——先记平面参数，建模尾部统一加
+    hk_spec = None
+    hk = (p.get("lcd") or {}).get("hooks")
+    if hk:
+        s_, inw_, pro_ = float(hk["size_xy"]), float(hk["inset_wall"]), float(hk["protrude"])
+        hz0, hz1 = float(hk["z_bot"]), float(hk["z_top"])
+        assert hz1 > z_bot + 0.05, "托钩 z_top 必须深入顶盖底层（否则挂不住窗壁）"
+        assert hz0 < z_bot, "托钩 z_bot 须低于顶盖底面（向下凸出限位）"
+        hk_spec = []
+        for cx_, cy_, dx_, dy_ in [(wx0, wy0, 1, 1), (wx1, wy0, -1, 1), (wx0, wy1, 1, -1), (wx1, wy1, -1, -1)]:
+            hx0 = cx_ - dx_ * 0.3                      # 向壁体内多吃 0.3，保证 fuse 成一体（不相贴成 5 实体）
+            hy0 = cy_ - dy_ * 0.3
+            hx1 = cx_ + dx_ * (inw_ + pro_)
+            hy1 = cy_ + dy_ * s_
+            hk_spec.append((min(hx0, hx1), min(hy0, hy1), max(hx0, hx1), max(hy0, hy1), hz0, hz1))
 
     # USB 槽：ECR-008（2026-12-13，用户目视「留出的空间太多」）改两段式
     #   盲坑段（板上方，连接器本体所在）：背面挖到 lp.z_top_case，顶面保留 lp.roof_left 厚
@@ -272,6 +302,10 @@ def build_lid(p, lib, meta):
 
     lid = lid.cut(lib["fuse_all"](cuts)).removeSplitter()
     lid = lid.cut(lib["fuse_all"](reliefs)).removeSplitter()
+
+    # v8 屏幕框限位托钩（加料，在全部切除后 fuse 回去——挂在窗壁角上）
+    if hk_spec:
+        lid = lid.fuse(lib["fuse_all"]([_box(*t) for t in hk_spec])).removeSplitter()
 
     # 顶盖压条（板托托底 + 压条压顶 = 板被夹住；用户 2026-12-08 方案 A）。从顶盖背面向下伸到「坐实板顶 + gap」。
     # 尺寸全从 plan.clamps 读（规划脚本按板上顶面器件 + 顶盖实心区选的），这里不另算
@@ -746,6 +780,71 @@ def _selfcheck(p, lib, base, lid, meta):
         r["S20"] = True
         r["_S20"] = {"skipped": "no usb_boot_relief.lid_pocket in plan（v6 及以前：整条贯通槽）"}
 
+    # S21【2026-12-14 v8】屏窗 45° 外扩倒角 + 屏幕框限位托钩端到端（对实体量）：
+    #   (a) 倒角: ①直壁段窗内空 ②顶面开口 = 窗口+2*expand（外扩到位，开口外角点区空）
+    #       ③斜面存在: 窗边正外侧（倒角扩出区）在中点高度处应有料——z = (z_from+z_to)/2 时
+    #       倒角面在窗口边外 expand/2 处，取该处 0.2×0.2 小柱探料
+    #   (b) 托钩: 4 个钩体位置各取中心小柱，common(lid) 必须有料（钩真做出来了且与窗壁连成一体）
+    #   (c) 钩不入 AA 区: AA 矩形（内缩 0.05）竖柱 ∩ lid = 0
+    lch = (p.get("lcd") or {}).get("chamfer")
+    lhk = (p.get("lcd") or {}).get("hooks")
+    if lch and lhk:
+        wx21, wy21 = wx0, wy0  # case 坐标（build_lid 同源换算）
+        e21 = float(lch["expand"])
+        czf, czt21 = float(lch["z_from"]), float(lch["z_to"])
+        zt21 = Hb + relief_d + ledge_t
+        # (a)-1 直壁段窗内空（z_from 下 0.05 处窗角内侧）
+        inside_low = probe(lid, wx21 + 0.1, wy21 + 0.1, wx21 + 2.0, wy21 + 2.0, czf - 0.06, czf - 0.01)
+        # (a)-2 顶面开口: 顶面下 0.01 处窗中心与外扩角点区均应为空
+        top_open = probe(lid, wx21 + 0.2, wy21 + 0.2, wx21 + 2.0, wy21 + 2.0, czt21 - 0.05, czt21)
+        top_open2 = probe(lid, wx21 - e21 + 0.1, wy21 - e21 + 0.1, wx21 - e21 + 1.0, wy21 - e21 + 1.0, czt21 - 0.05, czt21)
+        # (a)-3 斜面存在: 倒角中点高度 zmid 处，斜面在窗边外 e21/2 处。
+        #   探「斜面外侧实体料」: 窗边外 (e21/2+0.4)~(e21/2+0.9) 的 0.5×0.5×0.2 小盒（z 略高于 z_from，
+        #   此区在直壁窗口外 → 直壁段这里有料，还证明不了倒角；真正证据是 (a)-2 的顶面外扩开口 + 本项确认斜面外侧壁厚连续）
+        #   更硬的判据: z = 倒角中点 (czf+czt21)/2 处，窗边外 0.15~e21-0.15 环带应有料（斜面经过处外侧实体），
+        #   而同高度窗边内 0~0.3 应为空（开口已外扩）——两者合起来证明开口边在 e21 附近而不是直壁窗沿
+        zmid21 = (czf + czt21) / 2.0
+        band = []
+        for bx0, by0, bx1, by1 in [
+            (wx21 - e21 + 0.15, wy21 + 1.0, wx21 - 0.15, wy21 + 1.5),        # 左斜面外侧: 中点高应有料
+            (wx21 + 1.0, wy21 - e21 + 0.15, wx21 + 1.5, wy21 - 0.15),        # 下斜面外侧: 中点高应有料
+        ]:
+            band.append(round(lid.common(_box(bx0, by0, bx1, by1, zmid21 - 0.1, zmid21 + 0.1)).Volume, 4))
+        chamfer_ok = (inside_low == 0 and top_open == 0 and top_open2 == 0 and all(v > 0 for v in band))
+        # (b) 托钩实测
+        hk_meas = []
+        hk_ok = True
+        s21, inw21, pro21 = float(lhk["size_xy"]), float(lhk["inset_wall"]), float(lhk["protrude"])
+        hz0_21, hz1_21 = float(lhk["z_bot"]), float(lhk["z_top"])
+        for cx_, cy_, dx_, dy_ in [(wx21, wy21, 1, 1), (wx21, wy1, 1, -1), (wx1, wy21, -1, 1), (wx1, wy1, -1, -1)]:
+            hx0 = cx_ + dx_ * (inw21 + pro21 * 0.5)
+            hy0 = cy_ + dy_ * (s21 * 0.5)
+            col_hk = lid.common(_box(hx0 - 0.15, hy0 - 0.15, hx0 + 0.15, hy0 + 0.15, hz0_21 - 0.05, hz1_21 + 0.05))
+            if col_hk.Volume <= 1e-6:
+                hk_ok = False
+                hk_meas.append({"at": [round(cx_, 2), round(cy_, 2)], "err": "missing"})
+            else:
+                zz = (round(col_hk.BoundBox.ZMin, 3), round(col_hk.BoundBox.ZMax, 3))
+                if abs(zz[0] - hz0_21) > 0.02 or abs(zz[1] - hz1_21) > 0.02:
+                    hk_ok = False
+                    hk_meas.append({"at": [round(cx_, 2), round(cy_, 2)], "z_mismatch": zz})
+        # (c) 钩不入 AA: AA 内缩 0.05 竖柱（全板厚）∩ lid 必须为 0
+        aa = p["lcd"].get("aa")
+        aa_ok = True
+        aa_hit = None
+        if aa:
+            ax0, ay0, ax1, ay1 = aa[0] + ox, aa[1] + oy, aa[2] + ox, aa[3] + oy
+            aa_hit = round(lid.common(_box(ax0 + 0.05, ay0 + 0.05, ax1 - 0.05, ay1 - 0.05, Hb, zt21)).Volume, 4)
+            aa_ok = (aa_hit == 0)
+        r["S21"] = bool(chamfer_ok and hk_ok and aa_ok)
+        r["_S21"] = {"inside_low_should_0": inside_low, "chamfer_band_should_gt0": band,
+                     "top_open_should_0": [top_open, top_open2],
+                     "hooks_ok": hk_ok, "hooks_meas": hk_meas,
+                     "aa_hit_should_0": aa_hit}
+    else:
+        r["S21"] = True
+        r["_S21"] = {"skipped": "no lcd.chamfer/hooks in plan（v7 及以前）"}
+
     # S9：检查器自检 —— 顶盖下移 0.5 必然与底壳干涉（让位坑底压进壁顶 0.5），overlap 必须 > 0
     lid_moved = lid.copy(); lid_moved.translate(V(0, 0, -0.5))
     ov2 = lib["overlap"](base, lid_moved)
@@ -1050,6 +1149,36 @@ def selfcheck_mutation(p, lib, base, lid, meta):
             lid_20c = lid.fuse(_box(br19["x"][0], lp19["y"][1], br19["x"][1], W19, ztop19 - 1.0, ztop19)).removeSplitter()
             r20c, _ = _selfcheck(p, lib, base, lid_20c, meta)
             res["M_S20c_thru_section_sealed"] = (not r20c["S20"]) and r20c["_S20"]["thru_section_should_0"] > 0
+
+    # ---- S21 变异（v8 屏窗倒角 + 托钩）----
+    lch21 = (p.get("lcd") or {}).get("chamfer")
+    lhk21 = (p.get("lcd") or {}).get("hooks")
+    if lch21 and lhk21:
+        lw21 = p["lcd"]["window"]
+        wx21, wy21 = lw21[0] + ox, lw21[1] + oy
+        wx1_21, wy1_21 = lw21[2] + ox, lw21[3] + oy
+        e21 = float(lch21["expand"])
+        ztop21 = Hb + rd + p["plate"]["ledge"]
+        # M_S21a 倒角被填平（倒角环带补实心 → 顶面开口缩回直壁窗口）→ (a) band 带在顶面处无料/顶开口外角点有料 → S21 必触发
+        #   做法: 把倒角区上方的顶面开口补回——补一个「窗口+expand」的盒到 ztop，与模型并成无倒角直壁
+        lid_21a = lid.fuse(_box(wx21 - e21, wy21 - e21, wx1_21 + e21, wy1_21 + e21,
+                                ztop21 - float(lch21["z_to"]) + float(lch21["z_from"]), ztop21)).removeSplitter()
+        r21a, _ = _selfcheck(p, lib, base, lid_21a, meta)
+        res["M_S21a_chamfer_filled"] = (not r21a["S21"])
+        # M_S21b 托钩被砍（4 钩全切掉）→ (b) hooks missing → S21 必触发
+        s21, inw21, pro21 = float(lhk21["size_xy"]), float(lhk21["inset_wall"]), float(lhk21["protrude"])
+        hz0_21, hz1_21 = float(lhk21["z_bot"]), float(lhk21["z_top"])
+        cut_tools = []
+        for cx_, cy_, dx_, dy_ in [(wx21, wy21, 1, 1), (wx21, wy1_21, 1, -1), (wx1_21, wy21, -1, 1), (wx1_21, wy1_21, -1, -1)]:
+            hx0 = cx_ + dx_ * inw21
+            hy0 = cy_ + dy_ * inw21
+            hx1 = cx_ + dx_ * (inw21 + pro21)
+            hy1 = cy_ + dy_ * s21
+            cut_tools.append(_box(min(hx0, hx1) - 0.05, min(hy0, hy1) - 0.05, max(hx0, hx1) + 0.05, max(hy0, hy1) + 0.05,
+                                   hz0_21 - 0.02, hz1_21 + 0.02))
+        lid_21b = lid.cut(lib["fuse_all"](cut_tools)).removeSplitter()
+        r21b, _ = _selfcheck(p, lib, base, lid_21b, meta)
+        res["M_S21b_hooks_removed"] = (not r21b["S21"])
     return res, all(res.values())
 
 
