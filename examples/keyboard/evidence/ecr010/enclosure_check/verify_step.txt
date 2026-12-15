@@ -1,0 +1,33 @@
+PCB STEP solids=297  case STEP solids=2
+V0 PCB STEP 完整性（solids=297, 门槛≥25）：是
+PCB STEP bbox (raw): x[0.013, 173.988] y[0.013, 76.029] z[-1.506, 17.094]
+board body (largest solid): 173.975×75.175×1.600  vol=19982.5  bbox z[0.000, 1.600]
+plan board: 174.000×75.200×1.600 (thickness_total)
+V1 板框/板厚 STEP vs plan 一致：是  (diff x -0.025 y -0.025 t 0.000)
+PCB origin (board-body bbox min-xy, zmax) = (0.013, 0.013, 1.600)
+seat translate (board-centered) = (9.5998, 2.1999, 5.8000)   board bottom (seated) z=5.800  top z=7.400
+case split: base solids=1 (z≤9.3)  lid solids=1 (zmin≥7.7)  other=0
+底壳 ∩ PCB(STEP, 297 solids) = 0.0000 mm³ (0 solids)
+顶盖 ∩ PCB(STEP, 297 solids) = 0.1396 mm³ (144 solids) → 实质结构干涉 0.0000 mm³ (0 块) / 键孔弹性卡扣微痕 0.1396 mm³ (144 块)
+   lid∩pcb piece vol=0.001  at x[25.66,25.66] y[5.51,7.81] z[10.98,12.48]
+   lid∩pcb piece vol=0.001  at x[25.66,25.66] y[14.61,16.91] z[10.98,12.48]
+   lid∩pcb piece vol=0.001  at x[44.71,44.71] y[5.51,7.81] z[10.98,12.48]
+   lid∩pcb piece vol=0.001  at x[44.71,44.71] y[14.61,16.91] z[10.98,12.48]
+   lid∩pcb piece vol=0.001  at x[63.76,63.76] y[5.51,7.81] z[10.98,12.48]
+   lid∩pcb piece vol=0.001  at x[63.76,63.76] y[14.61,16.91] z[10.98,12.48]
+   lid∩pcb piece vol=0.001  at x[25.66,25.66] y[24.56,26.86] z[10.98,12.48]
+   lid∩pcb piece vol=0.001  at x[25.66,25.66] y[33.66,35.96] z[10.98,12.48]
+   lid∩pcb piece vol=0.001  at x[44.71,44.71] y[24.56,26.86] z[10.98,12.48]
+   lid∩pcb piece vol=0.001  at x[44.71,44.71] y[33.66,35.96] z[10.98,12.48]
+5 柱 Ø5.2 ∩ 板本体盒：['#0 0.000', '#1 0.000', '#2 0.000', '#3 0.000', '#4 0.000']
+压条 right: 底 z=7.694  板顶 z=7.4  间隙=0.294
+压条 back: 底 z=7.694  板顶 z=7.4  间隙=0.294
+侧挡 left  贴板缝探针带内有料段 [(16.2, 39.2), (40.2, 63.7)]  总长 46.5  最长 23.5
+侧挡 right 贴板缝探针带内有料段 [(16.2, 35.2), (44.7, 63.7)]  总长 38.0  最长 19.0
+侧挡 back  贴板缝探针带内有料段 [(40.1, 64.6), (102.1, 126.6)]  总长 49.0  最长 24.5
+侧挡 front 贴板缝探针带内有料段 [(9.6, 183.6)]  总长 174.0  最长 174.0
+V8 底壳单独框住板（左/右/后/前 各有 ≥8 长贴板挡块）：是
+V9 倒角: 直壁窗内空=0.0 顶面外扩开口=[0.0, 0.0] 斜面外侧环带=[0.02, 0.02]
+V9 托钩: ok=True 异常=无  AA 侵入=0.0（应 0）
+V9 屏窗倒角/托钩特征与 plan 一致：是
+VERIFY PASS

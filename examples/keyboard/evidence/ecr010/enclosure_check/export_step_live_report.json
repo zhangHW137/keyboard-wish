@@ -1,0 +1,15 @@
+{
+ "session": "d6214203-cb33-49fb-930b-6a756bbb1028",
+ "name": "KWB_PCB_3D_ecr010",
+ "out": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr010\\step",
+ "step": {
+  "ok": true,
+  "size": 17904291,
+  "file": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr010\\step\\KWB_PCB_3D_ecr010.step"
+ },
+ "obj": {
+  "ok": true,
+  "size": 5042135,
+  "file": "D:\\dianzi\\嘉立创大赛\\Temp\\jlc_contest\\ecr010\\step\\KWB_PCB_3D_ecr010_obj.zip"
+ }
+}
