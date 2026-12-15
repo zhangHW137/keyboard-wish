@@ -16,3 +16,8 @@ __pycache__/
 Temp/
 # 门禁再生输出（gate_check 跑 G3-12 等时在工程目录下生成，非交付物），不进仓库
 examples/*/regen/
+
+# 双层转换 WIP 备份与测试副本（本地保留, 不进仓库）
+examples/keyboard/trials/2L_9c625066/project_reopen/
+examples/keyboard/trials/2L_9c625066/project/pcb/*.bak_*
+examples/keyboard/trials/2L_9c625066/project/pcb/*.2L_migrated_WIP
