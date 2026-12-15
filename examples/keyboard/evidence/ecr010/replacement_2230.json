@@ -1,0 +1,32 @@
+{
+  "time": "2026-12-15 22:30",
+  "action": "replace_official_pcb_with_ecr010_final_f8b55ece",
+  "source": "examples/keyboard/trials/2L_9c625066/project_reopen/pcb/PCB1.epcb2 (ECR-010 五项整改终版)",
+  "source_md5": "f8b55eceba469537e388dafd01f5e23c",
+  "supersedes": "d63d92ddb98ce296aa1c36c169c287f1 (双层迁移基线, 13:19 替换版)",
+  "targets": [
+    {
+      "target": "D:/OneDrive/Desktop/00.dianzi/会计键盘-v1/pcb/PCB1.epcb2",
+      "before_md5": "d63d92ddb98ce296aa1c36c169c287f1",
+      "after_md5": "f8b55eceba469537e388dafd01f5e23c"
+    },
+    {
+      "target": "examples/keyboard/project/pcb/PCB1.epcb2 (仓库镜像)",
+      "before_md5": "d63d92ddb98ce296aa1c36c169c287f1",
+      "after_md5": "f8b55eceba469537e388dafd01f5e23c"
+    }
+  ],
+  "backup": "examples/keyboard/trials/2L_9c625066/project_pcb_backup_ecr010_final/PCB1.epcb2.pre_ecr010_final_d63d92dd (md5 d63d92dd)",
+  "verify_new_session_6abc6ae6": {
+    "comps": 69,
+    "lines": 770,
+    "vias": 94,
+    "drc_checkDetailed": "state=passed, totalCount=0, failedItems=0",
+    "spot_checks": {
+      "COL4_via_new": "(153.000, 6.654) 命中",
+      "GND_J1_via_new": "(156.800, 67.200) 命中",
+      "USB_DN_horizontal_y71p0538": "(160.5498 -> 165.5079) 命中"
+    }
+  },
+  "lesson": "EDA API 坐标单位 mil (x*0.0254=mm), 不是 10-mil (checkDetailed position 才是 10-mil); eprj3 主文件是纯元数据索引, 磁盘换 pcb/PCB1.epcb2 即可, 无需双写 eprj3; 无头会话验证 PCB 必须先 ensure_pcb_active (openDocument+waitForDocumentReady+activateDocument)"
+}
