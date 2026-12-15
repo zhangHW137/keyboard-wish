@@ -1,0 +1,4896 @@
+PROTEL NETLIST 2.0
+[
+DESIGNATOR
+C1
+FOOTPRINT
+C0805
+PARTTYPE
+CL21B104KBCNNNC
+DESCRIPTION
+容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;
+Component Kind
+Standard
+Footprint
+C0805
+Designator
+C1
+LCSC Part Name
+100nF ±10% 50V
+Supplier Part
+C1711
+Manufacturer
+SAMSUNG(三星)
+Manufacturer Part
+CL21B104KBCNNNC
+Supplier Footprint
+0805
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/CL21B104KBCNNNC/2063.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+C0805_L2.0-W1.3-H1.3
+Value
+100nF
+Tolerance
+±10%
+Voltage Rating
+50V
+Temperature Coefficient
+X7R
+Name
+100nF
+Description
+容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;
+Unique ID
+gge76
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I700
+Device
+CL21B104KBCNNNC
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+C2
+FOOTPRINT
+C0805
+PARTTYPE
+CL21B104KBCNNNC
+DESCRIPTION
+容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;
+Component Kind
+Standard
+Footprint
+C0805
+Designator
+C2
+LCSC Part Name
+100nF ±10% 50V
+Supplier Part
+C1711
+Manufacturer
+SAMSUNG(三星)
+Manufacturer Part
+CL21B104KBCNNNC
+Supplier Footprint
+0805
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/CL21B104KBCNNNC/2063.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+C0805_L2.0-W1.3-H1.3
+Value
+100nF
+Tolerance
+±10%
+Voltage Rating
+50V
+Temperature Coefficient
+X7R
+Name
+100nF
+Description
+容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;
+Unique ID
+gge77
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I701
+Device
+CL21B104KBCNNNC
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+C3
+FOOTPRINT
+C0805
+PARTTYPE
+CL21A106KAYNNNE_C15850
+DESCRIPTION
+容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;
+Component Kind
+Standard
+Footprint
+C0805
+Designator
+C3
+LCSC Part Name
+10uF ±10% 25V
+Supplier Part
+C15850
+Manufacturer
+SAMSUNG(三星)
+Manufacturer Part
+CL21A106KAYNNNE
+Supplier Footprint
+0805
+JLCPCB Part Class
+Basic Part
+Datasheet
+https://item.szlcsc.com/datasheet/CL21A106KAYNNNE/16532.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+C0805_L2.0-W1.3-H1.3
+Value
+10uF
+Tolerance
+±10%
+Voltage Rating
+25V
+Temperature Coefficient
+X5R
+Name
+10uF
+Description
+容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;
+Unique ID
+gge79
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I703
+Device
+CL21A106KAYNNNE_C15850
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+C4
+FOOTPRINT
+C0805
+PARTTYPE
+CL21A106KAYNNNE_C15850
+DESCRIPTION
+容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;
+Component Kind
+Standard
+Footprint
+C0805
+Designator
+C4
+LCSC Part Name
+10uF ±10% 25V
+Supplier Part
+C15850
+Manufacturer
+SAMSUNG(三星)
+Manufacturer Part
+CL21A106KAYNNNE
+Supplier Footprint
+0805
+JLCPCB Part Class
+Basic Part
+Datasheet
+https://item.szlcsc.com/datasheet/CL21A106KAYNNNE/16532.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+C0805_L2.0-W1.3-H1.3
+Value
+10uF
+Tolerance
+±10%
+Voltage Rating
+25V
+Temperature Coefficient
+X5R
+Name
+10uF
+Description
+容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;
+Unique ID
+gge82
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I706
+Device
+CL21A106KAYNNNE_C15850
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+C5
+FOOTPRINT
+C0805
+PARTTYPE
+CL21B104KBCNNNC
+DESCRIPTION
+容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;
+Component Kind
+Standard
+Footprint
+C0805
+Designator
+C5
+LCSC Part Name
+100nF ±10% 50V
+Supplier Part
+C1711
+Manufacturer
+SAMSUNG(三星)
+Manufacturer Part
+CL21B104KBCNNNC
+Supplier Footprint
+0805
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/CL21B104KBCNNNC/2063.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+C0805_L2.0-W1.3-H1.3
+Value
+100nF
+Tolerance
+±10%
+Voltage Rating
+50V
+Temperature Coefficient
+X7R
+Name
+100nF
+Description
+容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;
+Unique ID
+gge80
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I704
+Device
+CL21B104KBCNNNC
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+C6
+FOOTPRINT
+C0805
+PARTTYPE
+CL21A106KAYNNNE_C15850
+DESCRIPTION
+容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;
+Component Kind
+Standard
+Footprint
+C0805
+Designator
+C6
+LCSC Part Name
+10uF ±10% 25V
+Supplier Part
+C15850
+Manufacturer
+SAMSUNG(三星)
+Manufacturer Part
+CL21A106KAYNNNE
+Supplier Footprint
+0805
+JLCPCB Part Class
+Basic Part
+Datasheet
+https://item.szlcsc.com/datasheet/CL21A106KAYNNNE/16532.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+C0805_L2.0-W1.3-H1.3
+Value
+10uF
+Tolerance
+±10%
+Voltage Rating
+25V
+Temperature Coefficient
+X5R
+Name
+10uF
+Description
+容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;
+Unique ID
+gge78
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I702
+Device
+CL21A106KAYNNNE_C15850
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW00
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW00
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge22
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I2
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW01
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW01
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge24
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I4
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW02
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW02
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge26
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I6
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW03
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW03
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge28
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I8
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW04
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW04
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge30
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I10
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW05
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW05
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge32
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I12
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW10
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW10
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge34
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I14
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW11
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW11
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge36
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I16
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW12
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW12
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge38
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I18
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW13
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW13
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge40
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I20
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW14
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW14
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge42
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I22
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW15
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW15
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge44
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I24
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW20
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW20
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge46
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I26
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW21
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW21
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge48
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I28
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW22
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW22
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge50
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I30
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW23
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW23
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge52
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I32
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW24
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW24
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge54
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I34
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW25
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW25
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge56
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I36
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW30
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW30
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge58
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I38
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW31
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW31
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge60
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I40
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D33
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D33
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge65
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I45
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW32
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW32
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge62
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I42
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D34
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D34
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge67
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I47
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW33
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW33
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge64
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I44
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D35
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D35
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge69
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I49
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+J1
+FOOTPRINT
+USB-C_SMD-TYPE-C-31-M-12_1
+PARTTYPE
+TYPE-C-31-M-12
+DESCRIPTION
+连接器类型:Type-C;协议标准:-;公母:母;安装方式:卧贴;触点数量:16P;端口数量:1;额定电流 - 电源:5A;工作温度:-30℃~+80℃;
+Component Kind
+Standard
+Name
+TYPE-C-31-M-12
+Designator
+J1
+Footprint
+USB-C_SMD-TYPE-C-31-M-12_1
+LCSC Part Name
+Type-C 母 卧贴
+Supplier Part
+C165948
+Manufacturer
+韩国韩荣
+Manufacturer Part
+TYPE-C-31-M-12
+Supplier Footprint
+SMD
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/TYPE-C-31-M-12/177331.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+USB-C_SMD-TYPE-C-31-M-12_1
+Connector Type
+Type-C
+Protocol Standard
+-
+Gender
+母
+Mounting Type
+卧贴
+Number of Contacts
+16P
+Number of Ports
+1
+Current Rating-Power
+5A
+Voltage Rating
+20V
+Connect-Disconnect Life
+1万次
+Length
+7.35mm
+Operating Temperature
+-30℃~+80℃
+Description
+连接器类型:Type-C;协议标准:-;公母:母;安装方式:卧贴;触点数量:16P;端口数量:1;额定电流 - 电源:5A;工作温度:-30℃~+80℃;
+Unique ID
+gge70
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I694
+Device
+TYPE-C-31-M-12
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+LCD1
+FOOTPRINT
+LCD-SMD_ZJY169T-IG01
+PARTTYPE
+ZJY169T-IG01
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+LCD-SMD_ZJY169T-IG01
+Designator
+LCD1
+LCSC Part Name
+ZJY169T-IG01
+Supplier Part
+C9900183751
+Manufacturer
+
+Manufacturer Part
+ZJY169T-IG01
+Supplier Footprint
+0.7MM X 12
+JLCPCB Part Class
+
+Datasheet
+
+Supplier
+LCSC
+Add into BOM
+yes
+Name
+ZJY169T-IG01
+Description
+
+Unique ID
+gge90
+3D Model Title
+undefined
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I714
+Device
+ZJY169T-IG01
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+Q1
+FOOTPRINT
+SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR
+PARTTYPE
+AO3400A_C20917
+DESCRIPTION
+数量:1个N沟道;漏源电压(Vdss):30V;连续漏极电流(Id):5.7A;导通电阻(RDS(on)):48mΩ@2.5V;耗散功率(Pd):1.4W;阈值电压(Vgs(th)):1.45V;
+Component Kind
+Standard
+Footprint
+SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR
+Designator
+Q1
+LCSC Part Name
+N沟道 耐压:30V
+Supplier Part
+C20917
+Manufacturer
+AOS
+Manufacturer Part
+AO3400A
+Supplier Footprint
+SOT-23
+JLCPCB Part Class
+Basic Part
+Datasheet
+https://item.szlcsc.com/datasheet/AO3400A/21629.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOT-23-3P_L2.9-W1.3-H1.0-LS2.4-P0.95
+Number
+1个N沟道
+Drain to Source Voltage
+30V
+Current - Continuous Drain(Id)
+5.7A
+RDS(on)
+48mΩ@2.5V
+Pd - Power Dissipation
+1.4W
+Gate Threshold Voltage (Vgs(th))
+1.45V
+Gate Charge(Qg)
+7nC@10V
+Input Capacitance(Ciss)
+630pF
+Reverse Transfer Capacitance (Crss@Vds)
+50pF
+Operating Temperature
+-55℃~+150℃
+Configuration
+-
+Type
+N沟道
+Output Capacitance(Coss)
+75pF
+Vgs
+±12V
+Name
+AO3400A
+Description
+数量:1个N沟道;漏源电压(Vdss):30V;连续漏极电流(Id):5.7A;导通电阻(RDS(on)):48mΩ@2.5V;耗散功率(Pd):1.4W;阈值电压(Vgs(th)):1.45V;
+Unique ID
+gge88
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I712
+Device
+AO3400A_C20917
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+R1
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F1002T5E_C17414
+DESCRIPTION
+电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;
+Component Kind
+Standard
+Name
+10kΩ
+Designator
+R1
+Footprint
+R0805
+LCSC Part Name
+厚膜电阻 10kΩ ±1%
+Supplier Part
+C17414
+Manufacturer
+UNI-ROYAL(厚声)
+Manufacturer Part
+0805W8F1002T5E
+Supplier Footprint
+0805
+JLCPCB Part Class
+Basic Part
+Datasheet
+https://item.szlcsc.com/datasheet/0805W8F1002T5E/18102.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+R0805_L2.0-W1.3-H0.6
+Type
+厚膜电阻
+Value
+10kΩ
+Tolerance
+±1%
+Power(Watts)
+125mW
+Voltage-Supply(Max)
+150V
+Temperature Coefficient
+±100ppm/℃
+Operating Temperature
+-55℃~+155℃
+Description
+电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;
+Unique ID
+gge81
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I705
+Device
+0805W8F1002T5E_C17414
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+R4
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F180JT5E
+DESCRIPTION
+电阻类型:厚膜电阻;阻值:18Ω;精度:±1%;功率:125mW;工作电压:150V;温度系数:±200ppm/℃;
+Component Kind
+Standard
+Name
+18Ω
+Designator
+R4
+Footprint
+R0805
+LCSC Part Name
+厚膜电阻 18Ω ±1%
+Supplier Part
+C17507
+Manufacturer
+UNI-ROYAL(厚声)
+Manufacturer Part
+0805W8F180JT5E
+Supplier Footprint
+0805
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/0805W8F180JT5E/18195.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+R0805_L2.0-W1.3-H0.6
+Type
+厚膜电阻
+Value
+18Ω
+Tolerance
+±1%
+Power(Watts)
+125mW
+Voltage-Supply(Max)
+150V
+Temperature Coefficient
+±200ppm/℃
+Operating Temperature
+-55℃~+155℃
+Description
+电阻类型:厚膜电阻;阻值:18Ω;精度:±1%;功率:125mW;工作电压:150V;温度系数:±200ppm/℃;
+Unique ID
+gge87
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I711
+Device
+0805W8F180JT5E
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+R5
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F5101T5E
+DESCRIPTION
+电阻类型:厚膜电阻;阻值:5.1kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;
+Component Kind
+Standard
+Name
+5.1kΩ
+Designator
+R5
+Footprint
+R0805
+LCSC Part Name
+厚膜电阻 5.1kΩ ±1%
+Supplier Part
+C27834
+Manufacturer
+UNI-ROYAL(厚声)
+Manufacturer Part
+0805W8F5101T5E
+Supplier Footprint
+0805
+JLCPCB Part Class
+Basic Part
+Datasheet
+https://item.szlcsc.com/datasheet/0805W8F5101T5E/28584.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+R0805_L2.0-W1.3-H0.6
+Type
+厚膜电阻
+Value
+5.1kΩ
+Tolerance
+±1%
+Power(Watts)
+125mW
+Voltage-Supply(Max)
+150V
+Temperature Coefficient
+±100ppm/℃
+Operating Temperature
+-55℃~+155℃
+Description
+电阻类型:厚膜电阻;阻值:5.1kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;
+Unique ID
+gge71
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I695
+Device
+0805W8F5101T5E
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+R6
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F5101T5E
+DESCRIPTION
+电阻类型:厚膜电阻;阻值:5.1kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;
+Component Kind
+Standard
+Name
+5.1kΩ
+Designator
+R6
+Footprint
+R0805
+LCSC Part Name
+厚膜电阻 5.1kΩ ±1%
+Supplier Part
+C27834
+Manufacturer
+UNI-ROYAL(厚声)
+Manufacturer Part
+0805W8F5101T5E
+Supplier Footprint
+0805
+JLCPCB Part Class
+Basic Part
+Datasheet
+https://item.szlcsc.com/datasheet/0805W8F5101T5E/28584.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+R0805_L2.0-W1.3-H0.6
+Type
+厚膜电阻
+Value
+5.1kΩ
+Tolerance
+±1%
+Power(Watts)
+125mW
+Voltage-Supply(Max)
+150V
+Temperature Coefficient
+±100ppm/℃
+Operating Temperature
+-55℃~+155℃
+Description
+电阻类型:厚膜电阻;阻值:5.1kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;
+Unique ID
+gge72
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I696
+Device
+0805W8F5101T5E
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+R7
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F1002T5E_C17414
+DESCRIPTION
+电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;
+Component Kind
+Standard
+Name
+10kΩ
+Designator
+R7
+Footprint
+R0805
+LCSC Part Name
+厚膜电阻 10kΩ ±1%
+Supplier Part
+C17414
+Manufacturer
+UNI-ROYAL(厚声)
+Manufacturer Part
+0805W8F1002T5E
+Supplier Footprint
+0805
+JLCPCB Part Class
+Basic Part
+Datasheet
+https://item.szlcsc.com/datasheet/0805W8F1002T5E/18102.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+R0805_L2.0-W1.3-H0.6
+Type
+厚膜电阻
+Value
+10kΩ
+Tolerance
+±1%
+Power(Watts)
+125mW
+Voltage-Supply(Max)
+150V
+Temperature Coefficient
+±100ppm/℃
+Operating Temperature
+-55℃~+155℃
+Description
+电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;
+Unique ID
+gge89
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I713
+Device
+0805W8F1002T5E_C17414
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D00
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D00
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge23
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I3
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D01
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D01
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge25
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I5
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D02
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D02
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge27
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I7
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D03
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D03
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge29
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I9
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D04
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D04
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge31
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I11
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D05
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D05
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge33
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I13
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D10
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D10
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge35
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I15
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D11
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D11
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge37
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I17
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D12
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D12
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge39
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I19
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D13
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D13
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge41
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I21
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D14
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D14
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge43
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I23
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D15
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D15
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge45
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I25
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D20
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D20
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge47
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I27
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D21
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D21
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge49
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I29
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D22
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D22
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge51
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I31
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D23
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D23
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge53
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I33
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D24
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D24
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge55
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I35
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D25
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D25
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge57
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I37
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D30
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D30
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge59
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I39
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D31
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D31
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge61
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I41
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW34
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW34
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge66
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I46
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+D32
+FOOTPRINT
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+PARTTYPE
+1N4148W
+DESCRIPTION
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Component Kind
+Standard
+Footprint
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Designator
+D32
+LCSC Part Name
+100V 150mA
+Supplier Part
+C2892570
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+1N4148W
+Supplier Footprint
+SOD-123
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/1N4148W/3124189.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOD-123_L2.7-W1.6-LS3.7-RD-1
+Diode Configuration
+1个独立式
+Pd - Power Dissipation
+500mW
+Current - Rectified
+150mA
+Voltage - DC Reverse(Vr)
+100V
+Voltage - Forward(Vf@If)
+1.25V@100mA
+Non-Repetitive Peak Forward Surge Current
+2A
+Reverse Leakage Current (Ir)
+5uA@75V
+Reverse Recovery Time (trr)
+4ns
+Operating Junction Temperature Range
+-
+Name
+1N4148W
+Description
+二极管配置:1个独立式;整流电流:150mA;直流反向耐压(Vr):100V;正向压降(Vf):1.25V@100mA;反向恢复时间(Trr):4ns;
+Unique ID
+gge63
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I43
+Device
+1N4148W
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+SW35
+FOOTPRINT
+SW-TH_MX1A-11NW
+PARTTYPE
+MX1A-11NW
+DESCRIPTION
+
+Component Kind
+Standard
+Footprint
+SW-TH_MX1A-11NW
+Designator
+SW35
+LCSC Part Name
+MX1A-11NW
+Supplier Part
+C3316924
+Manufacturer
+CHERRY
+Manufacturer Part
+MX1A-11NW
+Supplier Footprint
+-
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/MX1A-11NW/3881518.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SW-TH_MX1A-11NW
+Name
+MX1A-11NW
+Description
+
+Unique ID
+gge68
+Reuse Block
+
+Group ID
+
+Channel ID
+$2I48
+Device
+MX1A-11NW
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+TP1
+FOOTPRINT
+Test-Point-0.5mm
+PARTTYPE
+Test-Point
+DESCRIPTION
+Test Point 测试点
+Component Kind
+Standard
+Footprint
+Test-Point-0.5mm
+Designator
+TP1
+Name
+
+Add into BOM
+no
+3D Model Title
+
+Description
+Test Point 测试点
+Unique ID
+gge84
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I708
+Manufacturer
+
+Manufacturer Part
+
+Supplier
+
+Supplier Part
+
+Device
+Test-Point
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+TP2
+FOOTPRINT
+Test-Point-0.5mm
+PARTTYPE
+Test-Point
+DESCRIPTION
+Test Point 测试点
+Component Kind
+Standard
+Footprint
+Test-Point-0.5mm
+Designator
+TP2
+Name
+
+Add into BOM
+no
+3D Model Title
+
+Description
+Test Point 测试点
+Unique ID
+gge85
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I709
+Manufacturer
+
+Manufacturer Part
+
+Supplier
+
+Supplier Part
+
+Device
+Test-Point
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+U1
+FOOTPRINT
+WIRELM-SMD_ESP32-S3-WROOM-1
+PARTTYPE
+ESP32-S3-WROOM-1-N16R8
+DESCRIPTION
+核心芯片:ESP32-S3R8;频率:2.4GHz;天线形式:板载PCB天线;发射功率:20.5dBm;接收灵敏度:-103.5dBm;
+Component Kind
+Standard
+Footprint
+WIRELM-SMD_ESP32-S3-WROOM-1
+Designator
+U1
+LCSC Part Name
+不带固件 通用型Wi-Fi+低功耗蓝牙MCU模组
+Supplier Part
+C2913202
+Manufacturer
+ESPRESSIF(乐鑫)
+Manufacturer Part
+ESP32-S3-WROOM-1-N16R8
+Supplier Footprint
+SMD,25.5x18mm
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/ESP32-S3-WROOM-1-N16R8/3198300.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+WIRELM-SMD_ESP32-S3-WROOM-1
+Utilized IC / Part
+ESP32-S3R8
+Interface Type
+I2C；GPIO；UART；SPI；USB；I2S
+Value
+2.4GHz
+Antenna Type
+板载PCB天线
+Output Power
+20.5dBm
+Voltage - Supply
+3V~3.6V
+Receive  Current
+95mA
+Send  Current
+355mA
+Sensitivity
+-103.5dBm
+Operating Temperature
+-40℃~+65℃
+Name
+2.4GHz
+Description
+核心芯片:ESP32-S3R8;频率:2.4GHz;天线形式:板载PCB天线;发射功率:20.5dBm;接收灵敏度:-103.5dBm;
+Unique ID
+gge83
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I707
+Device
+ESP32-S3-WROOM-1-N16R8
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+U2
+FOOTPRINT
+SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR
+PARTTYPE
+AMS1117-3.3_C6186
+DESCRIPTION
+输出极性:正极;工作电压:15V;输出电压:3.3V;输出电流:1A;电源纹波抑制比(PSRR):72dB@(120Hz);输出类型:固定;
+Component Kind
+Standard
+Footprint
+SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR
+Designator
+U2
+LCSC Part Name
+3.3V 1A 15V
+Supplier Part
+C6186
+Manufacturer
+Advanced Monolithic Systems
+Manufacturer Part
+AMS1117-3.3
+Supplier Footprint
+SOT-223
+JLCPCB Part Class
+Basic Part
+Datasheet
+https://item.szlcsc.com/datasheet/AMS1117-3.3/6652.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.30
+Output Configuration
+正极
+Voltage - Supply
+15V
+Output Voltage
+3.3V
+Output Current
+1A
+Power Supply Rejection Ratio (PSRR)
+72dB@(120Hz)
+Voltage Dropout
+1.1V@(800mA)
+standby current
+5mA
+Noise
+0.003%Vout
+Features
+短路保护；热关断；过流保护
+Operating Temperature
+-40℃~+125℃
+Output Type
+固定
+Number of Outputs
+1
+Name
+AMS1117-3.3
+Description
+输出极性:正极;工作电压:15V;输出电压:3.3V;输出电流:1A;电源纹波抑制比(PSRR):72dB@(120Hz);输出类型:固定;
+Unique ID
+gge75
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I699
+Device
+AMS1117-3.3_C6186
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+U3
+FOOTPRINT
+SOT-26_L3.0-W1.6-P0.95-LS2.8-BL
+PARTTYPE
+BCR401UW6-7
+DESCRIPTION
+类型:-;工作电压(DC):1.4V~40V;开关频率:25kHz;通道数:1;输出电压:40V;输出电流:100mA;调光:PWM;拓扑结构:-;
+Component Kind
+Standard
+Footprint
+SOT-26_L3.0-W1.6-P0.95-LS2.8-BL
+Designator
+U3
+LCSC Part Name
+10至100mA LED恒流调节器
+Supplier Part
+C2678522
+Manufacturer
+DIODES(美台)
+Manufacturer Part
+BCR401UW6-7
+Supplier Footprint
+SOT-26
+JLCPCB Part Class
+Extended Part
+Datasheet
+https://item.szlcsc.com/datasheet/BCR401UW6-7/2770439.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+SOT-26_L3.0-W1.6-P0.95-LS2.8-BL
+Type
+-
+Voltage - Input(DC)
+1.4V~40V
+Frequency - Switching
+25kHz
+Number of Channels
+1
+Output Voltage
+40V
+Output Current
+100mA
+Dimming
+PWM
+Features
+过温保护(OTP)
+Voltage - Input(AC)
+-
+Topology
+-
+Operating temperature
+-55℃~+150℃
+Switch Tube (Built-In/External)
+内置
+Constant Current Accuracy
+10%
+Name
+BCR401UW6-7
+Description
+类型:-;工作电压(DC):1.4V~40V;开关频率:25kHz;通道数:1;输出电压:40V;输出电流:100mA;调光:PWM;拓扑结构:-;
+Unique ID
+gge86
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I710
+Device
+BCR401UW6-7
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+R2
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F220JT5E
+DESCRIPTION
+电阻类型:厚膜电阻;阻值:22Ω;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;
+Component Kind
+Standard
+Name
+22Ω
+Designator
+R2
+Footprint
+R0805
+LCSC Part Name
+厚膜电阻 22Ω ±1%
+Supplier Part
+C17561
+Manufacturer
+UNI-ROYAL(厚声)
+Manufacturer Part
+0805W8F220JT5E
+Supplier Footprint
+0805
+JLCPCB Part Class
+Basic Part
+Datasheet
+https://item.szlcsc.com/datasheet/0805W8F220JT5E/18249.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+R0805_L2.0-W1.3-H0.6
+Type
+厚膜电阻
+Value
+22Ω
+Tolerance
+±1%
+Power(Watts)
+125mW
+Voltage-Supply(Max)
+150V
+Temperature Coefficient
+±100ppm/℃
+Operating Temperature
+-55℃~+155℃
+Description
+电阻类型:厚膜电阻;阻值:22Ω;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;
+Unique ID
+gge73
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I697
+Device
+0805W8F220JT5E
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+[
+DESIGNATOR
+R3
+FOOTPRINT
+R0805
+PARTTYPE
+0805W8F220JT5E
+DESCRIPTION
+电阻类型:厚膜电阻;阻值:22Ω;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;
+Component Kind
+Standard
+Name
+22Ω
+Designator
+R3
+Footprint
+R0805
+LCSC Part Name
+厚膜电阻 22Ω ±1%
+Supplier Part
+C17561
+Manufacturer
+UNI-ROYAL(厚声)
+Manufacturer Part
+0805W8F220JT5E
+Supplier Footprint
+0805
+JLCPCB Part Class
+Basic Part
+Datasheet
+https://item.szlcsc.com/datasheet/0805W8F220JT5E/18249.html
+Supplier
+LCSC
+Add into BOM
+yes
+3D Model Title
+R0805_L2.0-W1.3-H0.6
+Type
+厚膜电阻
+Value
+22Ω
+Tolerance
+±1%
+Power(Watts)
+125mW
+Voltage-Supply(Max)
+150V
+Temperature Coefficient
+±100ppm/℃
+Operating Temperature
+-55℃~+155℃
+Description
+电阻类型:厚膜电阻;阻值:22Ω;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;
+Unique ID
+gge74
+Reuse Block
+
+Group ID
+
+Channel ID
+$1I698
+Device
+0805W8F220JT5E
+PCB Layer
+TopLayer
+Convert to PCB
+yes
+
+*
+]
+(
+VBUS 
+C1-1 CL21B104KBCNNNC-1 Passive 
+C6-1 CL21A106KAYNNNE_C15850-1 Passive 
+J1-B4A9 TYPE-C-31-M-12-B4A9 Passive 
+J1-A4B9 TYPE-C-31-M-12-A4B9 Passive 
+R4-2 0805W8F180JT5E-2 Passive 
+U2-3 AMS1117-3.3_C6186-3 Passive 
+U3-4 BCR401UW6-7-4 Passive 
+)
+(
+GND 
+C1-2 CL21B104KBCNNNC-2 Passive 
+C2-2 CL21B104KBCNNNC-2 Passive 
+C3-2 CL21A106KAYNNNE_C15850-2 Passive 
+C4-2 CL21A106KAYNNNE_C15850-2 Passive 
+C5-2 CL21B104KBCNNNC-2 Passive 
+C6-2 CL21A106KAYNNNE_C15850-2 Passive 
+J1-1 TYPE-C-31-M-12-1 Passive 
+J1-2 TYPE-C-31-M-12-2 Passive 
+J1-3 TYPE-C-31-M-12-3 Passive 
+J1-4 TYPE-C-31-M-12-4 Passive 
+J1-A1B12 TYPE-C-31-M-12-A1B12 Passive 
+J1-B1A12 TYPE-C-31-M-12-B1A12 Passive 
+LCD1-1 ZJY169T-IG01-1 Passive 
+LCD1-5 ZJY169T-IG01-5 Passive 
+LCD1-6 ZJY169T-IG01-6 Passive 
+LCD1-12 ZJY169T-IG01-12 Passive 
+Q1-2 AO3400A_C20917-2 Passive 
+R5-2 0805W8F5101T5E-2 Passive 
+R6-2 0805W8F5101T5E-2 Passive 
+R7-1 0805W8F1002T5E_C17414-1 Passive 
+U1-1 ESP32-S3-WROOM-1-N16R8-1 Passive 
+U1-40 ESP32-S3-WROOM-1-N16R8-40 Passive 
+U1-41 ESP32-S3-WROOM-1-N16R8-41 Passive 
+U2-1 AMS1117-3.3_C6186-1 Passive 
+U3-1 BCR401UW6-7-1 Passive 
+)
+(
+3V3 
+C2-1 CL21B104KBCNNNC-1 Passive 
+C3-1 CL21A106KAYNNNE_C15850-1 Passive 
+C5-1 CL21B104KBCNNNC-1 Passive 
+LCD1-4 ZJY169T-IG01-4 Passive 
+R1-1 0805W8F1002T5E_C17414-1 Passive 
+U1-2 ESP32-S3-WROOM-1-N16R8-2 Passive 
+U2-2 AMS1117-3.3_C6186-2 Passive 
+U2-4 AMS1117-3.3_C6186-4 Passive 
+)
+(
+EN 
+C4-1 CL21A106KAYNNNE_C15850-1 Passive 
+R1-2 0805W8F1002T5E_C17414-2 Passive 
+TP2-1 Test-Point-1 Passive 
+U1-3 ESP32-S3-WROOM-1-N16R8-3 Passive 
+)
+(
+COL0 
+SW00-1 MX1A-11NW-1 Passive 
+SW10-1 MX1A-11NW-1 Passive 
+SW20-1 MX1A-11NW-1 Passive 
+SW30-1 MX1A-11NW-1 Passive 
+U1-4 ESP32-S3-WROOM-1-N16R8-4 Passive 
+)
+(
+K00 
+SW00-2 MX1A-11NW-2 Passive 
+D00-2 1N4148W-2 Passive 
+)
+(
+COL1 
+SW01-1 MX1A-11NW-1 Passive 
+SW11-1 MX1A-11NW-1 Passive 
+SW21-1 MX1A-11NW-1 Passive 
+SW31-1 MX1A-11NW-1 Passive 
+U1-5 ESP32-S3-WROOM-1-N16R8-5 Passive 
+)
+(
+K01 
+SW01-2 MX1A-11NW-2 Passive 
+D01-2 1N4148W-2 Passive 
+)
+(
+COL2 
+SW02-1 MX1A-11NW-1 Passive 
+SW12-1 MX1A-11NW-1 Passive 
+SW22-1 MX1A-11NW-1 Passive 
+SW32-1 MX1A-11NW-1 Passive 
+U1-6 ESP32-S3-WROOM-1-N16R8-6 Passive 
+)
+(
+K02 
+SW02-2 MX1A-11NW-2 Passive 
+D02-2 1N4148W-2 Passive 
+)
+(
+COL3 
+SW03-1 MX1A-11NW-1 Passive 
+SW13-1 MX1A-11NW-1 Passive 
+SW23-1 MX1A-11NW-1 Passive 
+SW33-1 MX1A-11NW-1 Passive 
+U1-7 ESP32-S3-WROOM-1-N16R8-7 Passive 
+)
+(
+K03 
+SW03-2 MX1A-11NW-2 Passive 
+D03-2 1N4148W-2 Passive 
+)
+(
+COL4 
+SW04-1 MX1A-11NW-1 Passive 
+SW14-1 MX1A-11NW-1 Passive 
+SW24-1 MX1A-11NW-1 Passive 
+SW34-1 MX1A-11NW-1 Passive 
+U1-8 ESP32-S3-WROOM-1-N16R8-8 Passive 
+)
+(
+K04 
+SW04-2 MX1A-11NW-2 Passive 
+D04-2 1N4148W-2 Passive 
+)
+(
+COL5 
+SW05-1 MX1A-11NW-1 Passive 
+SW15-1 MX1A-11NW-1 Passive 
+SW25-1 MX1A-11NW-1 Passive 
+SW35-1 MX1A-11NW-1 Passive 
+U1-10 ESP32-S3-WROOM-1-N16R8-10 Passive 
+)
+(
+K05 
+SW05-2 MX1A-11NW-2 Passive 
+D05-2 1N4148W-2 Passive 
+)
+(
+K10 
+SW10-2 MX1A-11NW-2 Passive 
+D10-2 1N4148W-2 Passive 
+)
+(
+K11 
+SW11-2 MX1A-11NW-2 Passive 
+D11-2 1N4148W-2 Passive 
+)
+(
+K12 
+SW12-2 MX1A-11NW-2 Passive 
+D12-2 1N4148W-2 Passive 
+)
+(
+K13 
+SW13-2 MX1A-11NW-2 Passive 
+D13-2 1N4148W-2 Passive 
+)
+(
+K14 
+SW14-2 MX1A-11NW-2 Passive 
+D14-2 1N4148W-2 Passive 
+)
+(
+K15 
+SW15-2 MX1A-11NW-2 Passive 
+D15-2 1N4148W-2 Passive 
+)
+(
+K20 
+SW20-2 MX1A-11NW-2 Passive 
+D20-2 1N4148W-2 Passive 
+)
+(
+K21 
+SW21-2 MX1A-11NW-2 Passive 
+D21-2 1N4148W-2 Passive 
+)
+(
+K22 
+SW22-2 MX1A-11NW-2 Passive 
+D22-2 1N4148W-2 Passive 
+)
+(
+K23 
+SW23-2 MX1A-11NW-2 Passive 
+D23-2 1N4148W-2 Passive 
+)
+(
+K24 
+SW24-2 MX1A-11NW-2 Passive 
+D24-2 1N4148W-2 Passive 
+)
+(
+K25 
+SW25-2 MX1A-11NW-2 Passive 
+D25-2 1N4148W-2 Passive 
+)
+(
+K30 
+SW30-2 MX1A-11NW-2 Passive 
+D30-2 1N4148W-2 Passive 
+)
+(
+K31 
+SW31-2 MX1A-11NW-2 Passive 
+D31-2 1N4148W-2 Passive 
+)
+(
+ROW3 
+D33-1 1N4148W-1 Passive 
+D34-1 1N4148W-1 Passive 
+D35-1 1N4148W-1 Passive 
+D30-1 1N4148W-1 Passive 
+D31-1 1N4148W-1 Passive 
+D32-1 1N4148W-1 Passive 
+U1-35 ESP32-S3-WROOM-1-N16R8-35 Passive 
+)
+(
+K33 
+D33-2 1N4148W-2 Passive 
+SW33-2 MX1A-11NW-2 Passive 
+)
+(
+K32 
+SW32-2 MX1A-11NW-2 Passive 
+D32-2 1N4148W-2 Passive 
+)
+(
+K34 
+D34-2 1N4148W-2 Passive 
+SW34-2 MX1A-11NW-2 Passive 
+)
+(
+K35 
+D35-2 1N4148W-2 Passive 
+SW35-2 MX1A-11NW-2 Passive 
+)
+(
+CC1 
+J1-A5 TYPE-C-31-M-12-A5 Passive 
+R5-1 0805W8F5101T5E-1 Passive 
+)
+(
+USB_DN 
+J1-B7 TYPE-C-31-M-12-B7 Passive 
+J1-A7 TYPE-C-31-M-12-A7 Passive 
+R3-1 0805W8F220JT5E-1 Passive 
+)
+(
+USB_DP 
+J1-A6 TYPE-C-31-M-12-A6 Passive 
+J1-B6 TYPE-C-31-M-12-B6 Passive 
+R2-1 0805W8F220JT5E-1 Passive 
+)
+(
+CC2 
+J1-B5 TYPE-C-31-M-12-B5 Passive 
+R6-1 0805W8F5101T5E-1 Passive 
+)
+(
+LEDK 
+LCD1-2 ZJY169T-IG01-2 Passive 
+Q1-3 AO3400A_C20917-3 Passive 
+)
+(
+BL_A 
+LCD1-3 ZJY169T-IG01-3 Passive 
+U3-2 BCR401UW6-7-2 Passive 
+U3-3 BCR401UW6-7-3 Passive 
+U3-5 BCR401UW6-7-5 Passive 
+)
+(
+LCD_DC 
+LCD1-7 ZJY169T-IG01-7 Passive 
+U1-24 ESP32-S3-WROOM-1-N16R8-24 Passive 
+)
+(
+LCD_CS 
+LCD1-8 ZJY169T-IG01-8 Passive 
+U1-25 ESP32-S3-WROOM-1-N16R8-25 Passive 
+)
+(
+LCD_SCL 
+LCD1-9 ZJY169T-IG01-9 Passive 
+U1-32 ESP32-S3-WROOM-1-N16R8-32 Passive 
+)
+(
+LCD_SDA 
+LCD1-10 ZJY169T-IG01-10 Passive 
+U1-33 ESP32-S3-WROOM-1-N16R8-33 Passive 
+)
+(
+LCD_RST 
+LCD1-11 ZJY169T-IG01-11 Passive 
+U1-26 ESP32-S3-WROOM-1-N16R8-26 Passive 
+)
+(
+BL_EN 
+Q1-1 AO3400A_C20917-1 Passive 
+R7-2 0805W8F1002T5E_C17414-2 Passive 
+U1-9 ESP32-S3-WROOM-1-N16R8-9 Passive 
+)
+(
+REXT 
+R4-1 0805W8F180JT5E-1 Passive 
+U3-6 BCR401UW6-7-6 Passive 
+)
+(
+ROW0 
+D00-1 1N4148W-1 Passive 
+D01-1 1N4148W-1 Passive 
+D02-1 1N4148W-1 Passive 
+D03-1 1N4148W-1 Passive 
+D04-1 1N4148W-1 Passive 
+D05-1 1N4148W-1 Passive 
+U1-39 ESP32-S3-WROOM-1-N16R8-39 Passive 
+)
+(
+ROW1 
+D10-1 1N4148W-1 Passive 
+D11-1 1N4148W-1 Passive 
+D12-1 1N4148W-1 Passive 
+D13-1 1N4148W-1 Passive 
+D14-1 1N4148W-1 Passive 
+D15-1 1N4148W-1 Passive 
+U1-38 ESP32-S3-WROOM-1-N16R8-38 Passive 
+)
+(
+ROW2 
+D20-1 1N4148W-1 Passive 
+D21-1 1N4148W-1 Passive 
+D22-1 1N4148W-1 Passive 
+D23-1 1N4148W-1 Passive 
+D24-1 1N4148W-1 Passive 
+D25-1 1N4148W-1 Passive 
+U1-34 ESP32-S3-WROOM-1-N16R8-34 Passive 
+)
+(
+BOOT 
+TP1-1 Test-Point-1 Passive 
+U1-27 ESP32-S3-WROOM-1-N16R8-27 Passive 
+)
+(
+USB_DN_MCU 
+U1-13 ESP32-S3-WROOM-1-N16R8-13 Passive 
+R3-2 0805W8F220JT5E-2 Passive 
+)
+(
+USB_DP_MCU 
+U1-14 ESP32-S3-WROOM-1-N16R8-14 Passive 
+R2-2 0805W8F220JT5E-2 Passive 
+)

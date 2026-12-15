@@ -1,224 +1,241 @@
 {
- "_note": "变更登记（机器可读版）。G6-02 断言 not_closed 为空。每张变更单实施并重过受影响的门后才算 closed。",
- "changes": [
-  {
-   "id": "ECR-001",
-   "title": "R2/R3 USB 串阻阻值修正（10kΩ → 22Ω C17561）",
-   "version": "v1.2",
-   "status": "已批准并实施（2026-12-12，ECR-005 决议 01）：料号由 C17557（220Ω，错料）更正为 C17561（22Ω）；图上读回已确认 R2/R3 = C17561",
-   "gates_to_rerun": [
-    "G1",
-    "G2",
-    "G3",
-    "G4"
-   ],
-   "closed": false
-  },
-  {
-   "id": "ECR-002",
-   "title": "二极管居中（x 1.0→0.0，rot 180→0）与结构化重新布线",
-   "version": "v1.2",
-   "status": "实施中（第 6–10 步暂停）——§1.1 落点与 §1.3 矩阵模板因轴体壳体干涉（I-017）已由 ECR-004（已批准）取代",
-   "gates_to_rerun": [
-    "G4",
-    "G5"
-   ],
-   "closed": false
-  },
-  {
-   "id": "ECR-003",
-   "title": "原理图独立评审问题（R4 180Ω≠18Ω→C17507、扫描约定→_scan 已入表、VBUS 无储能、背光无使能→加 Q1 AO3400A C20917、无 BOOT/RESET→加测试盘（外壳开孔待定）、LDO 热→换 AMS1117-3.3 C6186、BCR401U 停产→BCR401UW6-7 C2678522、豁免表错、LCD VDD 贴上限）",
-   "version": "v1.3",
-   "status": "方向已批准（2026-12-08）；选型待用户确认；未实施；2026-12-12 ECR-005 决议 02 更正 §1.2 扫描枚举表（4/4 登记反了）与 _scan.note 的错误断言，采纳 A1",
-   "gates_to_rerun": [
-    "G2",
-    "G3",
-    "G4",
-    "G5"
-   ],
-   "closed": false,
-   "issues": [
-    "I-006",
-    "I-007",
-    "I-008",
-    "I-009",
-    "I-010",
-    "I-011",
-    "I-012",
-    "I-013",
-    "I-014",
-    "I-015",
-    "I-016"
-   ]
-  },
-  {
-   "id": "ECR-004",
-   "title": "二极管移至列间敞开带 S5（+9.525, 0, rot=270°）与轴体壳体净空硬约束（取代 ECR-002 §1.1/§1.3）",
-   "version": "v1.1",
-   "status": "已批准并实施中（2026-12-12；步 1–2 完成：stackup/pcb_layout 断言与 7/7 变异/pcb-rules 已落地，待步 3 合入 #44）",
-   "gates_to_rerun": [
-    "G4",
-    "G5"
-   ],
-   "closed": false,
-   "issues": [
-    "I-017"
-   ]
-  },
-  {
-   "id": "ECR-005",
-   "title": "审计整改三项：01 R2/R3 换 22Ω C17561 / 02 矩阵扫描采纳 A1 / 05 背光回路改高侧恒流+低侧开关",
-   "version": "v1.1",
-   "status": "已批准并实施（2026-12-12）：原理图侧三项（01/02/05）与 PCB 第 7 步重布线已落地。2026-12-13 投板复审发现审计 04 项阻抗 90.93Ω 为对称公式误用假结论，并检出 23 个盘中孔、2 处自由节点折返及外壳 v5 顶盖压轴肩 47.522 mm³，后续整改转入 ECR-006",
-   "gates_to_rerun": [
-    "G2",
-    "G3",
-    "G4"
-   ],
-   "closed": false,
-   "issues": [
-    "审计回复_v1.1_2026-12-12.md"
-   ]
-  },
-  {
-   "id": "ECR-006",
-   "title": "投板复审假绿守卫与 PCB/外壳整改（P1 USB 9/11/20+45°+5 地孔 / P2 23 盘中孔归零 / P3 外壳 v6 下沉 0.12+USB 护套让位）",
-   "version": "v1.2",
-   "status": "正式工程已同步并通过全链验收（2026-12-13）：OneDrive 正式工程 7/7 与仓库逐字节一致（PCB1.epcb2 MD5 1cf899772c6215a4c7da73f160ca3477）；正式路径全新无头会话真 DRC 0/0、69 器件/412 线/90 孔/72 NPTH/0 盘中孔；正式路径重导出制造包三项全 PASS 并归置 D:/claw/会计键盘_ECR006_投板制造包/ 与 examples/keyboard/fab/；G2/G3/G4/G5 自动项全部 0 失败（均待人工确认）。剩余外部关闭动作：PLA 首件试片实测、投板勾选 90Ω 阻抗复核",
-   "gates_to_rerun": [
-    "G4",
-    "G5",
-    "G6"
-   ],
-   "closed": false,
-   "issues": [
-    "I-018",
-    "I-019",
-    "I-020",
-    "I-021",
-    "I-022"
-   ],
-   "deliverables": [
-    "D:/OneDrive/Desktop/00.dianzi/会计键盘-v1/pcb/PCB1.epcb2",
-    "examples/keyboard/project/pcb/PCB1.epcb2",
-    "D:/claw/会计键盘_ECR006_投板制造包/",
-    "examples/keyboard/fab/",
-    "examples/keyboard/evidence/ecr006/",
-    "examples/keyboard/evidence/05c_enclosure/v6/",
-    "Z:/03.3D打印文件/会计键盘外壳/大赛v6/"
-   ]
-  },
-  {
-   "id": "ECR-007",
-   "title": "供电优化与 C1 过孔余量整改（P1 C1.1 旁 VBUS 孔移孔 / P2 C5·C3·C6 试排缩短电源回流并拓宽 3V3）",
-   "version": "v1.0",
-   "status": "范围已批准（2026-12-13 用户批准：供电优化 + C1 立即移孔重导 + 先推 Gitea）；实施中。依据 ECR006_原理图PCB与外壳v6独立复审_2026-12-13.md。三份 PCB 指纹均为 1cf899772c6215a4c7da73f160ca3477；C1 旁 VBUS 孔 (129.794,25.908) 孔边至顶面阻焊开窗净距 0.04621 mm 为全板最小（次小 0.08051）；旧网表 4ebc8853 对实际 P1 有 7 处不一致，与 网表_P1_v2.json 的 _ecr005.解除的旧连接 逐条对应，证实 布线校验.json/DRC_多页.json 为 ECR-005 改接前状态、现已过期（修正 freshness 后变红属正确行为，不得伪造证据）。正式工程被用户 GUI 会话 f3412788 占用，改版在 Temp/jlc_contest/ecr007/ 沙箱进行。开放项：移孔净距阈值、是否新增 10µF、3V3 拓宽目标线宽",
-   "gates_to_rerun": [
-    "G3",
-    "G4",
-    "G5",
-    "G6"
-   ],
-   "closed": false,
-   "issues": [],
-   "deliverables": [
-    "examples/keyboard/reviews/ECR-007_供电优化与C1过孔余量整改.md"
-   ]
-  },
-  {
-   "id": "ECR-008",
-   "title": "外壳 USB-C 开口收窄（顶盖贯通槽改两段式：盲坑 7.56 + 贯通 2.65；后壁宽 13.20 → 13.00）",
-   "version": "v1.2",
-   "status": "已实施（2026-12-13）：规划与建模完成并自检通过，产物已存入 Z://03.3D打印文件//会计键盘外壳//大赛v7//（8 件，MD5 逐个校验；v6 已确认件原样保留未动）；2026-12-14 补跑两项 Z 盘对照：① v6 壳+同一 PCB STEP → VERIFY PASS（STRUCT=0、SNAP=0.1393，PCB 侧无回归）；② v6 壳套 v7 plan 按 S20 口径 → FAIL（盲坑段无料=v6 贯通槽挖穿顶面），v7 壳同位置 PASS（坑顶 11.004、剩余顶厚 1.596），证明 S20 判据钉住改动。【口径】enclosure_verify_step.py 不查 USB 槽（grep 零匹配），交叉对照用它必然 PASS，须按 S20 口径单独量。用户尚未指示用 v7 替换 v6。顶面开口面积 112.05 → 34.45 mm²（-69.3%）。【实施前复核修正初稿两处错误】① 连接器本体顶不是 11.11（那是底壳开口顶，按 nominal 板顶且含 0.25 余量）——坐实板顶 7.494 + 本体高 3.26 = 10.754，盲坑顶 = 7.494 + 3.51 = 11.004，顶盖剩 1.596 mm（不是 1.49）；② 底壳后壁窗与顶盖贯通段共用 usb_boot_relief.x，收窄后同步变 13.00（初稿「底壳窗不改」未核实字段复用，已作废）。新增断言：规划 J6a/J6b/J6c/J6d + 建模 S20（连接器本体撞顶盖此前从未被任何断言覆盖——v5/v6 都是贯通槽天然不撞），配 4+3 条变异。验证：规划自检 56 条全触发、正例 0 issues；v7 建模 S1–S20 全 PASS、变异 31 条全 PASS；独立 STEP 终验 PASS（297 solid、底壳∩PCB=0、顶盖实质干涉 0、5 柱∩板=0、压条间隙 0.2）；体积差交叉验证 底壳 +1.5（理论 1.52）/ 顶盖 +124.7（理论 124.75）逐项吻合。风险：13.00 对 12.35 大护套单侧余量 0.325 mm，首件须用实际粗线试插；盲坑顶 1.596 mm 是插拔施压区，首件观察变形。",
-   "gates_to_rerun": [
-    "G4",
-    "G5"
-   ],
-   "closed": false,
-   "issues": [],
-   "deliverables": [
-    "examples/keyboard/reviews/ECR-008_外壳USB开口收窄.md",
-    "skills/keyboard-wish/scripts/enclosure_plan.py（J6a–J6d + lid_pocket + plug_top_margin_mm）",
-    "skills/keyboard-wish/scripts/enclosure_build.py（build_lid 两段式 + S20 + M_S20a/b/c）",
-    "skills/keyboard-wish/scripts/enclosure_inspection_card.py（5.2 两段式量法 + 几何自洽 + 文本判据）",
-    "skills/keyboard-wish/scripts/enclosure_inspection_card_v7_selftest.py（16 条变异）",
-    "skills/keyboard-wish/data/mechanical_stackup.json（width_mm 13.0 + plug_top_margin_mm 0.25）",
-    "examples/keyboard/evidence/05c_enclosure/v7/{plan_v7.json, build_out.json, build_log.txt, verify_step.json, verify_step.txt, inspection_card_meta.json, 外壳首件检验卡_v7.md, v7_工程剖面验收图.png}（模型产物 KWB_Base.stl/KWB_Lid.stl/KWB_Enclosure.step/.3mf/.FCStd 在沙箱 Temp/jlc_contest/ecr008/build_v7/，未入库）",
-    "Z:/03.3D打印文件/会计键盘外壳/大赛v7/{KWB_Base.stl, KWB_Lid.stl, KWB_Enclosure.step, .3mf, .FCStd, build_log.txt, 外壳首件检验卡_v7.md, v7_工程剖面验收图.png}（8 件，不入库）"
-   ]
-  },
-  {
-   "id": "ECR-009",
-   "title": "PCB 全板零直角改版（80 处直角/锐角清零：删 255 旧段、建 366 新段、Z1-Z5 顶铜、U1.41 网格改实心铜）",
-   "version": "v1.1",
-   "status": "正式工程已替换（2026-12-14）。OneDrive 正式工程与仓库镜像 PCB1.epcb2 均为 2EEBCF93（verify_project 会话保存版；31E931F2 为其文本级清理衍生件，几何等价——DOCHEAD client 与 POURED 子图元随机 id 共 10 处非几何差异）。替换后正式路径新会话验收：535 线（kw 新线 363）/88 孔/69 件/13 铺铜、真 DRC 0/0；G4 重跑 5 过/2 人工（G4-02 证据换指 DRC_PCB_official_zc_20261214.json 且指纹相符）。开放项：Gerber 复审铜边凹角、板厂 DFM。原版备份 Temp/jlc_contest/backup_official/PCB1_48be21ff_official_before_zerocorner.epcb2",
-   "gates_to_rerun": [
-    "G4",
-    "G5"
-   ],
-   "closed": false,
-   "issues": [],
-   "deliverables": [
-    "examples/keyboard/reviews/ECR-009_PCB全板零直角改版.md",
-    "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/KWB_ZC_Gerber",
-    "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/KWB_ZC_BOM.csv",
-    "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/KWB_ZC_PickAndPlace.csv",
-    "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/export_report.json",
-    "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/final_summary.json"
-   ]
-  },
-  {
-   "id": "ECR-009b",
-   "title": "PCB 铜边凹角局部补铜（5 块 Fill：LCD Z2/Z3/Z4 三角×3 + Z5 微缝矩形 + U1.41 底边矩形，净增 0.213mm²）",
-   "version": "v1",
-   "status": "正式工程已替换（2026-12-14）。OneDrive 正式工程与仓库镜像 PCB1.epcb2 均为 9C625066（零直角版 2EEBCF93 之上叠加 5 块 PrimitiveFill 实心铜，GND 归网）。验收：几何对称差 ≤2.3e-6mm²、EDA 真 DRC 0/0（535 线/88 孔/69 件/13 铺铜+5 填充）、Gerber 复扫四层 0 直角 0 锐角（走线最差角 104.8°）、5 补丁 PolygonModel 区段全部进 Gerber 且矩形/三角形闭合轮廓与源坐标逐一吻合、U141/Z5 区锐角凹口清零（Z5 残留 85.3° 为焊盘-过孔交界自然边界，U1.41 两个 23° 锐角已消灭）、旧板 Z5 微缝洞已消失。制造包重导：KWB_FILL 三件套（Gerber 7BA2BA51）入 fab 根，旧零直角包归档。开放项：USB 阻抗板厂复算、板厂 DFM。备份链 Temp/jlc_contest/backup_official/PCB1_2eebcf93_official_before_fill_20261214.epcb2",
-   "gates_to_rerun": [
-    "G4"
-   ],
-   "closed": false,
-   "issues": [],
-   "deliverables": [
-    "examples/keyboard/fab/KWB_FILL_Gerber",
-    "examples/keyboard/fab/KWB_FILL_BOM.csv",
-    "examples/keyboard/fab/KWB_FILL_PickAndPlace.csv",
-    "examples/keyboard/fab/MANIFEST_当前版.json",
-    "examples/keyboard/evidence/ecr006/DRC_PCB_official_fill_9c625066_20261214.json",
-    "Temp/jlc_contest/verify_official_fill/gerber_rescan_fill.py"
-   ]
-  },
-  {
-   "id": "ECR-008b",
-   "title": "外壳 v8：屏窗 45° 外扩倒角 + 屏幕框限位托钩 ×4 + 键帽设计约束登记（复审 4 问题）",
-   "version": "v1",
-   "status": "已实施（2026-12-14）：BUILD PASS（S1~S21 + 36 变异）+ VERIFY PASS + V9 特征级全绿 + 阳性对照成立（v7 壳套 v8 plan → FAIL why=V9，修复 v7 收口时对照只查干涉探不到加料特征的盲区）。产物已入 Z://03.3D打印文件//会计键盘外壳//大赛v8//（9 件，MD5 6/6 校验；v7 已确认件原样保留未动，用户尚未指示替换）。复审 4 问题处置：①键帽蹭壳核实为无蹭（stem 顶 EDA 15.2→按到底 12.0、帽底≈14.0 > 顶盖 12.60），不改外壳，约束入检验卡 §9（帽宽≤18.0/中心距19.05/净空≥0.3/帽底厚≤3.0/XDA 等高/数字5 凸点）；②屏窗上沿 45° 外扩倒角（顶面开口 30.85×38.35→32.25×39.75）+ 托钩 ×4（z 9.15~9.50 凸出底 0.15、框顶间隙 0.096）；③首层风险=工艺项入 §8 切片指引；④USB 维持 13.00 配窄头线。检验卡 5.5 改两段口径 + 5.5b 托钩行；生成器悬挑角断言（初版 min_feature 误用已修正）；v8 selftest 13/13 + v7 回归 16/16。教训：① 托钩是加料特征须在全部切除后 fuse（相贴不融合曾致 5 实体）；② FreeCAD console GBK 管道遇 mm³ 抛编码异常致 verify JSON 不落盘，runner 须 UTF-8 reconfigure；③ 复跑覆盖 STEP 后必须重跑 verify 保同版。",
-   "gates_to_rerun": [
-    "G4",
-    "G5"
-   ],
-   "closed": false,
-   "issues": [],
-   "deliverables": [
-    "examples/keyboard/reviews/ECR-008b_外壳v8屏窗倒角与托钩.md",
-    "skills/keyboard-wish/scripts/enclosure_build.py（build_lid 倒角放样 + 托钩 fuse + S21 + M_S21a/b）",
-    "skills/keyboard-wish/scripts/enclosure_verify_step.py（check_lcd_features V9 + lcd_ok 判定 + selftest 11 例）",
-    "skills/keyboard-wish/scripts/enclosure_inspection_card.py（5.5 两段口径 + 5.5b + §8 切片指引 + §9 键帽约束 + 悬挑角断言）",
-    "skills/keyboard-wish/scripts/enclosure_inspection_card_v8_selftest.py（13 条）",
-    "Temp/jlc_contest/ecr008/{plan_v8.json, run_v8_build.py, run_v8_verify.py, build_v8_out.json, 外壳首件检验卡_v8.md, inspection_card_meta_v8.json}",
-    "examples/keyboard/evidence/05c_enclosure/v8/（11 件含 x 对照证据与预览图）",
-    "Z:/03.3D打印文件/会计键盘外壳/大赛v8/（9 件，不入库）"
-   ]
-  }
- ],
- "not_closed": [
-  "ECR-001",
-  "ECR-002",
-  "ECR-003",
-  "ECR-004",
-  "ECR-005",
-  "ECR-006",
-  "ECR-007",
-  "ECR-008",
-  "ECR-009",
-  "ECR-008b"
- ]
+  "_note": "变更登记（机器可读版）。G6-02 断言 not_closed 为空。每张变更单实施并重过受影响的门后才算 closed。",
+  "changes": [
+    {
+      "id": "ECR-001",
+      "title": "R2/R3 USB 串阻阻值修正（10kΩ → 22Ω C17561）",
+      "version": "v1.2",
+      "status": "已批准并实施（2026-12-12，ECR-005 决议 01）：料号由 C17557（220Ω，错料）更正为 C17561（22Ω）；图上读回已确认 R2/R3 = C17561",
+      "gates_to_rerun": [
+        "G1",
+        "G2",
+        "G3",
+        "G4"
+      ],
+      "closed": false
+    },
+    {
+      "id": "ECR-002",
+      "title": "二极管居中（x 1.0→0.0，rot 180→0）与结构化重新布线",
+      "version": "v1.2",
+      "status": "实施中（第 6–10 步暂停）——§1.1 落点与 §1.3 矩阵模板因轴体壳体干涉（I-017）已由 ECR-004（已批准）取代",
+      "gates_to_rerun": [
+        "G4",
+        "G5"
+      ],
+      "closed": false
+    },
+    {
+      "id": "ECR-003",
+      "title": "原理图独立评审问题（R4 180Ω≠18Ω→C17507、扫描约定→_scan 已入表、VBUS 无储能、背光无使能→加 Q1 AO3400A C20917、无 BOOT/RESET→加测试盘（外壳开孔待定）、LDO 热→换 AMS1117-3.3 C6186、BCR401U 停产→BCR401UW6-7 C2678522、豁免表错、LCD VDD 贴上限）",
+      "version": "v1.3",
+      "status": "方向已批准（2026-12-08）；选型待用户确认；未实施；2026-12-12 ECR-005 决议 02 更正 §1.2 扫描枚举表（4/4 登记反了）与 _scan.note 的错误断言，采纳 A1",
+      "gates_to_rerun": [
+        "G2",
+        "G3",
+        "G4",
+        "G5"
+      ],
+      "closed": false,
+      "issues": [
+        "I-006",
+        "I-007",
+        "I-008",
+        "I-009",
+        "I-010",
+        "I-011",
+        "I-012",
+        "I-013",
+        "I-014",
+        "I-015",
+        "I-016"
+      ]
+    },
+    {
+      "id": "ECR-004",
+      "title": "二极管移至列间敞开带 S5（+9.525, 0, rot=270°）与轴体壳体净空硬约束（取代 ECR-002 §1.1/§1.3）",
+      "version": "v1.1",
+      "status": "已批准并实施中（2026-12-12；步 1–2 完成：stackup/pcb_layout 断言与 7/7 变异/pcb-rules 已落地，待步 3 合入 #44）",
+      "gates_to_rerun": [
+        "G4",
+        "G5"
+      ],
+      "closed": false,
+      "issues": [
+        "I-017"
+      ]
+    },
+    {
+      "id": "ECR-005",
+      "title": "审计整改三项：01 R2/R3 换 22Ω C17561 / 02 矩阵扫描采纳 A1 / 05 背光回路改高侧恒流+低侧开关",
+      "version": "v1.1",
+      "status": "已批准并实施（2026-12-12）：原理图侧三项（01/02/05）与 PCB 第 7 步重布线已落地。2026-12-13 投板复审发现审计 04 项阻抗 90.93Ω 为对称公式误用假结论，并检出 23 个盘中孔、2 处自由节点折返及外壳 v5 顶盖压轴肩 47.522 mm³，后续整改转入 ECR-006",
+      "gates_to_rerun": [
+        "G2",
+        "G3",
+        "G4"
+      ],
+      "closed": false,
+      "issues": [
+        "审计回复_v1.1_2026-12-12.md"
+      ]
+    },
+    {
+      "id": "ECR-006",
+      "title": "投板复审假绿守卫与 PCB/外壳整改（P1 USB 9/11/20+45°+5 地孔 / P2 23 盘中孔归零 / P3 外壳 v6 下沉 0.12+USB 护套让位）",
+      "version": "v1.2",
+      "status": "正式工程已同步并通过全链验收（2026-12-13）：OneDrive 正式工程 7/7 与仓库逐字节一致（PCB1.epcb2 MD5 1cf899772c6215a4c7da73f160ca3477）；正式路径全新无头会话真 DRC 0/0、69 器件/412 线/90 孔/72 NPTH/0 盘中孔；正式路径重导出制造包三项全 PASS 并归置 D:/claw/会计键盘_ECR006_投板制造包/ 与 examples/keyboard/fab/；G2/G3/G4/G5 自动项全部 0 失败（均待人工确认）。剩余外部关闭动作：PLA 首件试片实测、投板勾选 90Ω 阻抗复核",
+      "gates_to_rerun": [
+        "G4",
+        "G5",
+        "G6"
+      ],
+      "closed": false,
+      "issues": [
+        "I-018",
+        "I-019",
+        "I-020",
+        "I-021",
+        "I-022"
+      ],
+      "deliverables": [
+        "D:/OneDrive/Desktop/00.dianzi/会计键盘-v1/pcb/PCB1.epcb2",
+        "examples/keyboard/project/pcb/PCB1.epcb2",
+        "D:/claw/会计键盘_ECR006_投板制造包/",
+        "examples/keyboard/fab/",
+        "examples/keyboard/evidence/ecr006/",
+        "examples/keyboard/evidence/05c_enclosure/v6/",
+        "Z:/03.3D打印文件/会计键盘外壳/大赛v6/"
+      ]
+    },
+    {
+      "id": "ECR-007",
+      "title": "供电优化与 C1 过孔余量整改（P1 C1.1 旁 VBUS 孔移孔 / P2 C5·C3·C6 试排缩短电源回流并拓宽 3V3）",
+      "version": "v1.0",
+      "status": "范围已批准（2026-12-13 用户批准：供电优化 + C1 立即移孔重导 + 先推 Gitea）；实施中。依据 ECR006_原理图PCB与外壳v6独立复审_2026-12-13.md。三份 PCB 指纹均为 1cf899772c6215a4c7da73f160ca3477；C1 旁 VBUS 孔 (129.794,25.908) 孔边至顶面阻焊开窗净距 0.04621 mm 为全板最小（次小 0.08051）；旧网表 4ebc8853 对实际 P1 有 7 处不一致，与 网表_P1_v2.json 的 _ecr005.解除的旧连接 逐条对应，证实 布线校验.json/DRC_多页.json 为 ECR-005 改接前状态、现已过期（修正 freshness 后变红属正确行为，不得伪造证据）。正式工程被用户 GUI 会话 f3412788 占用，改版在 Temp/jlc_contest/ecr007/ 沙箱进行。开放项：移孔净距阈值、是否新增 10µF、3V3 拓宽目标线宽",
+      "gates_to_rerun": [
+        "G3",
+        "G4",
+        "G5",
+        "G6"
+      ],
+      "closed": false,
+      "issues": [],
+      "deliverables": [
+        "examples/keyboard/reviews/ECR-007_供电优化与C1过孔余量整改.md"
+      ]
+    },
+    {
+      "id": "ECR-008",
+      "title": "外壳 USB-C 开口收窄（顶盖贯通槽改两段式：盲坑 7.56 + 贯通 2.65；后壁宽 13.20 → 13.00）",
+      "version": "v1.2",
+      "status": "已实施（2026-12-13）：规划与建模完成并自检通过，产物已存入 Z://03.3D打印文件//会计键盘外壳//大赛v7//（8 件，MD5 逐个校验；v6 已确认件原样保留未动）；2026-12-14 补跑两项 Z 盘对照：① v6 壳+同一 PCB STEP → VERIFY PASS（STRUCT=0、SNAP=0.1393，PCB 侧无回归）；② v6 壳套 v7 plan 按 S20 口径 → FAIL（盲坑段无料=v6 贯通槽挖穿顶面），v7 壳同位置 PASS（坑顶 11.004、剩余顶厚 1.596），证明 S20 判据钉住改动。【口径】enclosure_verify_step.py 不查 USB 槽（grep 零匹配），交叉对照用它必然 PASS，须按 S20 口径单独量。用户尚未指示用 v7 替换 v6。顶面开口面积 112.05 → 34.45 mm²（-69.3%）。【实施前复核修正初稿两处错误】① 连接器本体顶不是 11.11（那是底壳开口顶，按 nominal 板顶且含 0.25 余量）——坐实板顶 7.494 + 本体高 3.26 = 10.754，盲坑顶 = 7.494 + 3.51 = 11.004，顶盖剩 1.596 mm（不是 1.49）；② 底壳后壁窗与顶盖贯通段共用 usb_boot_relief.x，收窄后同步变 13.00（初稿「底壳窗不改」未核实字段复用，已作废）。新增断言：规划 J6a/J6b/J6c/J6d + 建模 S20（连接器本体撞顶盖此前从未被任何断言覆盖——v5/v6 都是贯通槽天然不撞），配 4+3 条变异。验证：规划自检 56 条全触发、正例 0 issues；v7 建模 S1–S20 全 PASS、变异 31 条全 PASS；独立 STEP 终验 PASS（297 solid、底壳∩PCB=0、顶盖实质干涉 0、5 柱∩板=0、压条间隙 0.2）；体积差交叉验证 底壳 +1.5（理论 1.52）/ 顶盖 +124.7（理论 124.75）逐项吻合。风险：13.00 对 12.35 大护套单侧余量 0.325 mm，首件须用实际粗线试插；盲坑顶 1.596 mm 是插拔施压区，首件观察变形。",
+      "gates_to_rerun": [
+        "G4",
+        "G5"
+      ],
+      "closed": false,
+      "issues": [],
+      "deliverables": [
+        "examples/keyboard/reviews/ECR-008_外壳USB开口收窄.md",
+        "skills/keyboard-wish/scripts/enclosure_plan.py（J6a–J6d + lid_pocket + plug_top_margin_mm）",
+        "skills/keyboard-wish/scripts/enclosure_build.py（build_lid 两段式 + S20 + M_S20a/b/c）",
+        "skills/keyboard-wish/scripts/enclosure_inspection_card.py（5.2 两段式量法 + 几何自洽 + 文本判据）",
+        "skills/keyboard-wish/scripts/enclosure_inspection_card_v7_selftest.py（16 条变异）",
+        "skills/keyboard-wish/data/mechanical_stackup.json（width_mm 13.0 + plug_top_margin_mm 0.25）",
+        "examples/keyboard/evidence/05c_enclosure/v7/{plan_v7.json, build_out.json, build_log.txt, verify_step.json, verify_step.txt, inspection_card_meta.json, 外壳首件检验卡_v7.md, v7_工程剖面验收图.png}（模型产物 KWB_Base.stl/KWB_Lid.stl/KWB_Enclosure.step/.3mf/.FCStd 在沙箱 Temp/jlc_contest/ecr008/build_v7/，未入库）",
+        "Z:/03.3D打印文件/会计键盘外壳/大赛v7/{KWB_Base.stl, KWB_Lid.stl, KWB_Enclosure.step, .3mf, .FCStd, build_log.txt, 外壳首件检验卡_v7.md, v7_工程剖面验收图.png}（8 件，不入库）"
+      ]
+    },
+    {
+      "id": "ECR-009",
+      "title": "PCB 全板零直角改版（80 处直角/锐角清零：删 255 旧段、建 366 新段、Z1-Z5 顶铜、U1.41 网格改实心铜）",
+      "version": "v1.1",
+      "status": "正式工程已替换（2026-12-14）。OneDrive 正式工程与仓库镜像 PCB1.epcb2 均为 2EEBCF93（verify_project 会话保存版；31E931F2 为其文本级清理衍生件，几何等价——DOCHEAD client 与 POURED 子图元随机 id 共 10 处非几何差异）。替换后正式路径新会话验收：535 线（kw 新线 363）/88 孔/69 件/13 铺铜、真 DRC 0/0；G4 重跑 5 过/2 人工（G4-02 证据换指 DRC_PCB_official_zc_20261214.json 且指纹相符）。开放项：Gerber 复审铜边凹角、板厂 DFM。原版备份 Temp/jlc_contest/backup_official/PCB1_48be21ff_official_before_zerocorner.epcb2",
+      "gates_to_rerun": [
+        "G4",
+        "G5"
+      ],
+      "closed": false,
+      "issues": [],
+      "deliverables": [
+        "examples/keyboard/reviews/ECR-009_PCB全板零直角改版.md",
+        "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/KWB_ZC_Gerber",
+        "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/KWB_ZC_BOM.csv",
+        "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/KWB_ZC_PickAndPlace.csv",
+        "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/export_report.json",
+        "examples/keyboard/evidence/03_pcb/zerocorner_48be21ff/final_summary.json"
+      ]
+    },
+    {
+      "id": "ECR-009b",
+      "title": "PCB 铜边凹角局部补铜（5 块 Fill：LCD Z2/Z3/Z4 三角×3 + Z5 微缝矩形 + U1.41 底边矩形，净增 0.213mm²）",
+      "version": "v1",
+      "status": "正式工程已替换（2026-12-14）。OneDrive 正式工程与仓库镜像 PCB1.epcb2 均为 9C625066（零直角版 2EEBCF93 之上叠加 5 块 PrimitiveFill 实心铜，GND 归网）。验收：几何对称差 ≤2.3e-6mm²、EDA 真 DRC 0/0（535 线/88 孔/69 件/13 铺铜+5 填充）、Gerber 复扫四层 0 直角 0 锐角（走线最差角 104.8°）、5 补丁 PolygonModel 区段全部进 Gerber 且矩形/三角形闭合轮廓与源坐标逐一吻合、U141/Z5 区锐角凹口清零（Z5 残留 85.3° 为焊盘-过孔交界自然边界，U1.41 两个 23° 锐角已消灭）、旧板 Z5 微缝洞已消失。制造包重导：KWB_FILL 三件套（Gerber 7BA2BA51）入 fab 根，旧零直角包归档。开放项：USB 阻抗板厂复算、板厂 DFM。备份链 Temp/jlc_contest/backup_official/PCB1_2eebcf93_official_before_fill_20261214.epcb2",
+      "gates_to_rerun": [
+        "G4"
+      ],
+      "closed": false,
+      "issues": [],
+      "deliverables": [
+        "examples/keyboard/fab/KWB_FILL_Gerber",
+        "examples/keyboard/fab/KWB_FILL_BOM.csv",
+        "examples/keyboard/fab/KWB_FILL_PickAndPlace.csv",
+        "examples/keyboard/fab/MANIFEST_当前版.json",
+        "examples/keyboard/evidence/ecr006/DRC_PCB_official_fill_9c625066_20261214.json",
+        "Temp/jlc_contest/verify_official_fill/gerber_rescan_fill.py"
+      ]
+    },
+    {
+      "id": "ECR-008b",
+      "title": "外壳 v8：屏窗 45° 外扩倒角 + 屏幕框限位托钩 ×4 + 键帽设计约束登记（复审 4 问题）",
+      "version": "v1",
+      "status": "已实施（2026-12-14）：BUILD PASS（S1~S21 + 36 变异）+ VERIFY PASS + V9 特征级全绿 + 阳性对照成立（v7 壳套 v8 plan → FAIL why=V9，修复 v7 收口时对照只查干涉探不到加料特征的盲区）。产物已入 Z://03.3D打印文件//会计键盘外壳//大赛v8//（9 件，MD5 6/6 校验；v7 已确认件原样保留未动，用户尚未指示替换）。复审 4 问题处置：①键帽蹭壳核实为无蹭（stem 顶 EDA 15.2→按到底 12.0、帽底≈14.0 > 顶盖 12.60），不改外壳，约束入检验卡 §9（帽宽≤18.0/中心距19.05/净空≥0.3/帽底厚≤3.0/XDA 等高/数字5 凸点）；②屏窗上沿 45° 外扩倒角（顶面开口 30.85×38.35→32.25×39.75）+ 托钩 ×4（z 9.15~9.50 凸出底 0.15、框顶间隙 0.096）；③首层风险=工艺项入 §8 切片指引；④USB 维持 13.00 配窄头线。检验卡 5.5 改两段口径 + 5.5b 托钩行；生成器悬挑角断言（初版 min_feature 误用已修正）；v8 selftest 13/13 + v7 回归 16/16。教训：① 托钩是加料特征须在全部切除后 fuse（相贴不融合曾致 5 实体）；② FreeCAD console GBK 管道遇 mm³ 抛编码异常致 verify JSON 不落盘，runner 须 UTF-8 reconfigure；③ 复跑覆盖 STEP 后必须重跑 verify 保同版。",
+      "gates_to_rerun": [
+        "G4",
+        "G5"
+      ],
+      "closed": false,
+      "issues": [],
+      "deliverables": [
+        "examples/keyboard/reviews/ECR-008b_外壳v8屏窗倒角与托钩.md",
+        "skills/keyboard-wish/scripts/enclosure_build.py（build_lid 倒角放样 + 托钩 fuse + S21 + M_S21a/b）",
+        "skills/keyboard-wish/scripts/enclosure_verify_step.py（check_lcd_features V9 + lcd_ok 判定 + selftest 11 例）",
+        "skills/keyboard-wish/scripts/enclosure_inspection_card.py（5.5 两段口径 + 5.5b + §8 切片指引 + §9 键帽约束 + 悬挑角断言）",
+        "skills/keyboard-wish/scripts/enclosure_inspection_card_v8_selftest.py（13 条）",
+        "Temp/jlc_contest/ecr008/{plan_v8.json, run_v8_build.py, run_v8_verify.py, build_v8_out.json, 外壳首件检验卡_v8.md, inspection_card_meta_v8.json}",
+        "examples/keyboard/evidence/05c_enclosure/v8/（11 件含 x 对照证据与预览图）",
+        "Z:/03.3D打印文件/会计键盘外壳/大赛v8/（9 件，不入库）"
+      ]
+    },
+    {
+      "id": "ECR-010",
+      "title": "双层板改版局部整改（天线禁布区 COL4 侵入 / USB-C 盘中孔 / USB 差分并排 / 外部夹角分支 / 制造包同版重导）",
+      "version": "v1.0",
+      "status": "已实施（2026-12-15，沙箱 trials/2L_9c625066/project_reopen，终版 PCB 指纹 f8b55eceba469537e388dafd01f5e23c）：① COL4 过孔移 (153.0,6.6539) 顶层横线缩线、底层 45° 折线入孔，天线禁布区 Gerber 复核 0 命中；② J1.B1A12 地孔移 (156.7998,67.2)，孔缘距钢网开口 0.4476mm ≥0.4 达标，旧盘中孔清零；③ USB 差分整改：D− 汇合段改横线+全竖线拓扑（160.5498,71.0538→165.5079 横 + 竖线至 32.3479），VBUS 焊盘引出改直角走廊避开 GND 大焊盘（162.4,68.5046→67.35 直角下引）——45° 斜线方案实测撞 GND J1_4 引出线组与大 pad 铜区，三案均不可行后定案；skew 约 8.3mm（FS USB 12Mbps 可容忍），参考地缺口维持现状登记 accepted_risk；④ 14 处焊盘外夹角分支：6 处实施（EN 删悬空 stub / EN 删多余拆分段 / GND 两处正交化 / GND via 臂改竖直 T / GND 楼梯正交 / BL_EN+VBUS V 形绕孔盘改直出横线），8 处登记保留（BL_A×2、EN-L、GND 铜皮桥、USB_DN/DP U 形等长结构、3V3 电源分配、GND-L2 标准 T——均无锐角，90°/135° 属合理拓扑）；⑤ 同版重导 fab_v2 四件套（Gerber 2 铜层/3 钻带/94 过孔、BOM 14 料号、PnP 69 件、Netlist 54 网络Protel2），MANIFEST_v2.json 已登记；全板 EDA 真 DRC 0 错误、飞线 0 条（两次独立复跑确认）",
+      "verification": "EDA DRC checkDetailed 0/0；保存后二次复跑 0；天线区 Gerber 坐标扫描 0 命中；钢网-过孔孔缘距独立复算 0.4476mm；COL4/地孔新位落钻确认；旧孔位残留 0",
+      "risks": [
+        "USB 差分边距 4.345mm 未达 90Ω 控阻目标（复审 §3），样机非控阻口径，需板厂叠层复算 + 实机枚举测试",
+        "D+ 下方底层 GND 缺口 1.444mm 维持现状（accepted_risk，FS USB 容忍）",
+        "v8 外壳按新板厚复核未做（PCB STEP 未重导，列入 #131 后续）",
+        "GND 直角 T 接余量按复审口径登记（复审承认 45° 栅格三岔口无法全 >90°）"
+      ],
+      "not_closed_items": [
+        "ECR-010 本体保持 not_closed（待样机验证 USB 枚举与板厂 DFM）"
+      ]
+    }
+  ],
+  "not_closed": [
+    "ECR-001",
+    "ECR-002",
+    "ECR-003",
+    "ECR-004",
+    "ECR-005",
+    "ECR-006",
+    "ECR-007",
+    "ECR-008",
+    "ECR-009",
+    "ECR-008b",
+    "ECR-010"
+  ]
 }

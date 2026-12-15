@@ -21,3 +21,4 @@ examples/*/regen/
 examples/keyboard/trials/2L_9c625066/project_reopen/
 examples/keyboard/trials/2L_9c625066/project/pcb/*.bak_*
 examples/keyboard/trials/2L_9c625066/project/pcb/*.2L_migrated_WIP
+examples/keyboard/trials/2L_9c625066/rollback_staging/

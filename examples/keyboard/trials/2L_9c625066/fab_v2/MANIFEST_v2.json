@@ -1,0 +1,47 @@
+{
+  "version": "ECR-010 双层整改终版 (v2)",
+  "generated_at": "2026-12-15T21:28:02",
+  "pcb_fingerprint": "f8b55eceba469537e388dafd01f5e23c",
+  "pcb_source": "trials/2L_9c625066/project_reopen/pcb/PCB1.epcb2",
+  "drc": "EDA DRC 0 错误 (2026-12-15 会话 d6214203 终验, 保存重验通过)",
+  "ratlines": 0,
+  "files": {
+    "Gerber": {
+      "name": "KWB_2L_v2_Gerber.zip",
+      "md5": "e370a814db4b2750d7b7c3806e4a8f92",
+      "copper_layers": 2,
+      "drill_files": 3
+    },
+    "BOM": {
+      "name": "KWB_2L_v2_BOM.csv",
+      "md5": "8ff22ee44cbe2144f5f1d8e36a608bf8",
+      "encoding": "utf-16",
+      "rows": "14 料号 + 表头"
+    },
+    "PnP": {
+      "name": "KWB_2L_v2_PnP",
+      "md5": "03630ee8b4dbcaaf014a59a25c20b132",
+      "encoding": "utf-16-tab",
+      "note": "无扩展名, TAB 分隔, 实为 tsv; 69 器件 + 表头"
+    },
+    "Netlist": {
+      "name": "KWB_2L_v2_Netlist.net",
+      "md5": "6c807b8df71d89c9dd46f5be4ed7f500",
+      "format": "Protel2",
+      "nets": 54
+    }
+  },
+  "key_checks": {
+    "antenna_keepout_violations": 0,
+    "via_in_J1_B1A12_paste": "已移除; 新孔 (156.7998,67.2) 孔缘距钢网开口 0.4476mm ≥0.4 达标",
+    "COL4_via_new_pos": "(153.0, 6.6539) 落钻确认",
+    "old_via_residue": 0,
+    "via_total": 94
+  },
+  "supersedes": "fab/KWB_2L_* (d63d92dd 版, 未整改)",
+  "notes": [
+    "本包为 ECR-010 五项整改全部落地后的同版重导",
+    "PnP 与 Netlist 按实际格式登记 (复审 §1 格式修正要求)",
+    "下载/下单前请以本 MANIFEST 为准, 旧 fab/ 目录包已过时"
+  ]
+}
