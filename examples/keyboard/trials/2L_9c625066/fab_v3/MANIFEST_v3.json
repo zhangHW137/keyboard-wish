@@ -1,0 +1,68 @@
+{
+ "version": "v3",
+ "generated_at": "2026-12-16 00:10:03",
+ "pcb_fingerprint": "d1db1ce757cd7f4b0201788ee83f997d",
+ "pcb_source": "trials/2L_9c625066/project_reopen/pcb/PCB1.epcb2",
+ "pcb_ghost_note": "epcb2 ticket 流水含 1 行零长幽灵段 fd1f18044a6e31bb (0.00026mm, 已从画布删除但流水行保留)；PCB 内存与 Gerber 均为 771 有效段，指纹以本 manifest 记录为准",
+ "drc": "EDA DRC 0 错误 (2026-12-15 会话 28962dd3, 重铺后 passed/total=0, 保存重开复验同结果)",
+ "ratlines": 0,
+ "files": {
+  "Gerber": {
+   "name": "KWB_2L_v3_Gerber.zip",
+   "md5": "c434ab57248e3a8058c1fa95d9da72d7",
+   "copper_layers": 2,
+   "drill_files": 3
+  },
+  "BOM": {
+   "name": "KWB_2L_v3_BOM.csv",
+   "md5": "8ff22ee44cbe2144f5f1d8e36a608bf8",
+   "encoding": "utf-16",
+   "rows": "14 料号 + 表头"
+  },
+  "PnP": {
+   "name": "KWB_2L_v3_PnP",
+   "md5": "03630ee8b4dbcaaf014a59a25c20b132",
+   "encoding": "utf-16-tab",
+   "note": "无扩展名, TAB 分隔, 实为 tsv; 69 器件 + 表头"
+  },
+  "Netlist": {
+   "name": "KWB_2L_v3_Netlist.net",
+   "md5": "4106c83c95e6424d27c84bb5cfe25417",
+   "format": "JSON (lceda netlist v2)",
+   "nets": 54,
+   "named_pins": 187
+  }
+ },
+ "key_checks": {
+  "antenna_keepout_violations": 0,
+  "antenna_check_method": "Gerber 两面全铜形与 box(154.039,0,172.310,7) Shapely 求交 + 逐指令解析复核 + 三钻孔层坐标扫描, 全部 0 (修正上轮 Y=6 漏检口径)",
+  "outside_pad_right_angles": 0,
+  "outside_pad_t_junctions": 7,
+  "t_junction_note": "BL_A×2/USB_DP×2/GND×2/3V3×1 均为 90/90/180 或 45/135/180 T 接 (ECR-010 定案达标口径), 3V3 89.9999 为数值残差",
+  "v2_four_right_angles": "USB_DN×2 (45°重走北绕通道) / EN (双45° T接) / GND(166.1,14.504) (正交化) 全部消除",
+  "new_right_angles_introduced": 0,
+  "usb_ref_ground_gap": "VBUS 底层斜线穿 D+ 正下方缺口已消除 (西绕+45°倒角链 V2/CH1/V3/CH2/VS), 底层链与 D+ 西侧净距 1.167, DRC passed",
+  "usb_skew_mm": {
+   "A6_A7": 7.949,
+   "B6_B7": 6.866,
+   "v2_baseline": {
+    "A": 9.238,
+    "B": 8.038
+   },
+   "note": "仍为 D- 偏长, 非阻塞决策项"
+  },
+  "usb_dn_channel": "北绕通道含 GND 安装孔椭圆铜箔 (160.7~164.0 y70.3~71.8 净空), 45° 倒角衔接, pad59 距 0.59~0.63",
+  "nets_connected": "54 网 187 具名引脚, 扣孔后全网单连通分量 (drilled Counter({1:54}))",
+  "pcb_fingerprint": "d1db1ce757cd7f4b0201788ee83f997d",
+  "gerber_segments": "772 段 PCB 与 Gerber 全匹配 (E3 T 接南延 +1)",
+  "drc": "EDA DRC passed total=0 (保存重开复验一致)"
+ },
+ "supersedes": "fab_v2/KWB_2L_* (f8b55ece 版, 含 USB 直角/参考地缺口/COL4 残线)",
+ "notes": [
+  "本包为 ECR-010v2 复审 7 项问题整改后的同版重导",
+  "整改明细: COL4 残线删 / USB_DN 直通改北绕 45° / VBUS 底层西绕倒角链恢复参考地 / EN GND BL_EN LCD_SCL 吸附正交化 / GND(137.95,21.40) 倒角 / USB_DP pad 引出 T 接化",
+  "唯一下单入口: 本目录 (fab_v3); fab_v2 及更早全部作废",
+  "复审核验表: fab_v3_review/ (8 份 CSV/JSON)",
+  "PCB ticket 流水含 1 行零长幽灵段 fd1f18044a6e31bb (已删, 流水行保留); PCB 内存与 Gerber 均为 772 有效段"
+ ]
+}
