@@ -1,0 +1,28 @@
+{
+  "time": "2026-12-15 13:19",
+  "action": "replace_official_pcb_with_2layer_drc_zero",
+  "source": "examples/keyboard/project/pcb/PCB1.epcb2",
+  "source_md5": "d63d92ddb98ce296aa1c36c169c287f1",
+  "targets": [
+    {
+      "target": "D:/OneDrive/Desktop/00.dianzi/会计键盘-v1/pcb/PCB1.epcb2",
+      "before_md5": "9c625066fec4f3cdcfc882505fe72444",
+      "after_md5": "d63d92ddb98ce296aa1c36c169c287f1",
+      "after_size": 1845263
+    },
+    {
+      "target": "examples/keyboard/project/pcb/PCB1.epcb2 (仓库镜像)",
+      "before_md5": "9c625066fec4f3cdcfc882505fe72444",
+      "after_md5": "d63d92ddb98ce296aa1c36c169c287f1",
+      "note": "已在 2460f16 提交中完成"
+    }
+  ],
+  "eprj3_synced": true,
+  "editor_reload_verified": {
+    "session": "1677a306 (user-opened window)",
+    "closeDocument_fullTabId": true,
+    "after_reload": {"lineCount": 773, "L1": 601, "L2": 172, "enabledSignals": [1, 2], "totalVias": 94, "drcPass": true}
+  },
+  "backup_4layer": "C:/Users/zhang/AppData/Local/Temp/jlc_contest/backup_official/会计键盘-v1_20261215_1316_pre_2layer/PCB1.epcb2 (md5 9c625066)",
+  "lesson": "正式工程存在两份: 仓库镜像 + OneDrive 工作副本(D:/OneDrive/Desktop/00.dianzi/会计键盘-v1)。替换必须双写; 用户实际使用的是 OneDrive 版。eprj3 目录工程双向同步, 磁盘替换后编辑器需 closeDocument(完整tabId含工程uuid) 再重开才重载"
+}
