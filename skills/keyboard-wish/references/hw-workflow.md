@@ -67,9 +67,9 @@ python scripts/gate_check.py --gate G3 --project examples/keyboard --out reviews
 **清单里声明方式**：
 
 ```json
-{"id": "G3-02", "type": "assert", "file": "project://布线校验_P1.json",
- "equals": {"pass": true, "refs_expected": 187},
- "freshness": {"sources": ["网表_P1_v1.json"]}}
+{"id": "G3-02", "type": "assert", "file": "project://布线校验.json",
+ "equals": {"pass": true, "pages.P1.refs_expected": 91, "pages.P2.refs_expected": 96},
+ "freshness": {"sources": ["网表_按页/网表_P1_v2.json", "网表_按页/网表_P2.json"]}}
 ```
 
 **接入前先确认产出脚本会写指纹**：`verify_sch.py` / `sch_drc.py` 的 `--out` 报告已写 `source_fingerprint`（12-11）。其余 assert 项（G4/G5）接入前要先确认其产出脚本能写指纹，否则会因「缺指纹」失败——那是正确行为，但要连产出侧一起改。

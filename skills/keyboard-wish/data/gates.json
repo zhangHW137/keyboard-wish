@@ -353,7 +353,7 @@
     {
      "id": "G4-03",
      "type": "assert",
-     "title": "布线写入核对 0 问题",
+     "title": "历史 v17 写入回归，不能证明当前板已正确写入",
      "file": "project://evidence/05b_route/v17_final/apply17.json",
      "empty_list": [
       "problems",
@@ -429,7 +429,7 @@
      "id": "G5-05",
      "type": "manual",
      "title": "引脚分配表已交付给固件",
-     "how": "读 引脚分配表.md，核对每个键/屏线对应 GPIO"
+     "how": "读 引脚分配表_v2.json 和本轮固件交接记录，核对矩阵与屏幕 GPIO"
     }
    ]
   },

@@ -20,9 +20,17 @@ lceda-pro 命令行  →  嘉立创EDA专业版
 .eprj3 工程：原理图 + PCB + Gerber + BOM
 ```
 
-## 当前状态
+## 检查会计键盘
 
-开发中。项目于 2026-12-05 立项，验收标准见 [目标验收表](docs/验收表.md)。
+在仓库根目录运行 [工作流脚本](skills/keyboard-wish/scripts/workflow.py)。以下命令离线读取工程，不修改设计。
+
+```sh
+python skills/keyboard-wish/scripts/workflow.py pages
+python skills/keyboard-wish/scripts/workflow.py board --trial examples/keyboard/trials/2L_9c625066
+python skills/keyboard-wish/scripts/workflow.py review
+```
+
+用 `--out 新目录` 保存结果。评审发现失败返回 1，待人工确认返回 2。另有 `selftest` 批量回归、`handoff` 提取首批开发用例和 `preflight` 检查本机 EDA。使用范围见 [脚本说明](skills/keyboard-wish/SKILL.md)，项目要求见 [目标验收表](docs/验收表.md)。
 
 ## 目录结构
 
@@ -49,13 +57,14 @@ git clone https://github.com/zhangHW137/keyboard-wish.git
 cd keyboard-wish
 sh skills/keyboard-wish/install.sh          # macOS / Linux / Git Bash
 # Windows PowerShell 执行 skills\keyboard-wish\install.ps1
-python skills/keyboard-wish/scripts/eda_cli.py doctor   # 预期 connected: true
+python skills/keyboard-wish/scripts/workflow.py preflight
 ```
 
 安装后 Agent 可按 [SKILL.md](skills/keyboard-wish/SKILL.md) 的流程处理需求。测试案例见 [tests/](tests/README.md)。
 
 ## 环境要求
 
+- Python 3.10 或更新版本。完整 `selftest` 还需要 Node.js。
 - 嘉立创EDA专业版桌面客户端 4.1.70 及以上（内置 `lceda-pro` 命令行）
 - 能运行命令行并读写文件的 AI Agent
 
