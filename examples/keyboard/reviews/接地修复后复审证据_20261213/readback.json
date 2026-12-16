@@ -1,0 +1,79 @@
+{
+ "id": "71897cb2bc3cba783ef6c0b086e2d03abb4be470c4255b4c7fb2c72a66560454",
+ "lines": 420,
+ "vias": 90,
+ "areas": [
+  {
+   "id": "c0554baa329342b6",
+   "name": "POUR1",
+   "layer": 15,
+   "net": "GND",
+   "keep": false,
+   "fill": "solid",
+   "width": 0.2
+  },
+  {
+   "id": "f3b073dd1e68c616",
+   "name": "POUR7",
+   "layer": 2,
+   "net": "GND",
+   "keep": false,
+   "fill": "solid",
+   "width": 0.2
+  },
+  {
+   "id": "8fde7d293d58aae2",
+   "name": "POUR3",
+   "layer": 16,
+   "net": "GND",
+   "keep": false,
+   "fill": "solid",
+   "width": 0.2
+  },
+  {
+   "id": "78fce5717e4a0fe3",
+   "name": "POUR5",
+   "layer": 1,
+   "net": "GND",
+   "keep": false,
+   "fill": "solid",
+   "width": 0.2
+  },
+  {
+   "id": "1d400364d2f8c781",
+   "name": "POUR4",
+   "layer": 16,
+   "net": "GND",
+   "keep": false,
+   "fill": "solid",
+   "width": 0.2
+  },
+  {
+   "id": "db7032926b7ab208",
+   "name": "POUR6",
+   "layer": 1,
+   "net": "GND",
+   "keep": false,
+   "fill": "solid",
+   "width": 0.2
+  },
+  {
+   "id": "aa4a0c35c21a1571",
+   "name": "POUR2",
+   "layer": 15,
+   "net": "GND",
+   "keep": false,
+   "fill": "solid",
+   "width": 0.2
+  },
+  {
+   "id": "45dedd179d350cab",
+   "name": "POUR8",
+   "layer": 2,
+   "net": "GND",
+   "keep": false,
+   "fill": "solid",
+   "width": 0.2
+  }
+ ]
+}

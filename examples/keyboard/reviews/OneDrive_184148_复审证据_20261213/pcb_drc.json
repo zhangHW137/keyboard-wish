@@ -1,0 +1,830 @@
+{
+ "note": "pcb_drc.py 汇总（DRC 前已刷新飞线）",
+ "refreshed": true,
+ "real_violations": 0,
+ "n_no_connection": 82,
+ "by_path": [],
+ "no_connection": [
+  {
+   "net": "GND",
+   "obj": "(GND): e59e58",
+   "objType": "Copper Region(Filled)",
+   "objId": "43aa62281f2017c9",
+   "pos": {
+    "x": 580.3740341423961,
+    "y": 54.00006296839055
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "de0c5cd480991f57",
+   "pos": {
+    "x": 589.119034142396,
+    "y": 54.00006296839055
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e59e58",
+   "objType": "Copper Region(Filled)",
+   "objId": "305efd481d3186e9",
+   "pos": {
+    "x": 576.2475424273107,
+    "y": 60.326257797125756
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "3f92cf2314bdc034",
+   "pos": {
+    "x": 576.2475424273107,
+    "y": 60.326257797125756
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e59e58",
+   "objType": "Copper Region(Filled)",
+   "objId": "e3b0ba19375383f6",
+   "pos": {
+    "x": 583.3635786437626,
+    "y": 85.86964278422678
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "b0416afdb084ff50",
+   "pos": {
+    "x": 583.3635786437626,
+    "y": 85.86964278422678
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e59e58",
+   "objType": "Copper Region(Filled)",
+   "objId": "d6bf65465a351e2a",
+   "pos": {
+    "x": 586.3635786437626,
+    "y": 81.86964278422678
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "129a22a4d51ad492",
+   "pos": {
+    "x": 586.3635786437626,
+    "y": 81.86964278422678
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e59e58",
+   "objType": "Copper Region(Filled)",
+   "objId": "4f4023005fa0f881",
+   "pos": {
+    "x": 589.3635786437626,
+    "y": 77.86964278422678
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "401616678377c326",
+   "pos": {
+    "x": 589.3635786437626,
+    "y": 77.86964278422678
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "a93f69ae2da9e4d9",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 62.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "d30ed8e456564d20",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 57.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "53c1e0dcc4e9347b",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 52.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "ed43a366439c8db4",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 47.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "015667ba3b0e4c6b",
+   "pos": {
+    "x": 683.2457107971638,
+    "y": 67.44063791119704
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "85cc2782320c6a05",
+   "pos": {
+    "x": 683.2457107971638,
+    "y": 42.55936208880293
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "cfe66ff894e34756",
+   "pos": {
+    "x": 683.245710797164,
+    "y": 72.55936208880296
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e60e59",
+   "objType": "Copper Region(Filled)",
+   "objId": "9a0c1a5b39786cb9",
+   "pos": {
+    "x": 683.2876811758942,
+    "y": 37.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e61e60",
+   "objType": "Copper Region(Filled)",
+   "objId": "fa414a6a932f314b",
+   "pos": {
+    "x": 553.255,
+    "y": 67.63035721577322
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e62e61",
+   "objType": "Copper Region(Filled)",
+   "objId": "d6363bd54c401eb4",
+   "pos": {
+    "x": 585.9770038241057,
+    "y": 67.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e62e61",
+   "objType": "Copper Region(Filled)",
+   "objId": "2e41b7c5b989f3e9",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 62.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e62e61",
+   "objType": "Copper Region(Filled)",
+   "objId": "f6d556c95a854dee",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 57.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e62e61",
+   "objType": "Copper Region(Filled)",
+   "objId": "550b1f65be50728d",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 52.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e62e61",
+   "objType": "Copper Region(Filled)",
+   "objId": "d5e9f3d42f973f72",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 47.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e62e61",
+   "objType": "Copper Region(Filled)",
+   "objId": "02421b7edacfbf8a",
+   "pos": {
+    "x": 683.2457107971638,
+    "y": 67.44063791119704
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e62e61",
+   "objType": "Copper Region(Filled)",
+   "objId": "05e8081dad40004b",
+   "pos": {
+    "x": 683.2457107971638,
+    "y": 42.55936208880293
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e62e61",
+   "objType": "Copper Region(Filled)",
+   "objId": "88c8a20d00cf5423",
+   "pos": {
+    "x": 683.245710797164,
+    "y": 72.55936208880296
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e62e61",
+   "objType": "Copper Region(Filled)",
+   "objId": "e35f9df1d3e2d211",
+   "pos": {
+    "x": 683.2876811758942,
+    "y": 37.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "939ef583f71c037f",
+   "pos": {
+    "x": 188.46721897466892,
+    "y": 18.499999999999996
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "d473b4229e2dc369",
+   "pos": {
+    "x": 243.56729157984705,
+    "y": 16.084510401622843
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "c70f9b6f1a1715c6",
+   "pos": {
+    "x": 285.66716077143786,
+    "y": 10.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "dfdaae11fa4f766c",
+   "pos": {
+    "x": 263.4672189746689,
+    "y": 18.499999999999996
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "722bb28c4bb2d867",
+   "pos": {
+    "x": 318.56729157984705,
+    "y": 16.08451040162286
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "04ab07c4d7217b75",
+   "pos": {
+    "x": 338.467218974669,
+    "y": 18.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "d7ae00b5d33f68bb",
+   "pos": {
+    "x": 362.99606000000006,
+    "y": 13.416179035902077
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "4c41c8ea44e41d99",
+   "pos": {
+    "x": 413.467218974669,
+    "y": 18.499999999999996
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "2798e766b545e011",
+   "pos": {
+    "x": 478.6994780629528,
+    "y": 20.247542427310698
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "42cdd8390c81b25d",
+   "pos": {
+    "x": 418.3556744287582,
+    "y": 25.513105168388222
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "cfb13e424bdcab73",
+   "pos": {
+    "x": 434.2900348316118,
+    "y": 33.63320682002642
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "a0b74edbbd675eff",
+   "pos": {
+    "x": 481.09453802077826,
+    "y": 95.49999999999997
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "b9467b1d4621a4b7",
+   "pos": {
+    "x": 535.3506286674615,
+    "y": 98.09580364376272
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "8ee8c4794661ef02",
+   "pos": {
+    "x": 552.0776475830053,
+    "y": 100.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "5850f612c72c0e6f",
+   "pos": {
+    "x": 571.0573033905933,
+    "y": 68.49449762922458
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e63e62",
+   "objType": "Copper Region(Filled)",
+   "objId": "db44618f9fb69364",
+   "pos": {
+    "x": 576.8731872946463,
+    "y": 47.688999630184924
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "283f67ad875c2589",
+   "pos": {
+    "x": 603.3871377588723,
+    "y": 57.50480541533662
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "e99df9b8dd4609ce",
+   "pos": {
+    "x": 603.3871377588723,
+    "y": 67.50480541533663
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "a7726d7c27c9e04d",
+   "pos": {
+    "x": 603.3871377588723,
+    "y": 37.50480541533661
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "4dd03200405b2baa",
+   "pos": {
+    "x": 603.3871377588723,
+    "y": 62.50480541533663
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "ce61c930e0d30150",
+   "pos": {
+    "x": 612.6166222411277,
+    "y": 47.5048283952562
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "293d51c1515e23a8",
+   "pos": {
+    "x": 629.92,
+    "y": 274.98506741947534
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "36a0720dc548fef8",
+   "pos": {
+    "x": 625,
+    "y": 263.52387986752206
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "f80237019b109944",
+   "pos": {
+    "x": 674.0871353510755,
+    "y": 100.58479778153082
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "4e765aa600e18161",
+   "pos": {
+    "x": 677.8004481650707,
+    "y": 103.39918140431382
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "4d2d10c782c9d85a",
+   "pos": {
+    "x": 682.353303417022,
+    "y": 84.07819832705707
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "ac29af93c3ded04a",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 62.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "f4297946b52cf628",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 57.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "92f13f911f1ee9a9",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 52.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "3866e2f074309072",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 47.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "25a1f1efbb21803e",
+   "pos": {
+    "x": 683.2457107971638,
+    "y": 72.55936208880297
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "9d70ac75d0cafa25",
+   "pos": {
+    "x": 683.245710797164,
+    "y": 67.44063791119704
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "c4e7073d45765293",
+   "pos": {
+    "x": 683.2457107971641,
+    "y": 42.559362088802985
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e64e63",
+   "objType": "Copper Region(Filled)",
+   "objId": "63ea1c565b91083e",
+   "pos": {
+    "x": 683.2876811758942,
+    "y": 37.500000000000085
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e65e64",
+   "objType": "Copper Region(Filled)",
+   "objId": "1d44894cacee0824",
+   "pos": {
+    "x": 456.7475424273107,
+    "y": 119.83506385457252
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e65e64",
+   "objType": "Copper Region(Filled)",
+   "objId": "be67e53bd264a5b0",
+   "pos": {
+    "x": 596.2613484847575,
+    "y": 48.25
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "acd6415a954517d1",
+   "pos": {
+    "x": 596.5850638545726,
+    "y": 48.25
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "38ef051be5ccc80b",
+   "pos": {
+    "x": 647.6912016301467,
+    "y": 42.49999999999999
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "921d1424f51efae3",
+   "pos": {
+    "x": 647.919685,
+    "y": 47.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "87cda6f9411ee47d",
+   "pos": {
+    "x": 648.2450483424934,
+    "y": 37.75
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "08092530be666efd",
+   "pos": {
+    "x": 678.4016888241057,
+    "y": 57.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "28a3aff313111054",
+   "pos": {
+    "x": 679.4016888241057,
+    "y": 62.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "fc439fb6c05ff8c2",
+   "pos": {
+    "x": 680.443659202836,
+    "y": 67.58521741699465
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "2e537de4c82ef4f1",
+   "pos": {
+    "x": 680.443659202836,
+    "y": 72.41478258300536
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "de49e69e2d37b37e",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 62.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "d432ba7c93329e41",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 57.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "3c58a51608843ff9",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 52.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "635c92115a616749",
+   "pos": {
+    "x": 683.2073661758942,
+    "y": 47.50000000000001
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "491de19c614cdb65",
+   "pos": {
+    "x": 683.2457107971638,
+    "y": 42.55936208880293
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "2165933a359b62b6",
+   "pos": {
+    "x": 683.245710797164,
+    "y": 72.55936208880296
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "21692c23c96f5920",
+   "pos": {
+    "x": 683.245710797164,
+    "y": 67.44063791119704
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e66e65",
+   "objType": "Copper Region(Filled)",
+   "objId": "5b60af23ea692b43",
+   "pos": {
+    "x": 683.2876811758942,
+    "y": 37.5
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): J1_1",
+   "objType": "TH Pad",
+   "objId": "3e2ded2129135dbce58",
+   "pos": {
+    "x": 612.8932599999999,
+    "y": 272.72938000000005
+   }
+  },
+  {
+   "net": "GND",
+   "obj": "(GND): e95e36",
+   "objType": "SMD Pad",
+   "objId": "3e2ded2129135dbce36",
+   "pos": {
+    "x": 617.32281,
+    "y": 269.70398
+   }
+  }
+ ],
+ "rows": []
+}

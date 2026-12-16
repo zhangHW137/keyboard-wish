@@ -1,0 +1,44 @@
+{
+  "note": "本次审查输入，不代表投板批准",
+  "files_md5": {
+    "examples\\keyboard\\project\\pcb\\PCB1.epcb2": "d63d92ddb98ce296aa1c36c169c287f1",
+    "examples\\keyboard\\trials\\2L_9c625066\\project\\pcb\\PCB1.epcb2": "d63d92ddb98ce296aa1c36c169c287f1",
+    "examples\\keyboard\\project\\archive_4layer_9c625066_20261215\\PCB1.epcb2": "9c625066fec4f3cdcfc882505fe72444",
+    "examples\\keyboard\\网表_P1_v2.json": "b4a165e1f7a52ebe06d3613dd49d9136",
+    "examples\\keyboard\\bom_v2.json": "3ae805624562d8df3bcd3e343bc33962",
+    "examples\\keyboard\\project\\sch\\Schematic1\\P1.esch2": "d0f7a6bf5d63fd6d07c1ce90a3636a57",
+    "examples\\keyboard\\project\\sch\\Schematic1\\P2.esch2": "5c04fd4b2bed94cf34f3678048b52469",
+    "examples\\keyboard\\trials\\2L_9c625066\\fab\\KWB_2L_BOM.xlsx": "417e5ad334f542af8e9bd7bb0a6abef4",
+    "examples\\keyboard\\trials\\2L_9c625066\\fab\\KWB_2L_FPT.zip": "9bc9be76be1c4c9bd3bb551c189c7cac",
+    "examples\\keyboard\\trials\\2L_9c625066\\fab\\KWB_2L_Gerber.zip": "7e47b49b87d34e2db47f4b02b49fe4e6",
+    "examples\\keyboard\\trials\\2L_9c625066\\fab\\KWB_2L_Netlist.zip": "dc6af1e85901835f8613f332d5098f11",
+    "examples\\keyboard\\trials\\2L_9c625066\\fab\\KWB_2L_PnP.zip": "03630ee8b4dbcaaf014a59a25c20b132"
+  },
+  "source": {
+    "md5": "d63d92ddb98ce296aa1c36c169c287f1",
+    "layers": [
+      1,
+      2
+    ],
+    "tracks": {
+      "1": 601,
+      "2": 172
+    },
+    "vias": 94,
+    "positions": 69,
+    "nets": 54,
+    "pin_pairs": 187,
+    "assigned_pads": 195
+  },
+  "nets": 54,
+  "vias": 94,
+  "angles": 129,
+  "USB_lengths_mm": {
+    "J1.A6": 42.44828118676966,
+    "J1.B6": 43.04827947966376,
+    "J1.A7": 52.34222128942922,
+    "J1.B7": 51.7422229965351,
+    "R2.2": 8.04892557968168,
+    "R3.2": 6.9636474628865
+  }
+}

@@ -1,0 +1,46 @@
+base/lid overlap 0.0
+window 128.174 159.026 30.34 68.69
+screen 1.56 0 0.0
+screen 1.56 0.2 0.0
+screen 1.66 0 0.0
+screen 1.66 0.2 0.0
+plug 0 (10, 5) 0.0 0.0
+plug 0 (12.35, 6.5) 0.0 0.0
+plug 0.2 (10, 5) 0.0 0.0
+plug 0.2 (12.35, 6.5) 0.0 0.0
+plug -0.2 (10, 5) 0.0 0.0
+plug -0.2 (12.35, 6.5) 0.0 0.0
+usb actual 11.004 5.5 163.099 176.099
+usb body 0.0
+lid contact holes
+4.6 11.214 1.7 2.2 4.2 11.4
+4.6 68.365 1.7 2.2 4.2 11.4
+188.6 11.214 1.7 2.2 4.2 11.4
+188.6 39.79 1.7 2.2 4.2 11.4
+188.6 68.365 1.7 2.2 4.2 11.4
+key z 12.48 10.98
+rest 12.6
+U1 11.05
+U2 9.6
+CLAMP 7.694
+A_左下四键_底壳 BoundBox (0, 0, 0, 47.1895, 39.7895, 9.3) 1084 True False
+A_左下四键_顶盖 BoundBox (0, 0, 0, 47.1895, 39.7895, 3.3) 3356 True False
+B_USB开口_底壳 BoundBox (0, 0, 0, 40.2, 13.6, 9.3) 992 True False
+B_USB开口_顶盖 BoundBox (0, 0, 0, 40.2, 13.6, 4.906) 1092 True False
+C_屏窗_顶盖 BoundBox (0, 0, 0, 38.4, 46, 3.3) 48 True False
+inner clearance around screw axes
+2.1 False
+3.0 False
+5.3 False
+6.0 False
+7.5 False
+9.29 False
+screen offset 0 0 0.0
+screen offset 0 0.2 0.0
+screen offset 0 -0.2 0.0
+screen offset 0.2 0 0.0
+screen offset 0.2 0.2 0.0
+screen offset 0.2 -0.2 0.0
+screen offset -0.2 0 0.0
+screen offset -0.2 0.2 0.0
+screen offset -0.2 -0.2 0.0
