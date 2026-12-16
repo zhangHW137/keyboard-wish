@@ -1,0 +1,11 @@
+{
+ "time": "2026-12-13 18:17:53",
+ "action": "replace_official_pcb_with_ecr007",
+ "source": "examples/keyboard/project/pcb/PCB1.epcb2",
+ "source_md5": "10249e5fc66c6c6c902b0b2983c20dcc",
+ "target": "D:/OneDrive/Desktop/00.dianzi/会计键盘-v1/pcb/PCB1.epcb2",
+ "before_md5": "31a426d239dc64e8f14a771e7177c6b5",
+ "after_md5": "10249e5fc66c6c6c902b0b2983c20dcc",
+ "verified": true,
+ "backup": "C:\\Users\\zhang\\AppData\\Local/Temp/jlc_contest/backup_official/会计键盘-v1_20261213_1817_pre_ecr007"
+}

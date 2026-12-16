@@ -1,0 +1,158 @@
+{
+ "Set": {
+  "plate": {
+   "bbox_all": [
+    31.400000000000002,
+    41.40001,
+    224.59999000000002,
+    214.60000000000002
+   ],
+   "bbox_objects": [
+    {
+     "area": 15564.146484375,
+     "bbox": [
+      31.400000000000002,
+      41.40001,
+      224.59999000000002,
+      122.00000000000001
+     ],
+     "id": 37,
+     "layer_height": 0.20000000298023224,
+     "name": "KWB_v9_Base"
+    },
+    {
+     "area": 9305.61328125,
+     "bbox": [
+      31.400000000000002,
+      134.0,
+      224.59999000000002,
+      214.60000000000002
+     ],
+     "id": 38,
+     "layer_height": 0.20000000298023224,
+     "name": "KWB_v9_Lid"
+    }
+   ],
+   "bed_type": "textured_plate",
+   "filament_colors": [
+    "#00AE42"
+   ],
+   "filament_ids": [
+    0
+   ],
+   "first_extruder": 0,
+   "first_layer_time": 0.0,
+   "is_seq_print": false,
+   "nozzle_diameter": 0.4000000059604645,
+   "version": 2
+  },
+  "header": "; HEADER_BLOCK_START\n; BambuStudio 02.09.02.65\n; model printing time: 2h 42m 8s; total estimated time: 2h 42m 28s\n; total layer number: 92\n; total filament length [mm] : 22512.40\n; total filament volume [cm^3] : 54148.66\n; total filament weight [g] : 68.23\n; model label id: 8,12\n; object max height: 9.30,4.80",
+  "warning": ""
+ },
+ "tracks": [
+  {
+   "layer": 1,
+   "key_openings": 24,
+   "edge_samples": 96,
+   "n": 96
+  },
+  {
+   "layer": 2,
+   "key_openings": 24,
+   "edge_samples": 96,
+   "n": 96
+  },
+  {
+   "layer": 3,
+   "key_openings": 24,
+   "edge_samples": 96,
+   "n": 96
+  }
+ ],
+ "Trial": {
+  "plate": {
+   "bbox_all": [
+    53.999990000000004,
+    91.00000000000001,
+    199.80001000000001,
+    152.78999000000002
+   ],
+   "bbox_objects": [
+    {
+     "area": 1067.5384521484375,
+     "bbox": [
+      53.999990000000004,
+      113.00000000000001,
+      101.18998,
+      152.78999000000002
+     ],
+     "id": 70,
+     "layer_height": 0.20000000298023224,
+     "name": "A_Lid"
+    },
+    {
+     "area": 1875.754150390625,
+     "bbox": [
+      108.00000000000001,
+      113.00000000000001,
+      155.19000000000003,
+      152.78999000000002
+     ],
+     "id": 71,
+     "layer_height": 0.20000000298023224,
+     "name": "A_Base"
+    },
+    {
+     "area": 429.7685241699219,
+     "bbox": [
+      70.0,
+      91.00000000000001,
+      101.50000000000001,
+      106.29999000000001
+     ],
+     "id": 72,
+     "layer_height": 0.20000000298023224,
+     "name": "B_Lid"
+    },
+    {
+     "area": 480.0142822265625,
+     "bbox": [
+      110.99999000000001,
+      91.00000000000001,
+      142.49999000000003,
+      106.29999000000001
+     ],
+     "id": 73,
+     "layer_height": 0.20000000298023224,
+     "name": "B_Base"
+    },
+    {
+     "area": 370.8900146484375,
+     "bbox": [
+      162.00001,
+      101.99999000000001,
+      199.80001000000001,
+      148.49999000000003
+     ],
+     "id": 74,
+     "layer_height": 0.20000000298023224,
+     "name": "C_Lid"
+    }
+   ],
+   "bed_type": "textured_plate",
+   "filament_colors": [
+    "#00AE42"
+   ],
+   "filament_ids": [
+    0
+   ],
+   "first_extruder": 0,
+   "first_layer_time": 0.0,
+   "is_seq_print": false,
+   "nozzle_diameter": 0.4000000059604645,
+   "version": 2
+  },
+  "header": "; HEADER_BLOCK_START\n; BambuStudio 02.09.02.65\n; model printing time: 42m 26s; total estimated time: 42m 46s\n; total layer number: 92\n; total filament length [mm] : 4684.54\n; total filament volume [cm^3] : 11267.65\n; total filament weight [g] : 14.20\n; model label id: 8,12,16,20,24\n; object max height: 3.10,9.30,4.80,9.30,4.40",
+  "warning": ""
+ }
+}
