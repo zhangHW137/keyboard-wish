@@ -22,3 +22,15 @@ examples/keyboard/trials/2L_9c625066/project_reopen/
 examples/keyboard/trials/2L_9c625066/project/pcb/*.bak_*
 examples/keyboard/trials/2L_9c625066/project/pcb/*.2L_migrated_WIP
 examples/keyboard/trials/2L_9c625066/rollback_staging/
+
+# ECR-012 后不入库的本地产物
+# PCB 备份链（回滚用，Temp/ 与 OneDrive 已有副本）
+examples/keyboard/project/pcb/*.bak_*
+# 错源导出的一次性产物（3deb3068 旧板误导包）与 parser bug 调试副本
+examples/keyboard/fab_v5_out/
+examples/keyboard/fab_attempt1_parser_bug/
+# 外壳v9输出物（8.7MB 生成物，源脚本与校验已在 evidence/05c_enclosure/v9）
+outputs/
+result.json
+# 会话占位文件（非项目内容）
+写错路径占位(占位)
