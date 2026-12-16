@@ -130,12 +130,13 @@ def parse(code: str, text: str) -> dict:
 def main(argv=None):
     ap = argparse.ArgumentParser(description="立创贴片库库存核对")
     ap.add_argument("--selftest", action="store_true", help="用内置真实样本回归")
-    ids = ap.add_mutually_exclusive_group(required=False)
-    ids.add_argument("codes", nargs="*", help="立创编号列表，如 C2913202 C2892570")
-    ids.add_argument("--snapshot", help="浏览器「可见 DOM 快照」文本文件")
+    ap.add_argument("codes", nargs="*", help="立创编号列表，如 C2913202 C2892570")
+    ap.add_argument("--snapshot", help="浏览器「可见 DOM 快照」文本文件")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--sleep", type=float, default=2.0, help="两次请求间隔秒，默认 2")
     ns = ap.parse_args(argv)
+    if sum((bool(ns.codes), bool(ns.snapshot), ns.selftest)) != 1:
+        ap.error("请指定立创编号、--snapshot 或 --selftest，三选一")
 
     results = []
     if ns.selftest:

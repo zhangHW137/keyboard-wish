@@ -136,6 +136,13 @@ def build_base(p, lib):
 
     # 板托：4 个方台从地板顶到槽底，托住板（板无安装孔）。位置取 plan.supports（规划脚本避开所有朝下件）
     ledges = [_box(r[0] + ox, r[1] + oy, r[2] + ox, r[3] + oy, floor_t, zs) for r in p["supports"]["rects"]]
+    # 中部防挠台留有间隙，四个板托仍然是唯一静态支承面。
+    mid = p["supports"].get("midspan")
+    if mid:
+        if not 0 < mid["gap"] < zs - floor_t:
+            raise ValueError("中部防挠台间隙超出板下空间")
+        ledges.extend(_box(x0 + ox, y0 + oy, x1 + ox, y1 + oy, floor_t, zs - mid["gap"])
+                      for x0, y0, x1, y1 in mid["rects"])
     base = base.fuse(lib["fuse_all"](ledges)).removeSplitter()
 
     # 顶盖螺柱（M2 自攻）：位置取 plan.mount（左留边 2 + 右留边 3，全部在板外；【12-08】v1 右 3 柱在板上贯穿 PCB）。柱顶 = 壁顶 Hb（= 顶盖让位坑底），
@@ -425,6 +432,14 @@ def _selfcheck(p, lib, base, lid, meta):
     r["S8"] = bool(all(v == 0 for v in in_slot) and all(v > 0 for v in on_support) and len(on_support) == 4)
     r["_S8"] = {"board_edges_in_base_should_0": in_slot, "on_support_should_be_gt0": on_support,
                 "zs": round(zs, 3), "seated_top": round(_szt, 3), "fit": fit}
+    mid = p["supports"].get("midspan")
+    if mid:
+        gaps = []
+        for x0, y0, x1, y1 in mid["rects"]:
+            col = base.common(_box(x0 + ox + 0.1, y0 + oy + 0.1, x1 + ox - 0.1, y1 + oy - 0.1, 0, Hb))
+            gaps.append(round(zs - col.BoundBox.ZMax, 3) if col.Volume > 0 else None)
+        r["S8b"] = bool(gaps) and all(g is not None and g > 0 and abs(g - mid["gap"]) < 0.01 for g in gaps)
+        r["_S8b"] = {"midspan_gaps_mm": gaps}
 
     # S10 板下净空：每个 MX 中心孔（Ø4.0）正下方、从地板顶到板底，在底壳里应为空（中心导向柱 5.5 伸到这里）
     z0 = p["z"]["eda_to_case"]
@@ -929,6 +944,12 @@ def selfcheck_mutation(p, lib, base, lid, meta):
     s0 = p["supports"]["rects"][0]
     base_c = base.cut(_box(s0[0] + ox - 0.5, s0[1] + oy - 0.5, s0[2] + ox + 0.5, s0[3] + oy + 0.5, 1.5, meta["slot_zs"] + 0.5))
     r_, _ = _selfcheck(p, lib, base_c, lid, meta); res["M_S8_remove_support"] = (not r_["S8"])
+    mid = p["supports"].get("midspan")
+    if mid:
+        x0, y0, x1, y1 = mid["rects"][0]
+        too_high = base.fuse(_box(x0 + ox, y0 + oy, x1 + ox, y1 + oy, fl, bzb))
+        r_, _ = _selfcheck(p, lib, too_high, lid, meta)
+        res["M_S8b_midspan_no_gap"] = not r_["S8b"]
 
     ax, ay = items[len(items) // 2][1]
     base_d = base.fuse(_box(ax + ox - 1.8, ay + oy - 1.8, ax + ox + 1.8, ay + oy + 1.8, p["z"]["case_floor_t"], z0 - 1.6)).removeSplitter()
@@ -1116,6 +1137,16 @@ def selfcheck_mutation(p, lib, base, lid, meta):
                                Hb + rd - drop_m - 0.01, Hb + rd)).removeSplitter()
         r18b, _ = _selfcheck(p, lib, base, lid_18b, meta)
         res["M_S18b_thin_switch_ledge"] = (not r18b["S18"])
+    elif p["plate"].get("flat_seated"):
+        # 平面定位板也要能查出局部凸起和台阶过薄。
+        ax0, ay0 = items[0][1]
+        x0, y0 = ax0 + ox, ay0 + oy
+        def ledge_box(lo, hi):
+            return _box(x0 - rs / 2, y0 - rs / 2, x0 + rs / 2, y0 + rs / 2, lo, hi)
+        raised = lid.fuse(ledge_box(ztop - 0.01, ztop + 0.08))
+        thin = lid.cut(ledge_box(Hb + rd - 0.01, Hb + rd + 0.12))
+        res["M_S18a_flat_raised"] = not _selfcheck(p, lib, base, raised, meta)[0]["S18"]
+        res["M_S18b_thin_switch_ledge"] = not _selfcheck(p, lib, base, thin, meta)[0]["S18"]
 
     # ---- S19 变异（USB 护套双包络清零）----
     br19 = p.get("usb_boot_relief")
