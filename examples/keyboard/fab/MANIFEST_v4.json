@@ -1,0 +1,51 @@
+{
+ "version": "v4",
+ "generated_at": "2026-12-16 19:35",
+ "pcb_fingerprint": "359ad53997605155e89ed9f77f4cd3aa",
+ "pcb_source": "trials/2L_9c625066/project_reopen/pcb/PCB1.epcb2",
+ "drc": "EDA DRC 0 错误 (2026-12-16 会话 75e760c3, 保存重开复验 passed/total=0)",
+ "ratlines": 0,
+ "files": {
+  "Gerber": {
+   "name": "KWB_2L_v4_Gerber.zip",
+   "md5": "9c0475b116682923acca9147a41144a2",
+   "size": 181404
+  },
+  "BOM": {
+   "name": "KWB_2L_v4_BOM.csv",
+   "md5": "8ff22ee44cbe2144f5f1d8e36a608bf8",
+   "size": 2792
+  },
+  "PnP": {
+   "name": "KWB_2L_v4_PnP",
+   "md5": "03630ee8b4dbcaaf014a59a25c20b132",
+   "size": 28262
+  },
+  "Netlist": {
+   "name": "KWB_2L_v4_Netlist.net",
+   "md5": "4106c83c95e6424d27c84bb5cfe25417",
+   "size": 144534
+  }
+ },
+ "key_checks": {
+  "antenna_keepout_top_copper": 0,
+  "antenna_keepout_bottom_copper": 0,
+  "antenna_keepout_drill": 0,
+  "stub_cleanup": "删3条: c429e26c+ce2c7c74(3V3 死枝→实为U2_4/C2_1连接线,已按基线重建)+ffb9e846(GND L2 死刺,真冗余)",
+  "net_check": "Netlist md5 与 v3 完全一致 (4106c83c95e6424d27c84bb5cfe25417) = 连接关系相对 v3 零变化；EDA DRC passed(含未连接检查) + 54 网全部单连通",
+  "tee_joints": "8处全达标形态(90/90/180或45/135/180,最大残差0.196°)",
+  "usb_skew": "DN 52.733 / DP 44.398 / skew 8.335mm (FS USB 容忍,与v3一致)",
+  "drc": "passed total=0 (含保存重开复验)",
+  "antenna_keepout_note": "GTL/GBL/PTH/NPTH/Via 五层 box(154.039,0,172.310,7.000) D01=0"
+ },
+ "supersedes": [
+  "fab_v3 (d1db1ce7)",
+  "fab_v2",
+  "fab (ECR-009b)"
+ ],
+ "notes": [
+  "ECR-011: 冗余短线清理后重导。终版 PCB 指纹 359ad53997605155e89ed9f77f4cd3aa",
+  "v3→v4 差异: 删 GND L2 死刺 ffb9e846 (0.778mm); 3V3 两条\"死枝\"实为活连接已按基线重建(段ID变化,几何等价); 其余几何与 v3 一致",
+  "铺铜避让通道已随重建恢复 (rebuild pours 后 DRC passed)"
+ ]
+}
