@@ -1,0 +1,955 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>会计键盘 · 固件增量开发清单</title><style>*{box-sizing:border-box}body{margin:0;background:#eff3f5;color:#1b3241;font:16px/1.8 "Microsoft YaHei",sans-serif}main{max-width:1040px;margin:auto;padding:28px}section,header{background:white;border:1px solid #dce3e6;padding:32px 40px;border-radius:18px;margin:20px 0}header{background:#102e40;color:white}header p{color:#d9e5ec}h1,h2,h3{line-height:1.42}h1{font-size:30px}h2{font-size:23px;margin-top:1.7em;color:#006c63}h3{font-size:19px}a{color:#00786a}header a{color:#90eed3;margin-right:24px}.small{color:#118272;font-size:14px;letter-spacing:1px;font-weight:bold}header .small{color:#9bedda}table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.6}td,th{padding:10px;border-bottom:1px solid #e0e8eb;text-align:left;vertical-align:top}th{background:#e6f4f0}tr:nth-child(even){background:#f7f9fa}td:first-child{min-width:80px;font-weight:bold}#list td:nth-child(3){min-width:152px}li{padding:3px 0}button{font:inherit;color:#143449;font-weight:bold;cursor:pointer;border:1px solid #bdcdd6;border-radius:9px;background:white;padding:8px 14px}button:disabled{color:#87979d;background:#d7e1e6;cursor:default}button:enabled:hover{background:#d5f7e8;color:#006959}button:active{transform:translateY(2px)}.demo-actions{display:flex;gap:8px;flex-wrap:wrap}.deck{display:flex;align-items:center;gap:22px;padding:20px;background:#e8eef0;border-radius:14px;margin:20px 0}.keybox{flex:1;min-width:0}.keybox p,.note{font-size:14px;color:#506674}.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.keys button{padding:0;height:58px;box-shadow:0 3px 0 #b7cdd0}.keys .go{background:#006e62;color:#fff}.screen{height:280px;width:240px;border-radius:14px;padding:12px 13px;flex:none;background:#0e2b38;color:#effafa;font-variant-numeric:tabular-nums;line-height:1.68;box-shadow:0 0 0 5px #244452}.head{color:#9af3d6;font-size:16px;font-weight:bold;border-bottom:1px solid #506674;padding-bottom:5px}.muted{margin-top:10px;font-size:14px;color:#bcdbdf}.amount{font-size:35px;font-weight:bold;line-height:1.5;text-align:right}#hint{border-top:1px solid #506674;color:#ffdc8f;margin-top:8px;padding-top:9px;font-weight:bold}.mock{display:flex;gap:20px;flex-wrap:wrap;padding:12px 18px;background:#e7f6f1;color:#0e594c;border-radius:8px}#demo h2{margin:8px 0}section{overflow-x:auto}@media(max-width:800px){main{padding:6px}section,header{padding:16px}.deck{flex-direction:column-reverse;padding:16px 5px}.keys{gap:4px}.keys button{font-size:13px;height:44px}table{min-width:650px}.keybox{width:100%}}@media print{main,section{padding:0;max-width:none;border:0}body{background:white;font-size:10pt}header,#demo,.nav{display:none}section{overflow:visible;break-before:page}td,th{font-size:9pt;padding:5px}tr{break-inside:avoid}h1,h2,h3{break-after:avoid}}</style></head><body><main><header id="top"><div class="small">48BE21FF　/　24 键　/　固件功能讨论稿</div><h1>先做 13 项，再评估 6 项</h1><p>普通输入照常打字，试算只发结果，批量录单每笔确认。</p><a href="#list">开发清单</a><a href="#demo">试录一批</a><a href="#doc">交互细节</a><a href="#tests">验收用例</a></header><section id="list"><h1>给固件 AI 的开发清单</h1>
+<p><strong>共 19 项增量，先做 F01～F13，F14～F19 留到第二批。</strong> 硬件固定为 48be21ff。以下功能均为建议开发范围，不能当成已完成功能。</p>
+<h2>开发指令</h2>
+<p>请先检查现有代码并复用已有实现。以随附的 board.json 和 keymap.json 为硬件与基础键位依据，目标 ESP32-S3-WROOM-1-N16R8、原生 USB HID、24 键、ST7789V2 240 × 280。保留 PCB、引脚、器件、屏幕、键帽和外壳。矩阵行逐根拉低，其余行高阻，列上拉，低电平为按下。不要按旧 34 键版本编程。现有工程若为空，先跑通扫描、松键、USB 和显示，再实现首批功能。</p>
+<p>仅在设备本地处理试算、录单和批次记录。不开启网络服务，不要求安装电脑助手。上电默认直通。任何自动跳格和按分录入都必须由用户主动选择。不能自行读取表格、判断前台软件、替用户删除电脑数据或自动重发异常金额。正常输出请使用统一的 USB 发送模块。</p>
+<h2>增量范围</h2>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>批次</th>
+<th>功能</th>
+<th>最低验收要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F01</td>
+<td>首发</td>
+<td>FN 键位提示</td>
+<td>按住 FN 显示当前档的 4×6 功能图，松开恢复原页</td>
+</tr>
+<tr>
+<td>F02</td>
+<td>首发</td>
+<td>单手 FN</td>
+<td>轻点 FN 后在 1.5 秒内按下一键，执行一次组合后解除，默认关闭</td>
+</tr>
+<tr>
+<td>F03</td>
+<td>首发</td>
+<td>工作方式切换</td>
+<td>FN＋退格选直通、试算或录单，默认直通，普通输入不延迟</td>
+</tr>
+<tr>
+<td>F04</td>
+<td>首发</td>
+<td>本机试算</td>
+<td>计算过程不发键，按等号出结果，再用 FN＋减只发结果</td>
+</tr>
+<tr>
+<td>F05</td>
+<td>首发</td>
+<td>录前预览和改错</td>
+<td>录单时先在小屏编辑，退格和清零只改本笔，Enter 确认一次</td>
+</tr>
+<tr>
+<td>F06</td>
+<td>首发</td>
+<td>可选按分录入</td>
+<td>输入 12345 得 123.45，123 加 00 得 123.00，默认手动小数</td>
+</tr>
+<tr>
+<td>F07</td>
+<td>首发</td>
+<td>确认后跳格</td>
+<td>可选不跳、追加一次 Tab 或一次 Enter，默认不跳</td>
+</tr>
+<tr>
+<td>F08</td>
+<td>首发</td>
+<td>批次笔数和合计</td>
+<td>每笔完整发送才记一次，显示已发笔数、合计和上一笔</td>
+</tr>
+<tr>
+<td>F09</td>
+<td>首发</td>
+<td>目标核对</td>
+<td>可设目标笔数与总额，独立显示差几笔、差多少钱，区分少录和超额</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>首发</td>
+<td>上一笔复用</td>
+<td>待发为空时按等号调回，允许修改，再按 Enter 才重发</td>
+</tr>
+<tr>
+<td>F11</td>
+<td>首发</td>
+<td>同额提醒</td>
+<td>连续两笔相同只提示，允许用户正常确认，避免误拦同额票</td>
+</tr>
+<tr>
+<td>F12</td>
+<td>首发</td>
+<td>暂停遮屏与恢复</td>
+<td>临时隐藏金额并挡住输出，恢复时显示下一笔序号和未发内容</td>
+</tr>
+<tr>
+<td>F13</td>
+<td>首发</td>
+<td>发送防重和中断处理</td>
+<td>长按不连发，忙时提示，发送中断不自动补发，仍有供电时人工核对</td>
+</tr>
+<tr>
+<td>F14</td>
+<td>后续</td>
+<td>批次盲录复核</td>
+<td>按原顺序再输一遍，显示第一处不符的序号和差额，全程不发键</td>
+</tr>
+<tr>
+<td>F15</td>
+<td>后续</td>
+<td>末两位交换</td>
+<td>只交换待发金额末两位，先预览，再决定是否发送</td>
+</tr>
+<tr>
+<td>F16</td>
+<td>后续</td>
+<td>尾差分摊</td>
+<td>按分分摊并分配余数，100 元分 3 份为 33.33、33.33、33.34</td>
+</tr>
+<tr>
+<td>F17</td>
+<td>后续</td>
+<td>多结果依次回填</td>
+<td>复用已有价税等计算结果，逐项显示并由用户逐格确认</td>
+</tr>
+<tr>
+<td>F18</td>
+<td>后续</td>
+<td>两个常用金额槽</td>
+<td>本机临时保存两笔常用数值，调回只进待发区，结束后清除</td>
+</tr>
+<tr>
+<td>F19</td>
+<td>后续</td>
+<td>键盘自检与输出试格</td>
+<td>本机按遍 24 键检查亮格，另行确认后可在空白文本框测试小数点和跳格</td>
+</tr>
+</tbody>
+</table>
+<h2>交付顺序</h2>
+<ol>
+<li>先完成 F01～F04。证明默认直通仍可用，试算时表格收不到算式。</li>
+<li>完成 F05～F13。发送保护与录单一起交付，不能先发布缺少防重或中断处理的版本。</li>
+<li>用随附验收表逐项给出通过、未通过、未实测和复现步骤。交付可构建工程、构建与烧录说明、键位说明、测试结果和待校准参数。实板未接入时只报告已做的编译和模拟测试。</li>
+<li>F14～F19 在首批试用后再排期。不要把税务工具、借贷核对、金额大写、公式宏、自定义键与普通回填重复计算为新增项。它们是原规划，不代表仓库里已有实现。</li>
+</ol>
+<h2>先跑通的两个例子</h2>
+<ul>
+<li>本机试算 128.60＋39.90＝168.50。计算时主机零输入，按 FN＋减只收到 168.50。</li>
+<li>录单目标 3 笔、245.80 元。发 123.45、66.35 后，提示少 1 笔、差 56.00。输入最后一笔仍不计数，按 Enter 后才显示相符。长按 Enter 不得重发。</li>
+</ul>
+</section><section id="demo">
+<div class="small">交互样例　/　可点击下方按键</div>
+<h2>试录三张票，看看哪张还没录</h2>
+<p>准备了 3 笔模拟票据，合计 245.80 元。先点“前两笔已录”，再试着补上最后一笔。也可以清空重来。</p>
+<div class="demo-actions"><button data-action="seed">前两笔已录</button><button data-action="start">清空演示</button><button data-action="mode" id="mode">切换到按分</button><button data-action="suffix" id="suffix">后缀 · 无</button></div>
+<div class="deck"><div class="keybox"><div class="keys" id="keys"></div><p>用数字、点、00、退格、清零、等号和 Enter 体验。空白时按等号调回上一笔。灰色键在此样例中不启用。</p></div>
+<div class="screen" aria-live="polite"><div class="head" id="state"></div><div class="muted">本笔待发</div><div class="amount" id="amount"></div><div id="progress"></div><div id="total"></div><div id="last"></div><div id="hint"></div></div></div>
+<div class="mock"><strong>模拟收到的按键</strong><span id="output"></span></div>
+<p class="note">只演示录单核心流程。没有连接硬件，不向其他窗口发送按键，不访问网络，不保存记录。为适配演示画布，输入限 6 位整数，批次限 3 笔。刷新即重置。</p>
+</section><section id="doc"><h1>会计键盘易用性功能方案</h1>
+<p><strong>硬件冻结版 · v2.0 讨论稿 · 2026-12-14 · PCB 48be21ff</strong></p>
+<p>给产品负责人、固件开发和试用会计。本文是功能提案和交互约定，所有新增功能均未在实板实现或验证。原版需求中的既有功能继续沿用，下面明确列出的差异需要单独确认。</p>
+<h2>01　先做什么</h2>
+<p><strong>第一版把“算一下、录一批、发现少了一张”做顺手。</strong> 平时插上就能打数字。临时算数时，算式留在键盘里。录一叠票时，每次只把确认的金额发给电脑，屏上保留上一笔、累计笔数和差额。遇到电话打断，回来能接着录。</p>
+<table>
+<thead>
+<tr>
+<th>优先顺序</th>
+<th>一线使用场景</th>
+<th>新增功能</th>
+<th>直接收益</th>
+<th>相对工作量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首发 1</td>
+<td>左手翻票，右手按不到远处的 FN 组合</td>
+<td>按住看键位、可选单手 FN</td>
+<td>不背 22 个旧组合，远端键也可单手操作</td>
+<td>小</td>
+</tr>
+<tr>
+<td>首发 2</td>
+<td>光标停在表格里，临时算两个数</td>
+<td>本机试算、只发最终结果</td>
+<td>少一次切窗口，避免把算式打进单元格</td>
+<td>中</td>
+</tr>
+<tr>
+<td>首发 3</td>
+<td>连录一列金额，错一位就得回电脑改</td>
+<td>待发预览、录前改错、确认后跳格</td>
+<td>数字先在本机校正，再发送一笔</td>
+<td>中</td>
+</tr>
+<tr>
+<td>首发 4</td>
+<td>大量金额都带两位小数</td>
+<td>可选按分录入、整元用 00</td>
+<td>123.45 从 6 次按键减至 5 次，整数较多时建议手动小数</td>
+<td>小</td>
+</tr>
+<tr>
+<td>首发 5</td>
+<td>一叠票有封面合计，录到最后才发现漏单</td>
+<td>目标笔数、目标金额、差额提示</td>
+<td>区分少录、超额和笔数不符</td>
+<td>中</td>
+</tr>
+<tr>
+<td>首发 6</td>
+<td>多人同额报销，或被电话打断</td>
+<td>上一笔复用、暂停遮屏、恢复定位</td>
+<td>可复用金额，回到座位能看到下一笔序号</td>
+<td>小</td>
+</tr>
+<tr>
+<td>第二批</td>
+<td>已知要复核一批重要单据</td>
+<td>顺序盲录、错位找回、末两位交换</td>
+<td>复核阶段零键码输出，明确指出不一致的序号</td>
+<td>中</td>
+</tr>
+<tr>
+<td>第二批</td>
+<td>整单金额分给多人，或一行要录净额和税额</td>
+<td>尾差分摊、成组结果逐项发送</td>
+<td>自动核对总和，仍由用户逐格确认</td>
+<td>中</td>
+</tr>
+<tr>
+<td>第二批</td>
+<td>外出或新电脑，输入习惯不同</td>
+<td>键位自检、输出试格、分档偏好</td>
+<td>先在空白区域验证小数点、跳格和宏</td>
+<td>小</td>
+</tr>
+</tbody>
+</table>
+<p>工作量按已有扫描、显示、计算和 USB 功能可复用的前提估计。若还没有基础固件，优先跑通 24 键、USB 按下与松开、屏幕和掉线恢复。</p>
+<p><strong>不要一上电就开启自动小数点或自动跳格。</strong> 例如 123.45 在手动小数模式需要按 1、2、3、点、4、5。按分模式省一次。123 元手动只要 1、2、3，按分还得补 00。让用户按一叠单据的特点选择。用同一组真实工作量做计时，再决定是否保留默认选项。</p>
+<h2>02　适用硬件与边界</h2>
+<table>
+<thead>
+<tr>
+<th>固定条件</th>
+<th>设计决定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ESP32-S3-WROOM-1-N16R8，原生 USB-C，4 行 × 6 列</td>
+<td>只新增固件状态、显示页面和本机数据结构。保留 PCB、器件、键帽、轴体、外壳、引脚和矩阵方向</td>
+</tr>
+<tr>
+<td>ZJY169T-IG01，ST7789V2，240 × 280</td>
+<td>主要信息限当前金额、模式、进度和一句提示。用文字和图标双重提示，不能只靠颜色。所有操作通过现有机械键</td>
+</tr>
+<tr>
+<td>现板按 USB 有线、免安装使用</td>
+<td>核心功能不依赖手机、云端、蓝牙、触控、蜂鸣器、独立时钟或电脑助手</td>
+</tr>
+<tr>
+<td>电脑端只接收本机的键盘输出</td>
+<td>无法直接读取表格、光标位置、前台程序、剪贴板内容或其他键盘的输入。设备只显示“已发”，不能声称“已入账”</td>
+</tr>
+<tr>
+<td>无断电保留批次的产品承诺</td>
+<td>金额、票数、历史和试算只放 RAM。正常断电后不可恢复。只保存非敏感偏好，不写入票面金额、身份证号和普通按键流水</td>
+</tr>
+</tbody>
+</table>
+<p>参照正式交接包 board.json 与项目 keymap.json。旧产品资料里的 34 键、独立方向键、M1～M4 实体键和 240 × 240 画布均不适用于本板。保留原计划里的借贷核对、金额大写、税务工具、公式宏、配置档和回填。本文重点补齐易用性。</p>
+<h2>03　24 个键如何安排</h2>
+<h3>现有基础键不改</h3>
+<table>
+<thead>
+<tr>
+<th>第 1 列</th>
+<th>第 2 列</th>
+<th>第 3 列</th>
+<th>第 4 列</th>
+<th>第 5 列</th>
+<th>第 6 列</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7</td>
+<td>8</td>
+<td>9</td>
+<td>Esc</td>
+<td>清零</td>
+<td>FN</td>
+</tr>
+<tr>
+<td>4</td>
+<td>5</td>
+<td>6</td>
+<td>(</td>
+<td>)</td>
+<td>退格</td>
+</tr>
+<tr>
+<td>1</td>
+<td>2</td>
+<td>3</td>
+<td>+</td>
+<td>−</td>
+<td>×</td>
+</tr>
+<tr>
+<td>0</td>
+<td>.</td>
+<td>00</td>
+<td>÷</td>
+<td>=</td>
+<td>Enter</td>
+</tr>
+</tbody>
+</table>
+<h3>直通模式按住 FN 的提示图</h3>
+<table>
+<thead>
+<tr>
+<th>第 1 列</th>
+<th>第 2 列</th>
+<th>第 3 列</th>
+<th>第 4 列</th>
+<th>第 5 列</th>
+<th>第 6 列</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1</td>
+<td>↑</td>
+<td>M2</td>
+<td>配置¹</td>
+<td>全选</td>
+<td>FN</td>
+</tr>
+<tr>
+<td>←</td>
+<td>借贷</td>
+<td>→</td>
+<td>粘贴</td>
+<td>剪切</td>
+<td><strong>方式</strong></td>
+</tr>
+<tr>
+<td>M3</td>
+<td>↓</td>
+<td>M4</td>
+<td>复制</td>
+<td>回填</td>
+<td>M+</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>正负</td>
+<td>工具</td>
+<td>M−</td>
+<td>MR</td>
+<td>累计</td>
+</tr>
+</tbody>
+</table>
+<p>¹ 配置入口仍要求插线时实体 FN 与 Esc 同时按住。正常运行中 FN＋Esc 只提示进入方法，不进入配置。新增的 FN＋退格对应 K05＋K15，两键相邻。只在默认映射未占用时添加。导入旧配置若已有占用，保留用户映射，在工具菜单提供“工作方式”备用入口。涉及默认菜单变更时同步更新旧验收用例。</p>
+<p><strong>单手 FN</strong> 默认关闭。开启后，单独轻点 FN（建议小于 250 ms）松开，进入 1.5 秒等待，下一键按组合处理一次。按住直接组合始终可用，不等计时器。重复 FN、Esc、超时、切换配置或 USB 状态改变立即取消。长按 FN 看图后松开不锁存。单手锁存不触发长按清合计、改档或插线配置。</p>
+<p><strong>屏幕提示</strong> 按 FN 后立即接收组合，约 180 ms 仍未按第二键才显示提示层，避免熟练用户一直闪屏。240 像素宽分六列，每格约 40 像素，用两字短名。自定义宏显示当前标签简称，禁用键置灰。释放后恢复原来的金额、光标和输入状态。</p>
+<h3>一个入口，三种工作方式</h3>
+<p>按 FN＋退格打开本机菜单。1 直通、2 试算、3 录单、4 偏好、5 暂停遮屏。菜单选择键全部在本机消费，手指释放后才进入新方式。核对是录单里的操作，不需再记一套 FN 组合。</p>
+<table>
+<thead>
+<tr>
+<th>动作</th>
+<th>直通，开机默认</th>
+<th>本机试算</th>
+<th>连续录单</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数字、点、00</td>
+<td>按原键义即时发给电脑</td>
+<td>编辑本机算式</td>
+<td>编辑本笔待发金额</td>
+</tr>
+<tr>
+<td>退格</td>
+<td>发退格</td>
+<td>删本机一个输入单位</td>
+<td>删除最后一位，绝不向电脑删字</td>
+</tr>
+<tr>
+<td>清零</td>
+<td>按原定义清屏，不发 Delete</td>
+<td>清当前算式和结果</td>
+<td>只清本笔，保留已发明细</td>
+</tr>
+<tr>
+<td>=</td>
+<td>按旧键义</td>
+<td>本机计算</td>
+<td>输入为空时调回上一笔，有内容时不覆盖</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>发 Enter</td>
+<td>等同本机 =，不发送</td>
+<td>确认当前笔，仅按设置追加跳格</td>
+</tr>
+<tr>
+<td>FN＋减</td>
+<td>沿用已有回填规则</td>
+<td>发送已算出的结果一次</td>
+<td>禁用并提示“请按确认”，避免重复入批</td>
+</tr>
+<tr>
+<td>FN＋点</td>
+<td>原正负号</td>
+<td>切换当前数正负</td>
+<td>切换本笔正负</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>在直通主界面发 Esc，子页面优先返回</td>
+<td>有草稿时询问，空白时回直通</td>
+<td>打开批次菜单，不向电脑发 Esc</td>
+</tr>
+</tbody>
+</table>
+<p>工作方式菜单优先于底层页面。记录未完成时，切换方式先询问“保留返回 / 放弃草稿”。活动批次先结束或返回，不能因切档清空。试算与录单仅开放表内和页面明确列出的动作，其余复制、剪切、全选、宏和直通输出一律拦截并提示。直通时原有组合和借贷页面的长短按逻辑保持不变。</p>
+<h2>04　录单流程与屏幕</h2>
+<h3>进入批次</h3>
+<p>选择录单后显示一页设置。1 切换“手动小数 / 按分”，2 循环“只发金额 / 发后 Tab / 发后 Enter”，3 填目标笔数和目标金额，4 启用同额提示，Enter 开始，Esc 返回。目标可单独留空，未设置显示横线，与目标为零区分。目标金额始终手动输入元和小数。按键释放后才开始下一页。</p>
+<p>跳格按批次确认，首选只发金额。Tab 和 Enter 的作用由当前软件决定，可能移动、换行或提交。先在无业务数据的空白区域试用。批次中不能自动检测活动程序或替用户切换配置。建议把“按分”和跳格状态常驻顶栏，断电后重新确认。</p>
+<h3>待发与已发</h3>
+<ul>
+<li>手动模式输入 123 后显示待发 123.00。输入 1.2 发送 1.20。已有小数点再按点，或输入第三位小数时提示并阻止本笔发送，需退格或清零确认。三位小数单价、数量、编号走直通。</li>
+<li>按分模式以整数分录入。按 1 → 0.01，按 2 → 0.12，按 3 → 1.23，按 00 → 123.00。按点时提示“按分，无需小数点”，不静默切换规则。00 写两位，退格每次删一位。空白 Enter 无效，明确输入零后允许发送 0.00，负零归零。</li>
+<li>待发金额用有符号整数分，屏幕加千分位，发送固定两位、不带逗号。单笔最多 12 位整数和两位小数。输入超限锁住错误状态，禁止截断后发送。每次累计先检查溢出，建议首轮每批最多 200 笔，容量到达后提示结束批次，不覆盖旧笔。</li>
+<li>Enter 按下锁定本笔。发送完金额和可选跳格后只记一次。长按、触点抖动、空白再次确认都不得重发。发送过程中显示“发送中”。首版可沿用 30 ms 初始键间隔，若期间有人抢按要可见提示“忙，请重按”，不得静默丢掉下一笔或把它拼进当前笔。</li>
+<li>上一笔复用只在待发为空且有上一笔时有效。按 = 调回，允许退格修改，按 Enter 才记为新笔。连续同额显示“与上笔相同”，默认仅提醒。建议可选严格模式，要求松开再确认一次，不用长按代替复核。</li>
+</ul>
+<h3>显示优先级</h3>
+<table>
+<thead>
+<tr>
+<th>240 × 280 纵向区域</th>
+<th>录单内容</th>
+<th>显示规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>顶部 32 px</td>
+<td>录单 · 按分 · Tab</td>
+<td>页面和后缀常驻</td>
+</tr>
+<tr>
+<td>中部 86 px</td>
+<td>待发 128.60</td>
+<td>优先大字，超宽先去分组符再分行，负号和小数位不可丢</td>
+</tr>
+<tr>
+<td>中下 100 px</td>
+<td>已发 19/20、合计 3352.00、上一笔</td>
+<td>三行独立显示，空白用横线</td>
+</tr>
+<tr>
+<td>底部 62 px</td>
+<td>还差 1 笔 / 差 128.60</td>
+<td>异常优先，其次目标，最后按键提示</td>
+</tr>
+</tbody>
+</table>
+<p>输入、待发、已发三个概念必须分开。示例中目标 20 笔、3480.60 元，已发 19 笔、3352.00 元。此时即使待发区已经打了 128.60，也仍然差 1 笔。确认后才显示“本机笔数和合计相符”。缺额不能推断出具体漏了哪张票。</p>
+<h3>中断、复核和批次结束</h3>
+<p>在录单页按 Esc 打开批次菜单。1 继续、2 查看明细、3 暂停遮屏、4 结束本批，第二版再开放 5 盲录复核。菜单内按 Esc 原样返回。明细只读，用括号键看前后笔。先按 4，再显示合计、目标差、待核对状态，用户二次确认后清除。待发非空、部分发送或尚有异常时禁止直接清批。</p>
+<p>遮屏保留本机输入，隐藏金额和明细。仅允许实体 FN＋退格恢复，恢复后先显示上一笔、下一笔序号和待发金额，须再次确认继续。遮屏不保护电脑上的内容。可持续供电时暂停，不能承诺拔线后继续。</p>
+<p>金额发送一半时掉线，停止发键，禁止自动续传。若仍有供电，标记“待核对”，展示原金额和可能已发的字符数。金额完成但跳格未确认时同样阻止自动重发。人工查看电脑后选择“已完整，计一次”或“未完成，退回待发”，后者先提示检查并手工清理电脑上的残留内容。突然断电后历史消失，重连从直通开始。屏幕显示的成功只代表设备侧完成发送。</p>
+<h2>05　本机试算与后续功能</h2>
+<p><strong>试算</strong> 中输入 128.60＋39.90，按 = 得 168.50。整个过程电脑不收到数字或运算符。只有 FN＋减才发送 168.50，不附回车，发送后保留结果。错误、未完成算式、除零、溢出均不能发送。复用原计算器的优先级和括号逻辑。建议试算以十进制定点或等价十进制运算，按最终结果显示到分，恰好半分时建议远离零舍入。该规则属于产品选择，需与现有引擎及试用反馈统一。</p>
+<h3>第二批优先试用</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>操作方案</th>
+<th>例子与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>顺序盲录复核</td>
+<td>只在完整批次启动。按原顺序重新输入，Enter 只比较，不向电脑发键。相同自动下一笔，不同停留原序号</td>
+<td>第 7 笔原 128.60，复核 182.60，显示相差 54.00。可重输或返回前一笔对齐。复核相同只说明两次输入一致</td>
+</tr>
+<tr>
+<td>末两位交换</td>
+<td>仅在录单编辑时提供本机操作，先预览再确认。首选批次菜单入口</td>
+<td>18.32 → 18.23。只处理未发数据。少于两位禁用。已发送数据不自动退格或撤销电脑记录</td>
+</tr>
+<tr>
+<td>尾差分摊</td>
+<td>输入总额和人数，先显示各份及余分归属，逐笔确认</td>
+<td>100.00 分 3 份得 33.33、33.33、33.34。按分做整除，余分依次分给末尾若干份，负数先取绝对值再恢复符号</td>
+</tr>
+<tr>
+<td>多结果依次回填</td>
+<td>复用已有价税工具，预览两个带名称的结果，每发一个都等待下一次手动确认</td>
+<td>避免连续宏跨错字段。只处理已有计算结果，不自动认表头或选税率</td>
+</tr>
+<tr>
+<td>常用数值暂存</td>
+<td>试算或录单中明确选中本次数值，存到两个本机槽位之一。取出只进待发区</td>
+<td>常见同额补贴、固定单价可复用。与原有 M+、MR 记忆区分开，退出时清除</td>
+</tr>
+<tr>
+<td>键盘自检与试格</td>
+<td>打开本机键位图按遍 24 键，只亮对应格，不输出。另设可选的空白文本试格</td>
+<td>先手动选空白测试区域，再确认输出样例 001.20 和符号。测试后询问显示是否正确，不自动切换主机输入法或 Num Lock</td>
+</tr>
+</tbody>
+</table>
+<h3>暂不纳入</h3>
+<p>自动判断用户正在 Excel 还是财务软件、自动找出当前行、直接读取电脑选中金额、自动比对两张工作表、保证汉字跨输入法输出，均超出本轮纯键盘方案。若未来确有需求，再单独评估电脑端组件。当前版本也不依赖电池、RTC、额外指示灯、蜂鸣器或触摸屏。</p>
+<h2>06　交给固件开发的约束</h2>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>输入与职责</th>
+<th>必须守住的界限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>物理扫描</td>
+<td>现有 4×6 矩阵，逐行拉低、其余高阻，列上拉。产出键位按下、松开事件</td>
+<td>不在扫描层决定金额和主机输出。显示刷新与长宏不能阻塞扫描</td>
+</tr>
+<tr>
+<td>按键分派</td>
+<td>先处理配置启动、发送中断、暂停、弹窗，再处理 FN，最后交给当前方式</td>
+<td>每个事件只归一个处理者。记住按下时归属，切换页面先释放旧键，禁止松开后额外发键</td>
+</tr>
+<tr>
+<td>试算和批次</td>
+<td>分开保存表达式、待发、已发、疑似中断、目标、累计和本次流水</td>
+<td>直通不进流水。目标差只算已确认发送记录。相同发送编号最多记一次</td>
+</tr>
+<tr>
+<td>USB 发送</td>
+<td>唯一出口，按用途限制发送内容。金额文本只含数字、小数点和可选前导负号，跳格单独授权</td>
+<td>挂起、断开或异常中止不补发。恢复时释放本机修饰键。禁止用 Ctrl＋Z 代替本机更正</td>
+</tr>
+<tr>
+<td>屏幕与设置</td>
+<td>模式、输入单位、跳格方向、进度和异常优先，局部刷新</td>
+<td>上电默认直通。遮屏不发送。调试日志不打印真实金额、明细或连续键码</td>
+</tr>
+</tbody>
+</table>
+<p>旧 PRD 对照。R00-07 的直通原则继续适用于默认方式。试算和录单是明确进入的本机例外。R03-03 中原先整数省略小数的行为可保留给直通回填，录单统一两位。R03-07 的忙时忽略输入，在录单下须附可见提示。R16-01 固定九页、R33-14 固定八项的旧检查需按实际新增页面调整。R20-02 的插线配置手势不变。</p>
+<h2>07　怎样决定首发保留哪些功能</h2>
+<p>先让 3 位会计或出纳使用模拟票据试做。每人用直通和新录单各录 20 笔，调换两种方式先后顺序。混入同额票、零金额、负数、一张漏票、一次电话打断。单独用三位小数单价测试直通。只用模拟数据和空白表格。</p>
+<p>记录每组用时、漏笔、错格、重复发送、误触发模式、求助次数和是否能说出当前工作方式。若有人不知道下一次 Enter 会发什么，先改提示。若普通用户频繁误开单手 FN，保持默认关闭。若确认跳格与目标软件冲突，该配置退回只发金额。</p>
+<p>交付顺序建议为直通和 FN → 本机试算 → 录单和目标核对 → 暂停与异常恢复 → 第二批功能。先通过随附验收表的首发场景，再找真实用户做速度和准确性对比。未通过实板验收前，所有屏幕示意和浏览器演示仅用于确认交互。</p>
+</section><section id="tests"><h2>附录　验收用例</h2>
+<table>
+<thead>
+<tr>
+<th>用例</th>
+<th>阶段</th>
+<th>功能</th>
+<th>操作</th>
+<th>屏幕或设备</th>
+<th>主机</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T01</td>
+<td>首发</td>
+<td>上电</td>
+<td>不按键接入 USB</td>
+<td>默认直通，金额和批次为空</td>
+<td>不自动发键</td>
+</tr>
+<tr>
+<td>T02</td>
+<td>首发</td>
+<td>直通</td>
+<td>依次按 1 点 2 3 5</td>
+<td>不因屏幕精度截断主机输入</td>
+<td>收到 1.235</td>
+</tr>
+<tr>
+<td>T03</td>
+<td>首发</td>
+<td>双零</td>
+<td>直通按一次 00</td>
+<td>识别一次动作</td>
+<td>收到两个有独立释放的 0</td>
+</tr>
+<tr>
+<td>T04</td>
+<td>首发</td>
+<td>FN 图</td>
+<td>按住 FN 1 秒后松开</td>
+<td>显示当前档，再回原页，无锁存</td>
+<td>无输出</td>
+</tr>
+<tr>
+<td>T05</td>
+<td>首发</td>
+<td>单手 FN</td>
+<td>启用，点 FN 后 1 秒内按 8，再按 8</td>
+<td>第一次使用后解除</td>
+<td>仅上方向键和数字 8</td>
+</tr>
+<tr>
+<td>T06</td>
+<td>首发</td>
+<td>单手取消</td>
+<td>启用，轻点 FN 后按 Esc</td>
+<td>取消待组合</td>
+<td>不发 Esc</td>
+</tr>
+<tr>
+<td>T07</td>
+<td>首发</td>
+<td>单手超时</td>
+<td>启用，轻点 FN，等待 2 秒再按 8</td>
+<td>已取消待组合</td>
+<td>只发数字 8</td>
+</tr>
+<tr>
+<td>T08</td>
+<td>首发</td>
+<td>配置隔离</td>
+<td>运行时点 FN 再按 Esc</td>
+<td>不进入配置模式</td>
+<td>无输出</td>
+</tr>
+<tr>
+<td>T09</td>
+<td>首发</td>
+<td>方式菜单</td>
+<td>实体 FN 加退格，松手按 2</td>
+<td>转到试算，不泄漏选择键</td>
+<td>无退格和数字 2</td>
+</tr>
+<tr>
+<td>T10</td>
+<td>首发</td>
+<td>试算</td>
+<td>128.60 + 39.90 =</td>
+<td>显示 168.50</td>
+<td>无输出</td>
+</tr>
+<tr>
+<td>T11</td>
+<td>首发</td>
+<td>回填</td>
+<td>上例按 FN 加减号</td>
+<td>保留结果</td>
+<td>仅发 168.50，不发 Enter</td>
+</tr>
+<tr>
+<td>T12</td>
+<td>首发</td>
+<td>异常试算</td>
+<td>1 ÷ 0 =，尝试回填</td>
+<td>报错且禁发</td>
+<td>无输出</td>
+</tr>
+<tr>
+<td>T13</td>
+<td>首发</td>
+<td>工作方式隔离</td>
+<td>试算中按 FN 加左括号</td>
+<td>提示该方式禁用粘贴</td>
+<td>不发 Ctrl+V</td>
+</tr>
+<tr>
+<td>T14</td>
+<td>首发</td>
+<td>金额预览</td>
+<td>手动模式输入 12.3 再按退格、清零</td>
+<td>只清本笔</td>
+<td>不发退格或 Delete</td>
+</tr>
+<tr>
+<td>T15</td>
+<td>首发</td>
+<td>手动精度</td>
+<td>输入 1.235 后按 Enter</td>
+<td>错误锁定，不记笔，须人工处理</td>
+<td>无输出</td>
+</tr>
+<tr>
+<td>T16</td>
+<td>首发</td>
+<td>按分录入</td>
+<td>按分模式依次输入 1、2、3、4、5</td>
+<td>0.01→0.12→1.23→12.34→123.45</td>
+<td>确认前无输出</td>
+</tr>
+<tr>
+<td>T17</td>
+<td>首发</td>
+<td>按分整元</td>
+<td>按分模式输入 1、2、3、00，按 Enter</td>
+<td>累计 123.00</td>
+<td>只发 123.00</td>
+</tr>
+<tr>
+<td>T18</td>
+<td>首发</td>
+<td>按分误触</td>
+<td>按分模式按点</td>
+<td>提示按分，单位不变</td>
+<td>无输出</td>
+</tr>
+<tr>
+<td>T19</td>
+<td>首发</td>
+<td>空白与零</td>
+<td>空白 Enter 后输入 0 并 Enter</td>
+<td>仅增加 1 笔</td>
+<td>只发 0.00 一次</td>
+</tr>
+<tr>
+<td>T20</td>
+<td>首发</td>
+<td>负数</td>
+<td>手动输入 12.34，再按 FN 加点并确认</td>
+<td>本机合计减少 12.34</td>
+<td>只发 -12.34</td>
+</tr>
+<tr>
+<td>T21</td>
+<td>首发</td>
+<td>重复触发</td>
+<td>输入一笔后按住 Enter 3 秒，松开后空白再按</td>
+<td>只计 1 次</td>
+<td>仅一笔</td>
+</tr>
+<tr>
+<td>T22</td>
+<td>首发</td>
+<td>上一笔</td>
+<td>空白按 = 后改一位再按 Enter</td>
+<td>只在 Enter 后新增一笔</td>
+<td>只发修改后的金额</td>
+</tr>
+<tr>
+<td>T23</td>
+<td>首发</td>
+<td>不覆盖</td>
+<td>已有待发金额时按 =</td>
+<td>原金额保留</td>
+<td>无输出</td>
+</tr>
+<tr>
+<td>T24</td>
+<td>首发</td>
+<td>跳格</td>
+<td>分别选仅金额、Tab、Enter，发 12.30</td>
+<td>屏幕明确标出后缀</td>
+<td>依次为无后缀、一次 Tab、一次 Enter</td>
+</tr>
+<tr>
+<td>T25</td>
+<td>首发</td>
+<td>目标核对</td>
+<td>目标 3 笔 245.80，依次提交 123.45、66.35、56</td>
+<td>3 笔 245.80，两项相符</td>
+<td>三笔分别发送</td>
+</tr>
+<tr>
+<td>T26</td>
+<td>首发</td>
+<td>未提交不计</td>
+<td>目标 20 笔 3480.60，已发 19 笔 3352.00，输入 128.60 未确认</td>
+<td>仍显示少 1 笔，差 128.60</td>
+<td>不发送本笔</td>
+</tr>
+<tr>
+<td>T27</td>
+<td>首发</td>
+<td>笔数独立</td>
+<td>目标 3 笔 100.00，实际共发 2 笔 100.00</td>
+<td>总额相符，仍缺 1 笔</td>
+<td>不自动补发</td>
+</tr>
+<tr>
+<td>T28</td>
+<td>首发</td>
+<td>重复提醒</td>
+<td>开启同额提示，连续两笔 50 元</td>
+<td>提示重复，允许确认，合计 100</td>
+<td>各发一次</td>
+</tr>
+<tr>
+<td>T29</td>
+<td>首发</td>
+<td>误清批次</td>
+<td>已有明细，清零后按 Esc 进批次菜单再返回</td>
+<td>已发记录不变</td>
+<td>无输出</td>
+</tr>
+<tr>
+<td>T30</td>
+<td>首发</td>
+<td>中断</td>
+<td>模拟金额发到一半断连但设备仍供电</td>
+<td>停止发送，保留待核对状态，禁止重复提交</td>
+<td>恢复后不自动补发</td>
+</tr>
+<tr>
+<td>T31</td>
+<td>首发</td>
+<td>后缀失败</td>
+<td>金额发完、Tab 失败</td>
+<td>提示核对金额与光标，人工选择记一次</td>
+<td>不得重发金额</td>
+</tr>
+<tr>
+<td>T32</td>
+<td>首发</td>
+<td>忙时输入</td>
+<td>长金额发送中立即按数字</td>
+<td>提示忙请重按，不拼接</td>
+<td>只有原金额</td>
+</tr>
+<tr>
+<td>T33</td>
+<td>首发</td>
+<td>暂停</td>
+<td>未提交时暂停，按数字、Enter、宏，实体 FN 加退格恢复</td>
+<td>原待发内容保留，先确认继续</td>
+<td>全过程无输出</td>
+</tr>
+<tr>
+<td>T34</td>
+<td>首发</td>
+<td>容量</td>
+<td>已有 200 笔后尝试再发一笔</td>
+<td>提示结束批次，保留原记录</td>
+<td>无输出</td>
+</tr>
+<tr>
+<td>T35</td>
+<td>首发</td>
+<td>超限</td>
+<td>输入 13 位整数后按 Enter</td>
+<td>拒绝截断，提示超限</td>
+<td>无输出</td>
+</tr>
+<tr>
+<td>T36</td>
+<td>首发</td>
+<td>断电</td>
+<td>有记录时断电重启</td>
+<td>直通，明细和金额不保留</td>
+<td>无自动重发</td>
+</tr>
+<tr>
+<td>T37</td>
+<td>第二批</td>
+<td>盲录</td>
+<td>第 7 笔原 128.60，复核 182.60</td>
+<td>停在第 7 笔，差 54.00</td>
+<td>无输出</td>
+</tr>
+<tr>
+<td>T38</td>
+<td>第二批</td>
+<td>尾差</td>
+<td>100.00 分 3 份，-100.00 分 3 份</td>
+<td>正负两组合计准确，末份绝对值 33.34</td>
+<td>预览不发送</td>
+</tr>
+<tr>
+<td>T39</td>
+<td>第二批</td>
+<td>换位</td>
+<td>待发 18.32，选择末两位对调</td>
+<td>预览 18.23</td>
+<td>确认发送前无输出</td>
+</tr>
+<tr>
+<td>T40</td>
+<td>第二批</td>
+<td>成组回填</td>
+<td>两项结果，第一项发出后暂停</td>
+<td>第二项仍等待确认</td>
+<td>不自动输出第二项</td>
+</tr>
+<tr>
+<td>T41</td>
+<td>第二批</td>
+<td>键位自检</td>
+<td>自检模式逐键按下松开全部 24 键</td>
+<td>亮格与实体键一一对应，无粘连</td>
+<td>无输出</td>
+</tr>
+</tbody>
+</table>
+</section><a href="#top">返回开头</a></main><script>const $=id=>document.getElementById(id);
+const names=['7','8','9','Esc','清零','FN','4','5','6','(',')','退格','1','2','3','+','−','×','0','.','00','÷','=','Enter'];
+let buf='',rows=[],mode=false,suffix=0,error='',statusText='';
+const tails=['无','Tab','Enter'];
+function money(v){return (v<0?'-':'')+Math.floor(Math.abs(v)/100)+'.'+String(Math.abs(v)%100).padStart(2,'0')}
+function cents(){if(mode)return Number(buf);let [i,f='']=buf.split('.');return Number(i)*100+Number(f.padEnd(2,'0'))}
+function paint(){
+ const total=rows.reduce((a,b)=>a+b.v,0), diff=24580-total, left=3-rows.length;
+ $('state').textContent='录单 · '+(mode?'按分':'手动')+' · '+tails[suffix];
+ $('mode').textContent=mode?'切换到手动':'切换到按分';$('suffix').textContent='后缀 · '+tails[suffix];
+ $('amount').textContent=buf===''?'—':mode?money(cents()):buf;
+ $('progress').textContent='已发　'+rows.length+' / 3 笔';
+ $('total').textContent='合计　'+money(total);
+ $('last').textContent='上笔　'+(rows.length?money(rows[rows.length-1].v):'—');
+ $('hint').textContent=error||statusText||(left===0&&diff===0?'笔数和合计都相符':(left?'少 '+left+' 笔':'笔数相符')+' · '+(diff===0?'金额相符':(diff>0?'差 ':'超 ')+money(Math.abs(diff))));
+ $('output').textContent=rows.map(r=>money(r.v)+(r.tail?' ['+tails[r.tail]+']':'')).join('　|　')||'等待确认';
+}
+function action(k){
+ statusText='';
+ if(k==='seed'||k==='start'){rows=k==='seed'?[{v:12345,tail:0},{v:6635,tail:0}]:[];buf='';error='';suffix=0;mode=false}
+ if(k==='mode'||k==='suffix'){
+ if(buf||error){statusText='请先清空当前笔'}else if(k==='mode')mode=!mode;else suffix=(suffix+1)%3
+ }paint()
+}
+function press(k){
+ statusText='';
+ if(k==='清零'){buf='';error=''}
+ else if(k==='退格'){if(error)error='';else buf=buf.slice(0,-1)}
+ else if(error){paint();return}
+ else if(k==='='){if(!buf&&rows.length){const v=rows[rows.length-1].v;buf=mode?String(v):money(v);statusText='已调回 · 等待确认'}else statusText=buf?'已保留当前输入':'没有上一笔'}
+ else if(k==='Enter'){
+ if(!buf)statusText='请先输入金额';
+ else if(rows.length===3)statusText='样例已满 · 请清空演示';
+ else{rows.push({v:cents(),tail:suffix});buf=''}
+ }else if(k==='.'){
+ if(mode)statusText='按分 · 无需小数点';else if(buf.includes('.'))error='小数点重复 · 退格解除';else buf=(buf||'0')+'.'
+ }else if(/^\d+$/.test(k)){
+ let next=buf+k;
+ if(!mode&&(next.split('.')[1]||'').length>2)error='超过两位小数 · 退格解除';
+ else if(mode?next.length>8:next.split('.')[0].length>6)error='演示超限 · 退格解除';
+ else {buf=next;if(rows.length&&cents()===rows[rows.length-1].v)statusText='与上笔相同 · 请核对'}
+ }paint()
+}
+for(const k of names){let b=document.createElement('button');b.textContent=k;b.disabled=!/^\d+$/.test(k)&&!['清零','退格','.','=','Enter'].includes(k);if(k==='Enter')b.className='go';b.onclick=()=>press(k);$('keys').appendChild(b)}
+for(const b of document.querySelectorAll('[data-action]'))b.onclick=()=>action(b.dataset.action);
+paint();</script></body></html>

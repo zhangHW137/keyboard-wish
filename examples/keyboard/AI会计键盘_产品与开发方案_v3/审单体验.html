@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 会计键盘 · 审单体验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4f1;color:#162d32;font:16px/1.65 "Microsoft YaHei",sans-serif}main{max-width:1020px;margin:auto;padding:34px 20px}header,nav,footer,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header,footer,.row{justify-content:space-between}h1{font-size:27px;margin:8px 0}h2{font-size:19px;margin:6px 0}small,footer{font-size:14px;color:#52656b}nav{margin:18px 0}button{font:inherit;color:inherit;cursor:pointer;border:1px solid #cbd6d1;border-radius:10px;background:white;padding:9px 15px}button:hover,button:focus-visible{outline:2px solid #52b99c;outline-offset:2px}.on{color:white;background:#006651;border-color:#006651}article,aside{padding:26px;border-radius:18px;background:white;border:1px solid #dce3df}section{display:grid;grid-template-columns:1.16fr 1fr;gap:16px}aside{background:#17333b;color:#fff;overflow-wrap:anywhere}aside small{color:#bfdfda}strong{font-size:clamp(32px,5vw,48px);font-variant-numeric:tabular-nums;display:block;letter-spacing:-1px;margin:15px 0}.tip{color:#8cf1d3}.alert{color:#ffd192}.paper{margin-top:24px;padding:18px;border:1px dashed #a7b8b2;border-radius:10px}.paper .row{border-top:1px solid #e5eae7;padding:10px 0}.bar{margin:14px 0;display:flex;gap:8px;flex-wrap:wrap}.bar button{flex:auto;font-size:15px}footer{margin:16px 0;padding:15px 0;border-top:1px solid #cbd6d1}table{width:100%;text-align:right;border-collapse:collapse;margin:15px 0}td,th{border-bottom:1px solid #d7dfda;padding:7px 3px}td:first-child,th:first-child{text-align:left}a{color:#006651}#msg{min-height:28px;color:#795008}#stage{outline:none}#stage:focus-visible{box-shadow:0 0 0 2px #52b99c;border-radius:14px}@media(max-width:680px){section{grid-template-columns:1fr}article,aside{padding:18px}main{padding:16px}button{padding:8px}}
+</style><main><header><div><small>AI 会计键盘　 /　电脑助手原型</small><h1>审一叠票，找一笔差额</h1></div><button onclick="resetAll()">重新体验</button></header>
+<small>离线演示 · 虚构票据 · 识别结果预置，金额实时核算 · 未连接设备、模型或财务软件</small>
+<nav id="tabs"></nav><div id="stage" tabindex="0"><div id="display"></div><div class="bar" id="keys"></div><div id="msg" role="status"></div></div>
+<footer id="foot"></footer><small>点击操作按钮，或点审单区后使用实体键。切出窗口后需主动恢复。刷新页面将清空本次演示。　<a href="01_给开发AI的任务书.md">开发任务书</a></small></main>
+<script>
+const data={"note":"全部为虚构数据。货币 CNY，金额单位为分。source 为演示用原文定位。","tickets":[{"id":"T1","seller":"青禾文具","sellerId":"SIM01","type":"样例票","no":"000813","net":12345,"tax":655,"total":13000,"source":"清单甲.pdf · 第 1 页"},{"id":"T2","seller":"星河印务","sellerId":"SIM02","type":"样例票","no":"000819","net":12345,"tax":655,"total":13800,"source":"印务单.png · 第 1 页"},{"id":"T3","seller":"青禾文具","sellerId":"SIM01","type":"样例票","no":"000813","net":12345,"tax":655,"total":13000,"source":"上周截图.jpg · 第 1 页"},{"id":"T4","seller":"青禾文具","sellerId":"SIM01","type":"样例票","no":"000814","net":12345,"tax":655,"total":13000,"source":"清单甲.pdf · 第 2 页"}],"diffs":[{"title":"少一笔","a":[["A",12345],["B",6635],["C",5600]],"b":[["A",12345],["B",6635]]},{"title":"合计相同","a":[["D",10000],["E",5000]],"b":[["D",9000],["E",6000]]},{"title":"两种可能","a":[["?",5600],["?",2000],["?",3600]],"b":[["?",5600]]}],"bank":{"payment":[["B1",300000]],"entries":[["L1",120000],["L2",180000],["L3",300000]]}}, tickets=data.tickets, el=id=>document.getElementById(id), cash=v=>(v/100).toFixed(2), sum=a=>a.reduce((s,x)=>s+x[1],0);
+let tab,i,paused,show,status,chosen;
+const btn=(label,action,on=false)=>'<button class="'+(on?'on':'')+'" onclick="'+action+'">'+label+'</button>';
+function resetAll(){tab=0;i=0;paused=false;show=false;status=tickets.map(()=> '未审');chosen={};draw('先选保留的票据副本，再按 Enter。')}
+function selectTab(n){if(paused)return;tab=n;show=false;draw();el('stage').focus()}
+function same(t,u){return ['sellerId','no','type'].every(k=>t[k]===u[k])}
+function check(n){let t=tickets[n],j=tickets.findIndex((u,m)=>m!==n&&same(t,u)),diff=t.total-t.tax-t.net;
+if(status[n]==='已收')return [false,'本张已收，不能重复加入'];
+if(diff)return [false,'金额冲突 · 票面与分项相差 '+cash(Math.abs(diff))+' 元，请核原图。'];
+if(j>=0&&status[j]==='已收')return [false,'疑似同票 · '+tickets[j].id+' 已收，见 '+tickets[j].source+'。'];
+if(j>=0&&!chosen[n])return [false,'同票候选 · '+tickets[j].id+'，见 '+tickets[j].source+'。请选择保留哪张。',j];
+return [true,'分项相符 · '+(j>=0?'已选择本张':'票号独立')+'，请确认票面。']}
+function choose(){if(paused||tab)return;let j=check(i)[2];if(j===undefined)return;chosen[i]=true;chosen[j]=false;draw('已选本张，按 Enter 才加入草稿。');el('stage').focus()}
+function resume(){paused=false;show=false;draw();el('stage').focus()}
+function act(k){if(paused)return;let msg='';
+if(k==='Escape'){paused=true;draw();return}
+if(k==='5')show=!show;
+if(k==='4'||k==='6'){let d=k==='4'?-1:1;if(tab)tab=1+(tab-1+d+3)%3;else i=(i+d+4)%4;show=false}
+if(!tab&&(k==='Enter'||k==='-')){
+let c=check(i);if(k==='Enter'&&!c[0]){draw(c[1]);return}
+if(status[i]==='已收'){draw('已收记录不会被移除。');return}
+status[i]=k==='Enter'?'已收':'暂放';msg=tickets[i].id+' '+status[i];show=false;
+let next=[1,2,3,4].map(d=>(i+d)%4).find(n=>status[n]==='未审');if(next!==undefined)i=next;else msg+=' · 本轮已看完，请复核暂放项。'}
+draw(msg);el('stage').focus()}
+function draw(msg=''){
+el('msg').textContent=msg;
+if(paused){el('tabs').innerHTML=el('keys').innerHTML=el('foot').innerHTML='';el('display').innerHTML='<article><h2>已暂停 · 内容已遮挡</h2>'+btn('恢复审单','resume()',true)+'</article>';return}
+el('tabs').innerHTML=['逐张审票',...data.diffs.map(x=>'找差额 · '+x.title)].map((s,n)=>btn(s,'selectTab('+n+')',n===tab)).join('');
+let box='';
+if(!tab){let t=tickets[i],c=check(i);
+box='<article><small>模拟原件　 /　'+t.source+'</small><h2>'+t.seller+'</h2><div class="paper">样例票　 '+t.no+'<p></p>'+[['未税金额',t.net],['税额',t.tax],['价税合计',t.total]].map(r=>'<div class="row"><span>'+r[0]+'</span><b>'+cash(r[1])+'</b></div>').join('')+'</div></article><aside><small>仅查本批　 ·　'+t.id+' / 4　 ·　'+status[i]+'</small><strong>¥ '+cash(t.total)+'</strong><p class="'+(c[0]?'tip':'alert')+'">'+c[1]+'</p>'+(c[2]!==undefined?'<div style="color:#16333b">'+btn('选择保留本张','choose()')+'</div>':'')+(show?'<p>来源　'+t.source+'<br>销方 '+t.sellerId+'　票号 '+t.no+'<br>'+cash(t.net)+' + '+cash(t.tax)+' = '+cash(t.net+t.tax)+'</p>':'')+'</aside>'}
+else{let {a,b}=data.diffs[tab-1],d=sum(a)-sum(b);
+let reason=['','清单第 4 行的 C 在台账中没有对应编号。','总额相同，明细仍有两处不符。','缺少编号。单笔和两笔组合都能解释差额，请人工确认。'][tab];
+let detail=['','第 4 行　56.00','第 2 行　+10.00<br>第 3 行　−10.00','第 2 行　56.00<br>或第 3、4 行　20.00 + 36.00'][tab];
+box='<article><small>两份模拟表　 /　人民币元</small><table><tr><th>行号</th><th>编号</th><th>清单</th><th>台账</th></tr>'+a.map((x,n)=>'<tr><td>'+(n+2)+'</td><td>'+x[0]+'</td><td>'+cash(x[1])+'</td><td>'+(b[n]?cash(b[n][1]):'—')+'</td></tr>').join('')+'<tr><th colspan="2">合计</th><th>'+cash(sum(a))+'</th><th>'+cash(sum(b))+'</th></tr></table><small>问号表示没有编号，显示顺序不代表已匹配。</small></article><aside><small>清单 − 台账</small><strong>¥ '+cash(d)+'</strong><p class="alert">'+reason+'</p>'+(show?'<p>'+cash(sum(a))+' − '+cash(sum(b))+' = '+cash(d)+'<br>'+detail+'</p>':'<small>按 5 展开计算依据</small>')+'</aside>'}
+el('display').innerHTML='<section>'+box+'</section>';
+el('keys').innerHTML=[['4','4　上一项'],['6','6　下一项'],['5','5　依据'],...(!tab?[['-','−　暂放'],['Enter','Enter　收草稿']]:[]),['Escape','Esc　暂停']].map(([k,s])=>btn(s,"act('"+k+"')",k==='Enter')).join('');
+let accepted=tickets.filter((t,n)=>status[n]==='已收');el('foot').innerHTML='<b>草稿　'+accepted.length+' 笔　 ¥ '+cash(accepted.reduce((s,t)=>s+t.total,0))+'</b><span>'+status.map((s,n)=>tickets[n].id+' '+s).join('　')+'</span>'}
+document.addEventListener('keydown',e=>{if(paused||e.ctrlKey||e.altKey||e.metaKey||!['4','5','6','-','Enter','Escape'].includes(e.key))return;if(e.target.tagName==='BUTTON'&&e.key==='Enter'){if(e.repeat)e.preventDefault();return}if(e.target!==el('stage')&&e.key!=='Escape')return;e.preventDefault();if(!e.repeat)act(e.key)});
+window.addEventListener('blur',()=>act('Escape'));resetAll()
+</script></html>

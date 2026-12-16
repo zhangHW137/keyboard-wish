@@ -1,0 +1,569 @@
+{
+  "board": "会计键盘 24 键",
+  "pcb_md5": "48be21ff61a53991920a800e47e75f4f",
+  "sch_md5": {
+    "P1.esch2": "9f1cd83a266a720766bcfc01e4c4e074",
+    "P2.esch2": "5c04fd4b2bed94cf34f3678048b52469"
+  },
+  "gerber_sha256": "5962ef6fcd68114ac297c8c7de6b25dde9aa7f5ae82acdde371d13a0b230c186",
+  "verified": "design_files_only",
+  "target": "esp32s3",
+  "module": "ESP32-S3-WROOM-1-N16R8",
+  "flash_mb": 16,
+  "flash_bus": "quad",
+  "psram_mb": 8,
+  "psram_bus": "octal",
+  "logic_v": 3.3,
+  "gpio_by_net": {
+    "ROW0": {
+      "gpio": 1,
+      "u1_pad": 39
+    },
+    "ROW1": {
+      "gpio": 2,
+      "u1_pad": 38
+    },
+    "ROW2": {
+      "gpio": 41,
+      "u1_pad": 34
+    },
+    "ROW3": {
+      "gpio": 42,
+      "u1_pad": 35
+    },
+    "COL0": {
+      "gpio": 4,
+      "u1_pad": 4
+    },
+    "COL1": {
+      "gpio": 5,
+      "u1_pad": 5
+    },
+    "COL2": {
+      "gpio": 6,
+      "u1_pad": 6
+    },
+    "COL3": {
+      "gpio": 7,
+      "u1_pad": 7
+    },
+    "COL4": {
+      "gpio": 15,
+      "u1_pad": 8
+    },
+    "COL5": {
+      "gpio": 17,
+      "u1_pad": 10
+    },
+    "USB_DN_MCU": {
+      "gpio": 19,
+      "u1_pad": 13
+    },
+    "USB_DP_MCU": {
+      "gpio": 20,
+      "u1_pad": 14
+    },
+    "LCD_SCL": {
+      "gpio": 39,
+      "u1_pad": 32
+    },
+    "LCD_SDA": {
+      "gpio": 40,
+      "u1_pad": 33
+    },
+    "LCD_CS": {
+      "gpio": 48,
+      "u1_pad": 25
+    },
+    "LCD_DC": {
+      "gpio": 47,
+      "u1_pad": 24
+    },
+    "LCD_RST": {
+      "gpio": 45,
+      "u1_pad": 26
+    },
+    "BL_EN": {
+      "gpio": 16,
+      "u1_pad": 9
+    },
+    "BOOT": {
+      "gpio": 0,
+      "u1_pad": 27
+    }
+  },
+  "matrix": {
+    "rows_gpio": [
+      1,
+      2,
+      41,
+      42
+    ],
+    "cols_gpio": [
+      4,
+      5,
+      6,
+      7,
+      15,
+      17
+    ],
+    "selected_row": "output_low",
+    "other_rows": "high_impedance",
+    "columns": "input_pullup",
+    "pressed_level": 0,
+    "diode_path": "COL -> SW.1 -> SW.2 -> D.2(A) -> D.1(K) -> ROW",
+    "keys": [
+      {
+        "id": "K00",
+        "row": 0,
+        "col": 0,
+        "label": "7",
+        "switch": "SW00",
+        "diode": "D00",
+        "row_gpio": 1,
+        "col_gpio": 4,
+        "axis_xy_mm": [
+          9.015,
+          66.165
+        ]
+      },
+      {
+        "id": "K01",
+        "row": 0,
+        "col": 1,
+        "label": "8",
+        "switch": "SW01",
+        "diode": "D01",
+        "row_gpio": 1,
+        "col_gpio": 5,
+        "axis_xy_mm": [
+          28.065,
+          66.165
+        ]
+      },
+      {
+        "id": "K02",
+        "row": 0,
+        "col": 2,
+        "label": "9",
+        "switch": "SW02",
+        "diode": "D02",
+        "row_gpio": 1,
+        "col_gpio": 6,
+        "axis_xy_mm": [
+          47.115,
+          66.165
+        ]
+      },
+      {
+        "id": "K03",
+        "row": 0,
+        "col": 3,
+        "label": "Esc",
+        "switch": "SW03",
+        "diode": "D03",
+        "row_gpio": 1,
+        "col_gpio": 7,
+        "axis_xy_mm": [
+          66.165,
+          66.165
+        ]
+      },
+      {
+        "id": "K04",
+        "row": 0,
+        "col": 4,
+        "label": "清零",
+        "switch": "SW04",
+        "diode": "D04",
+        "row_gpio": 1,
+        "col_gpio": 15,
+        "axis_xy_mm": [
+          85.215,
+          66.165
+        ]
+      },
+      {
+        "id": "K05",
+        "row": 0,
+        "col": 5,
+        "label": "FN",
+        "switch": "SW05",
+        "diode": "D05",
+        "row_gpio": 1,
+        "col_gpio": 17,
+        "axis_xy_mm": [
+          104.265,
+          66.165
+        ]
+      },
+      {
+        "id": "K10",
+        "row": 1,
+        "col": 0,
+        "label": "4",
+        "switch": "SW10",
+        "diode": "D10",
+        "row_gpio": 2,
+        "col_gpio": 4,
+        "axis_xy_mm": [
+          9.015,
+          47.115
+        ]
+      },
+      {
+        "id": "K11",
+        "row": 1,
+        "col": 1,
+        "label": "5",
+        "switch": "SW11",
+        "diode": "D11",
+        "row_gpio": 2,
+        "col_gpio": 5,
+        "axis_xy_mm": [
+          28.065,
+          47.115
+        ]
+      },
+      {
+        "id": "K12",
+        "row": 1,
+        "col": 2,
+        "label": "6",
+        "switch": "SW12",
+        "diode": "D12",
+        "row_gpio": 2,
+        "col_gpio": 6,
+        "axis_xy_mm": [
+          47.115,
+          47.115
+        ]
+      },
+      {
+        "id": "K13",
+        "row": 1,
+        "col": 3,
+        "label": "(",
+        "switch": "SW13",
+        "diode": "D13",
+        "row_gpio": 2,
+        "col_gpio": 7,
+        "axis_xy_mm": [
+          66.165,
+          47.115
+        ]
+      },
+      {
+        "id": "K14",
+        "row": 1,
+        "col": 4,
+        "label": ")",
+        "switch": "SW14",
+        "diode": "D14",
+        "row_gpio": 2,
+        "col_gpio": 15,
+        "axis_xy_mm": [
+          85.215,
+          47.115
+        ]
+      },
+      {
+        "id": "K15",
+        "row": 1,
+        "col": 5,
+        "label": "退格",
+        "switch": "SW15",
+        "diode": "D15",
+        "row_gpio": 2,
+        "col_gpio": 17,
+        "axis_xy_mm": [
+          104.265,
+          47.115
+        ]
+      },
+      {
+        "id": "K20",
+        "row": 2,
+        "col": 0,
+        "label": "1",
+        "switch": "SW20",
+        "diode": "D20",
+        "row_gpio": 41,
+        "col_gpio": 4,
+        "axis_xy_mm": [
+          9.015,
+          28.065
+        ]
+      },
+      {
+        "id": "K21",
+        "row": 2,
+        "col": 1,
+        "label": "2",
+        "switch": "SW21",
+        "diode": "D21",
+        "row_gpio": 41,
+        "col_gpio": 5,
+        "axis_xy_mm": [
+          28.065,
+          28.065
+        ]
+      },
+      {
+        "id": "K22",
+        "row": 2,
+        "col": 2,
+        "label": "3",
+        "switch": "SW22",
+        "diode": "D22",
+        "row_gpio": 41,
+        "col_gpio": 6,
+        "axis_xy_mm": [
+          47.115,
+          28.065
+        ]
+      },
+      {
+        "id": "K23",
+        "row": 2,
+        "col": 3,
+        "label": "+",
+        "switch": "SW23",
+        "diode": "D23",
+        "row_gpio": 41,
+        "col_gpio": 7,
+        "axis_xy_mm": [
+          66.165,
+          28.065
+        ]
+      },
+      {
+        "id": "K24",
+        "row": 2,
+        "col": 4,
+        "label": "-",
+        "switch": "SW24",
+        "diode": "D24",
+        "row_gpio": 41,
+        "col_gpio": 15,
+        "axis_xy_mm": [
+          85.215,
+          28.065
+        ]
+      },
+      {
+        "id": "K25",
+        "row": 2,
+        "col": 5,
+        "label": "x",
+        "switch": "SW25",
+        "diode": "D25",
+        "row_gpio": 41,
+        "col_gpio": 17,
+        "axis_xy_mm": [
+          104.265,
+          28.065
+        ]
+      },
+      {
+        "id": "K30",
+        "row": 3,
+        "col": 0,
+        "label": "0",
+        "switch": "SW30",
+        "diode": "D30",
+        "row_gpio": 42,
+        "col_gpio": 4,
+        "axis_xy_mm": [
+          9.015,
+          9.015
+        ]
+      },
+      {
+        "id": "K31",
+        "row": 3,
+        "col": 1,
+        "label": ".",
+        "switch": "SW31",
+        "diode": "D31",
+        "row_gpio": 42,
+        "col_gpio": 5,
+        "axis_xy_mm": [
+          28.065,
+          9.015
+        ]
+      },
+      {
+        "id": "K32",
+        "row": 3,
+        "col": 2,
+        "label": "00",
+        "switch": "SW32",
+        "diode": "D32",
+        "row_gpio": 42,
+        "col_gpio": 6,
+        "axis_xy_mm": [
+          47.115,
+          9.015
+        ]
+      },
+      {
+        "id": "K33",
+        "row": 3,
+        "col": 3,
+        "label": "/",
+        "switch": "SW33",
+        "diode": "D33",
+        "row_gpio": 42,
+        "col_gpio": 7,
+        "axis_xy_mm": [
+          66.165,
+          9.015
+        ]
+      },
+      {
+        "id": "K34",
+        "row": 3,
+        "col": 4,
+        "label": "=",
+        "switch": "SW34",
+        "diode": "D34",
+        "row_gpio": 42,
+        "col_gpio": 15,
+        "axis_xy_mm": [
+          85.215,
+          9.015
+        ]
+      },
+      {
+        "id": "K35",
+        "row": 3,
+        "col": 5,
+        "label": "Enter",
+        "switch": "SW35",
+        "diode": "D35",
+        "row_gpio": 42,
+        "col_gpio": 17,
+        "axis_xy_mm": [
+          104.265,
+          9.015
+        ]
+      }
+    ]
+  },
+  "display": {
+    "model": "ZJY169T-IG01",
+    "driver": "ST7789V2",
+    "width_px": 240,
+    "height_px": 280,
+    "bus": "SPI_4_wire",
+    "lcd1_pin_to_net": {
+      "1": "GND",
+      "2": "LEDK",
+      "3": "BL_A",
+      "4": "3V3",
+      "5": "GND",
+      "6": "GND",
+      "7": "LCD_DC",
+      "8": "LCD_CS",
+      "9": "LCD_SCL",
+      "10": "LCD_SDA",
+      "11": "LCD_RST",
+      "12": "GND"
+    },
+    "sclk": 39,
+    "mosi": 40,
+    "miso": null,
+    "cs": 48,
+    "cs_active": 0,
+    "dc": 47,
+    "dc_command": 0,
+    "dc_data": 1,
+    "rst": 45,
+    "rst_active": 0,
+    "bl_en": 16,
+    "bl_active": 1,
+    "bl_at_boot": 0,
+    "min_write_period_ns": 16,
+    "x_gap": null,
+    "y_gap": null,
+    "invert": null,
+    "color_order": null,
+    "rotation": null
+  },
+  "usb": {
+    "port": "J1",
+    "role": "device",
+    "dm": 19,
+    "dp": 20,
+    "dm_series": "R3",
+    "dp_series": "R2",
+    "series_ohm": 22
+  },
+  "geometry": {
+    "side": "top",
+    "origin": "lower_left",
+    "x_positive": "right",
+    "y_positive": "up",
+    "size_mm": [
+      174,
+      75.2
+    ],
+    "test_points": {
+      "TP1": {
+        "net": "BOOT",
+        "xy_mm": [
+          150.0,
+          24.14
+        ]
+      },
+      "TP2": {
+        "net": "EN",
+        "xy_mm": [
+          143.0,
+          9.0
+        ]
+      }
+    }
+  },
+  "suggested_only": {
+    "spi_mode": 0,
+    "spi_start_hz": 10000000,
+    "pixel_format": "RGB565",
+    "full_matrix_period_ms": 1,
+    "debounce_ms": 5,
+    "fn_key": "K05",
+    "fn_layer": {
+      "K00": "M1",
+      "K01": "up",
+      "K02": "M2",
+      "K10": "left",
+      "K11": "loan-reconcile",
+      "K12": "right",
+      "K20": "M3",
+      "K21": "down",
+      "K22": "M4",
+      "K30": "F4",
+      "K31": "sign",
+      "K32": "tools-menu",
+      "K03": "config-mode",
+      "K04": "select-all",
+      "K13": "paste",
+      "K14": "cut",
+      "K23": "copy",
+      "K24": "backfill",
+      "K25": "M+",
+      "K33": "M-",
+      "K34": "MR",
+      "K35": "sum-total"
+    },
+    "fn_long_press": {
+      "K04": "MC",
+      "K35": "sum-clear",
+      "K00": "profile-1",
+      "K02": "profile-2",
+      "K20": "profile-3",
+      "K22": "profile-cycle"
+    }
+  }
+}
