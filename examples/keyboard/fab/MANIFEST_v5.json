@@ -1,0 +1,50 @@
+{
+ "version": "v5",
+ "generated_at": "2026-12-17 04:00",
+ "pcb_fingerprint": "d9888022163f6e748cdeb7ea6ba1cab8",
+ "pcb_source": "examples/keyboard/project/pcb/PCB1.epcb2",
+ "drc": "EDA DRC passed total=0 (2026-12-17 03:41 会话 e2f92004 终验, 762 段)",
+ "ratlines": 0,
+ "files": {
+  "Gerber": {
+   "name": "KWB_2L_v5_Gerber.zip",
+   "md5": "841f3cc0d0a5ee733375c4233ece80c0",
+   "size": 181426
+  },
+  "BOM": {
+   "name": "KWB_2L_v5_BOM.csv",
+   "md5": "8ff22ee44cbe2144f5f1d8e36a608bf8",
+   "size": 2792
+  },
+  "PnP": {
+   "name": "KWB_2L_v5_PickAndPlace.csv",
+   "md5": "03630ee8b4dbcaaf014a59a25c20b132",
+   "size": 28262
+  },
+  "Netlist": {
+   "name": "KWB_2L_v5_Netlist.net",
+   "md5": "4106c83c95e6424d27c84bb5cfe25417",
+   "size": 144534
+  }
+ },
+ "key_checks": {
+  "net_check": "Netlist md5 与 v4 逐字节一致 (4106c83c95e6424d27c84bb5cfe25417)，且 230 pin 逐点语义对比零差异 = ECR-012 连接关系零变化",
+  "usb_skew": "DN/DP skew 8.434mm（v4 为 8.335，+0.099 等量级，FS USB 12Mbps 位宽 83ns 远大于此失配，容忍）",
+  "tee_joints": "8 处终态: 3 处真修好(#2 BL_A T2 消失/#6 GND-130.85 45°NE 构型/#7 GND-166.65 45°SW 直落)；4 处最小违规登记(#1 BL_A T1 90/90/180 pad 锁定、#3+#4 USB_DP T 180/90/90、#5 USB_DN M 135/135/90 pad 锁定、#8 3V3 T 135/90/135)；数学定理: 格点三臂 T 三 gap 和=360°，必含 90° 或 45°，全锐角不存在",
+  "ref_gap": "USB_D+/DN 参考地缺口 0.914 结构性无解（铺铜上缘 y=67.5895 由 VBUS 底层横线 y=68.1 压制，VBUS 主供电通道不可移）——登记接受",
+  "redundant_seg": "100766e7 冗余段已删（并入 09ee8269）；near-miss 100→96；违规节点 40→38",
+  "drc": "passed total=0",
+  "align_check": "EN/LCD_SCL 端点对齐完成 (dc41516d/42f44195/12f1e9c6/22a5a5e4 联动、EN 三微段删+吸附)",
+  "gerber_semantic_diff": "v4 vs v5 GTL 逐点对比: v4 独有 70 点含 (9.5135,68.4650)=被删 100766e7 区域；v5 新增 60 点含 (134.28,33.10)=新 GND 45° 走线区 —— Gerber 内容确实反映 ECR-012 几何改动"
+ },
+ "supersedes": [
+  "fab_v4 (359ad539, 已归档 archive_历史版本/ECR-011_359ad539_20261217/)"
+ ],
+ "notes": [
+  "ECR-012: USB skew 实际优化 + 8 处 T 接整改 + 参考地缺口实证 + 冗余段删除 + EN/LCD_SCL 对齐",
+  "⚠ 教训: 首轮 fab_v5_out (3deb3068) 误从正式工程旧板 359ad539 导出，发现 PCB md5 与备份相同后作废；真包从 trials/2L_9c625066/project_reopen（ECR-012 实际编辑副本）重导",
+  "替换链: trials d9888022 → 正式工程 pcb/PCB1.epcb2（替换前双备份 bak_359ad539_pre_ecr012 于 Temp/jlc_contest/ecr012/ 与 project/pcb/）",
+  "正式工程 eprj3 指纹 c829661c（元数据, PCB 主文件才是几何真身）",
+  "BOM/PnP/Netlist 与 v4 三重一致（连接/器件/坐标零变化），仅 Gerber 反映新几何"
+ ]
+}
