@@ -34,3 +34,10 @@ outputs/
 result.json
 # 会话占位文件（非项目内容）
 写错路径占位(占位)
+# ESP-IDF 构建产物
+examples/keyboard/firmware/build/
+examples/keyboard/firmware/sdkconfig
+examples/keyboard/firmware/sdkconfig.old
+examples/keyboard/firmware/managed_components/
+examples/keyboard/firmware/dependencies.lock
+examples/keyboard/firmware/project_dependencies.json
